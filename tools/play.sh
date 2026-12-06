@@ -11,6 +11,8 @@
 #           (docs/perf/CITY-FPS.md). AWAKEN's own Far Sight (SPEC §20) draws far terrain by default since Far Sight 2
 #           and steps aside while DH is installed; the flag stays one more release. Without it, install takes out a DH
 #           jar an earlier install put there.
+#   --chill  adds the building, decorating and together mods Euan picked on 6 Dec 2026 (the chill profile, SPEC 14.1).
+#           Off until he asks for it in his play copy.
 set -e
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PLAY=/Volumes/MEDIA/Awaken-play
@@ -18,8 +20,9 @@ PACK_MODE=0
 ARGS=()
 TOGETHER=""
 HORIZON=""
+CHILL=""
 for a in "$@"; do
-  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; else ARGS+=("$a"); fi
+  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--chill" ]; then CHILL=",chill"; else ARGS+=("$a"); fi
 done
 REF=${ARGS[1]:-build/awaken-v1}
 if [ ! -e "$PLAY/.git" ]; then
@@ -38,7 +41,7 @@ if [ ! -f "$PLAY/run/options.txt" ] && [ -f "$REPO/run/options.txt" ]; then cp "
 if [ $PACK_MODE = 1 ]; then
   mkdir -p "$PLAY/run-pack"
   if [ ! -f "$PLAY/run-pack/options.txt" ] && [ -f "$PLAY/run/options.txt" ]; then cp "$PLAY/run/options.txt" "$PLAY/run-pack/options.txt"; fi
-  python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER},world
+  python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER}${CHILL},world
   echo "Playing the Awakened Pack: $(git -C "$PLAY" log --oneline -1) (game folder run-pack)"
   exec "$PLAY/tools/gradle.sh" 43200 runClient -PgameDir=run-pack
 fi
