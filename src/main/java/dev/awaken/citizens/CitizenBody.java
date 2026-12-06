@@ -53,6 +53,15 @@ public class CitizenBody extends PathfinderMob implements Npc {
             F_STAGED = 16;
     static final double BASE_SPEED = 0.25;
     private static final double ARRIVE = 0.5 * 0.5, DOOR_ARRIVE = 1.05 * 1.05;
+    /** The path a staged body takes round what stopped it (think), walked by the navigation instead of the straight line. */
+    private static final int PATH_STAGED = -3;
+    /**
+     * (SPEC §16.4) A staged body (the Registry's Bram) is watched closely: this long without a block of way made is
+     * stuck; a path round it this soon after; put on its spot this long after, where nobody is looking.
+     */
+    private static final int STAGED_STILL = 30, STAGED_PATH = 8, STAGED_RESCUE = 60;
+    /** A staged body stuck again and again on one way (a path that gets it a little further each time) is put right after this long. */
+    private static final int STAGED_GIVE_UP = 200;
     static final int FADE_TICKS = 14;
 
     int rec = -1;
@@ -71,6 +80,8 @@ public class CitizenBody extends PathfinderMob implements Npc {
     private int stuckSince;
     /** When a stuck body may next try to be put right (SPEC §28.11: only out of everyone's sight), and next be nudged out of a block. */
     private int rescueAt, nudgeAt;
+    /** (SPEC §16.4) When a staged body first stuck on its way to the spot it has now (-1: it hasn't). */
+    private int troubledAt = -1;
     /** Set by the think: the nearest player, squared distance (for greetings and looks). */
     double nearestSq = Double.MAX_VALUE;
     int lastAct = -1;
@@ -333,6 +344,11 @@ public class CitizenBody extends PathfinderMob implements Npc {
                 if (lookTarget == null || tickCount > lookUntil) face(Float.isNaN(faceYaw) ? l.spotYaw(rec) : faceYaw);
                 return;
             }
+            if (hasToken && pathPlace == PATH_STAGED) {
+                // round whatever stopped the straight line (think): the path walks it until it ends
+                if (!getNavigation().isDone()) return;
+                releasePath();
+            }
             int p = d.place[rec];
             if (p >= 0 && l.r.pPath[p] && d2 > 1.0) approach(c, l, p, tx, l.tmp[1], tz);
             else moveToward(tx, l.tmp[1], tz, l.speed(rec), d2 < 1.0 ? 0.6 : 1.0);
@@ -492,12 +508,15 @@ public class CitizenBody extends PathfinderMob implements Npc {
                 getLookControl().setLookAt(near, 20f, 20f);
         }
         CitizensData d = l.d;
-        boolean wantsToMove = d.state[rec] == WALK || d.state[rec] == STAND && farFromSpot(l);
+        // (SPEC §16.4) staged for a scene and not on the spot yet: watched like a walker, closer
+        boolean staged = d.state[rec] == STAND && d.role[rec] == Roles.STAGED && farFromStage(l);
+        boolean wantsToMove = d.state[rec] == WALK || d.state[rec] == STAND && (farFromSpot(l) || staged);
         if (!wantsToMove) {
             refX = getX();
             refZ = getZ();
             refTick = tickCount;
             stuck = false;
+            troubledAt = -1;
             c.crowd.thinkNanos += System.nanoTime() - t0;
             return;
         }
@@ -507,10 +526,13 @@ public class CitizenBody extends PathfinderMob implements Npc {
             refZ = getZ();
             refTick = tickCount;
             stuck = false;
-        } else if (!stuck && tickCount - refTick >= 60) {
+        } else if (!stuck && tickCount - refTick >= (staged ? STAGED_STILL : 60)) {
             stuck = true;
             stuckSince = tickCount;
+            if (staged && troubledAt < 0) troubledAt = tickCount;
             c.crowd.stuck++;
+        } else if (staged) {
+            unstickStaged(c, l, level);
         } else if (stuck && tickCount - stuckSince >= 200) {
             // ten seconds and nowhere: put them on their spot or next node, but only where nobody sees them go or arrive
             // (SPEC §28.11: never in front of anyone, however long it takes)
@@ -537,6 +559,55 @@ public class CitizenBody extends PathfinderMob implements Npc {
             }
         }
         c.crowd.thinkNanos += System.nanoTime() - t0;
+    }
+
+    /**
+     * (SPEC §16.4; Euan, 2026-12-06: "BRAM keeps getting stuck") A staged body that stopped making way: first a vanilla
+     * path to its spot round whatever is in the way, then, if that doesn't get it there, put on the spot, but only while
+     * no player is looking at it where it stands or where it goes (indoors everyone is within Footing.NEAR, so the
+     * street's rule would never let it go).
+     */
+    private void unstickStaged(Settlement c, Ledger l, ServerLevel level) {
+        if (!stuck) return;
+        int since = tickCount - stuckSince;
+        boolean giveUp = troubledAt >= 0 && tickCount - troubledAt >= STAGED_GIVE_UP;
+        if (!giveUp && !hasToken && !straightFallback && since >= STAGED_PATH && since < STAGED_RESCUE && c.crowd.takePath()) {
+            hasToken = true;
+            pathPlace = PATH_STAGED;
+            long p0 = System.nanoTime();
+            boolean ok = getNavigation().moveTo(l.rx[rec], l.ry[rec], l.rz[rec], 0, Math.sqrt(l.speed(rec) / 2.2) / BASE_SPEED);
+            c.crowd.pathNanos += System.nanoTime() - p0;
+            c.crowd.pathRequests++;
+            c.crowd.unstickPaths++;
+            if (!ok) {
+                c.crowd.pathFails++;
+                releasePath();
+            }
+            return;
+        }
+        if (since < STAGED_RESCUE && !giveUp || tickCount < rescueAt) return;
+        rescueAt = tickCount + 10;
+        List<ServerPlayer> players = Citizens.players(level);
+        double x = l.rx[rec], y = l.ry[rec], z = l.rz[rec];
+        // Carillon's scenes are indoors (the Registry): out of view is enough; a village's keep the street's rule (§28.11)
+        boolean hidden = c.site.carillon()
+                ? Footing.outOfView(level, players, getX(), getY(), getZ()) && Footing.outOfView(level, players, x, y, z)
+                : Footing.unseen(level, players, getX(), getY(), getZ()) && Footing.unseen(level, players, x, y, z);
+        if (!hidden) return;
+        releasePath();
+        teleportTo(x, y, z);
+        c.crowd.rescues++;
+        stuck = false;
+        troubledAt = -1;
+        refX = getX();
+        refZ = getZ();
+        refTick = tickCount;
+    }
+
+    /** Staged for a scene and further than a step from the spot (CityEvents' own "not there yet" is the same 0.6). */
+    private boolean farFromStage(Ledger l) {
+        if (Double.isNaN(l.rx[rec])) return false;
+        return sq(getX() - l.rx[rec]) + sq(getZ() - l.rz[rec]) > 0.6 * 0.6;
     }
 
     private boolean farFromSpot(Ledger l) {

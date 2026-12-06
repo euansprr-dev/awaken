@@ -49,8 +49,15 @@ final class OpeningStage {
         Awaken.LOG.info("[opening] stage v{} built: {} blocks in {} ms", VERSION, n, (System.nanoTime() - t0) / 1_000_000);
     }
 
+    /** Tests: the stage's blocks go here (world cell → state) instead of into the shared level (opening_registry_walk). */
+    static java.util.@org.jspecify.annotations.Nullable Map<Long, BlockState> record;
+
     static int set(ServerLevel level, OpeningPlaces at, int px, int ry, int pz, BlockState s) {
         BlockPos p = at.at(px, ry, pz);
+        if (record != null) {
+            record.put(p.asLong(), s);
+            return 1;
+        }
         level.getChunk(p.getX() >> 4, p.getZ() >> 4);
         level.setBlock(p, s, FLAGS);
         return 1;

@@ -196,6 +196,44 @@ final class OpeningTests {
         return n;
     }
 
+    /**
+     * The citizens as the Registry sees them (CitizenHooks), for a test: a staged body walks straight at its spot at a
+     * walker's pace, one with no body yet is put on it (as the crowd puts a body where the ledger says), and every
+     * spot Bram is sent to, his act and the registrar's are kept.
+     */
+    private static final class FakeCast implements dev.awaken.core.api.CitizenHooks.Access {
+        final java.util.Map<String, Vec3> body = new java.util.HashMap<>(), spot = new java.util.HashMap<>();
+        final java.util.Map<String, String> act = new java.util.HashMap<>(), prop = new java.util.HashMap<>();
+        final List<Vec3> bramWay = new ArrayList<>();
+        final List<Vec3> clerkSpots = new ArrayList<>();
+
+        @Override public void stage(ServerLevel level, String who, @org.jspecify.annotations.Nullable Vec3 at, float yaw, String a, String pr) {
+            if (at == null) {
+                spot.remove(who);
+                return;
+            }
+            if (who.equals(OpeningRegistry.BRAM) && (bramWay.isEmpty() || !bramWay.getLast().equals(at))) bramWay.add(at);
+            if (who.equals(OpeningRegistry.CLERK)) clerkSpots.add(at);
+            spot.put(who, at);
+            act.put(who, a);
+            prop.put(who, pr);
+            body.putIfAbsent(who, at);
+        }
+
+        @Override public @org.jspecify.annotations.Nullable Vec3 where(ServerLevel level, String who) {
+            return body.get(who);
+        }
+
+        /** A tick of walking: a quarter block straight at each one's spot. */
+        void walk() {
+            for (var e : spot.entrySet()) {
+                Vec3 b = body.get(e.getKey()), to = e.getValue();
+                Vec3 d = new Vec3(to.x - b.x, 0, to.z - b.z);
+                body.put(e.getKey(), d.length() <= 0.25 ? new Vec3(to.x, to.y, to.z) : b.add(d.normalize().scale(0.25)));
+            }
+        }
+    }
+
     /** Over: awakened, the city's theirs, one licence, nothing of the opening left on them. */
     private static void assertSkipped(GameTestHelper h, ServerPlayer p, String how) {
         h.assertTrue(Progression.profile(p).awakened(), how + ": awakened");
@@ -309,6 +347,77 @@ final class OpeningTests {
                 OpeningDirector.onLogout(p);
                 OpeningDirector.onLogin(p);
                 h.assertTrue(Story.prologue(p) == Prologue.DONE && !OpeningHooks.inOpening(p), "a relog after the opening doesn't begin it again");
+            });
+            h.succeed();
+        });
+
+        // The Registry's walk (SPEC §16.4; Euan, 2026-12-06: "BRAM keeps getting stuck"): no leg of Bram's way cuts a
+        // wall, a door's jamb, the counter or the pedestal (checked against the stage's own blocks); he walks every point
+        // of it in order, never skipping one, though you ran on ahead of him, and ends on your side of the desk; the
+        // registrar is behind the desk from the start and never moves, and holds the band out at the band's step.
+        AwakenTests.register("opening_registry_walk", 100, h -> {
+            with(h, 1, r -> {
+                ServerPlayer p = r.players().getFirst();
+                OpeningPlaces at = r.at();
+                Vec3[] way = at.route();
+                // the halls as the stage builds them, read from its own blocks (not written: the level is shared)
+                java.util.Map<Long, net.minecraft.world.level.block.state.BlockState> stage = new java.util.HashMap<>();
+                OpeningStage.record = stage;
+                try {
+                    OpeningStage.association(r.level(), at);
+                } finally {
+                    OpeningStage.record = null;
+                }
+                java.util.function.Predicate<Vec3> clear = v -> {
+                    // a body's footprint (0.6 wide), feet and head: every cell the stage hollowed (or carpeted)
+                    for (double dx : new double[]{-0.3, 0.3}) for (double dz : new double[]{-0.3, 0.3}) for (int up = 0; up <= 1; up++) {
+                        var st = stage.get(BlockPos.containing(v.x + dx, v.y + up, v.z + dz).asLong());
+                        if (st == null || !st.isAir() && !st.is(net.minecraft.tags.BlockTags.WOOL_CARPETS)) return false;
+                    }
+                    return true;
+                };
+                for (int k = 1; k < way.length; k++) {
+                    for (double f = 0; f <= 1.0001; f += 0.025) {
+                        Vec3 v = way[k - 1].lerp(way[k], f);
+                        h.assertTrue(clear.test(v), "Bram's leg " + (k - 1) + "-" + k + " runs into the halls' walls or furniture at " + v);
+                    }
+                }
+                h.assertTrue(clear.test(at.clerkDesk()), "the registrar's place behind the desk is clear: " + at.clerkDesk());
+
+                var real = dev.awaken.core.api.CitizenHooks.installed();
+                FakeCast cast = new FakeCast();
+                dev.awaken.core.api.CitizenHooks.install(cast);
+                try {
+                    // Bram where the infirmary leaves him (by the first bed), you already up and through the Registry's door
+                    cast.body.put(OpeningRegistry.BRAM, at.bedside(0).add(-1.2, 0, 1.6));
+                    Progression.awaken(p);
+                    OpeningDirector.toRegistry(p);
+                    Vec3 ahead = way[3].add(1.5, 0, 0);
+                    teleport(r, p, ahead);
+                    OpeningState st = OpeningDirector.state(p);
+                    boolean served = false;
+                    for (int i = 0; i < 1500 && Story.prologue(p) == Prologue.REGISTRY && st.step <= OpeningRegistry.BAND; i++) {
+                        OpeningDirector.clockOffset += 1;
+                        tick(p);
+                        cast.walk();
+                        if (st.step == OpeningRegistry.WALK && i > 30) {
+                            h.assertTrue(cast.spot.containsKey(OpeningRegistry.CLERK), "the registrar is staged at her desk while you walk");
+                        }
+                        if (st.step == OpeningRegistry.BAND && "serve".equals(cast.act.get(OpeningRegistry.CLERK))
+                                && "holo_band".equals(cast.prop.get(OpeningRegistry.CLERK))) served = true;
+                        if (st.step >= OpeningRegistry.SIGN && i % 20 == 0) teleport(r, p, at.deskStand());
+                    }
+                    h.assertTrue(st.step > OpeningRegistry.BAND || Story.prologue(p) != Prologue.REGISTRY, "the ceremony got past the band: step " + st.step);
+                    h.assertTrue(cast.bramWay.equals(List.of(way)), "Bram walked his whole way in order, no point skipped: " + cast.bramWay + " vs " + List.of(way));
+                    Vec3 bram = cast.body.get(OpeningRegistry.BRAM);
+                    double dx = bram.x - at.bramDesk().x, dz = bram.z - at.bramDesk().z;
+                    h.assertTrue(dx * dx + dz * dz < 0.6 * 0.6, "Bram ends on your side of the desk: " + bram + " vs " + at.bramDesk());
+                    h.assertTrue(!cast.clerkSpots.isEmpty() && cast.clerkSpots.stream().allMatch(v -> v.equals(at.clerkDesk())),
+                            "the registrar never leaves her desk: " + cast.clerkSpots.stream().distinct().toList());
+                    h.assertTrue(served, "the registrar holds the band out at the band's step");
+                } finally {
+                    dev.awaken.core.api.CitizenHooks.install(real);
+                }
             });
             h.succeed();
         });

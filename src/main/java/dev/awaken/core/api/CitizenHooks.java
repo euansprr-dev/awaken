@@ -22,13 +22,15 @@ public final class CitizenHooks {
         /** A city event (e.g. {@code awaken:gate_tremor}) at a place; the citizens module decides who reacts. */
         default void post(ServerLevel level, Identifier event, BlockPos pos) {}
         /**
-         * A named citizen ({@code "bram"}) staged for a scene: walks to {@code at} and stands facing {@code yaw}, doing
-         * {@code act} once there (an act name: "talk", "serve", "set_down", "nod", "wave", "hands_behind"; "" none) with
-         * {@code prop} in hand ("holo_band", "licence", "book"; "" none). Call again to move them on; {@code at} null
-         * hands them back to their day. Lapses if not renewed for 30 s. The Registry ceremony (SPEC §16.4).
+         * A named citizen ({@code "bram"}), or {@code "registrar"} (the clerk at the Registry desk), staged for a scene:
+         * walks to {@code at} and stands facing {@code yaw}, doing {@code act} once there (an act name: "talk", "serve",
+         * "set_down", "nod", "wave", "hands_behind", "read"; "" none) with {@code prop} in hand ("holo_band", "licence",
+         * "letters", "book"; "" none). Call again to move them on; {@code at} null hands them back to their day. Lapses if
+         * not renewed for 30 s. One that stops making way gets a path round what's in the way, then is put on the spot
+         * where nobody is looking. The Registry ceremony (SPEC §16.4).
          */
         default void stage(ServerLevel level, String who, @org.jspecify.annotations.Nullable Vec3 at, float yaw, String act, String prop) {}
-        /** Where a named citizen's body is now (null: no body near any player). */
+        /** Where a named citizen's (or the registrar's) body is now (null: no body near any player). */
         default @org.jspecify.annotations.Nullable Vec3 where(ServerLevel level, String who) { return null; }
     }
 

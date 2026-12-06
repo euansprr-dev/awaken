@@ -45,21 +45,36 @@ import java.util.Optional;
  * view leans over the paper laid on the counter (the Association's form: its blue header, the ruled lines, the
  * signature line, the ring where the seal goes); your hand goes to the ink pot, takes the quill, dips it, and writes
  * your name across the line in ink, stroke by stroke with the quill's scratch, the ink glossy while it's wet; a flourish
- * under it and a blot where the nib rests; the quill goes back in the pot. Bram stamps it (the Association's blue seal
- * thumps into the ring); the paper is folded and handed to you (the licence goes into your inventory). About eight seconds for a short name. Drawn for you only (others see you at the
- * desk, Bram stamping). The player's own look never moves; the view turns for the scene and back.
+ * under it and a blot where the nib rests; the quill goes back in the pot. The registrar stamps it (the Association's
+ * blue seal thumps into the ring, her name under it); the sheet is folded in half over its crease, far half onto near,
+ * and lifted toward you (the licence goes into your inventory). About eight seconds for a short name. Drawn for you only
+ * (others see you at the desk, the registrar stamping). The player's own look never moves; the view turns for the scene
+ * and back. The register lies on the desk, blank, with the pot and quill beside it, from the moment you're in the
+ * Registry until you've signed it; the pot stays on the desk after.
+ * <p>The sheet is drawn the way vanilla draws a map (the text render type, the same pipeline as the form's printed
+ * lines), a face and a plain back, lifted clear of the counter: drawn as entity geometry it didn't show at all in play
+ * while its printing did (Euan, 2026-12-06: "when you sign, the paper is invisible"). The fold turns the far half over
+ * the crease, rigid, and the folded sheet rises and tips toward you: it never scales along one axis (the old fold
+ * squashed it as it rose: "it stretches visually").
  */
 final class SigningScene {
     private SigningScene() {}
 
     private static final Identifier PAPER_TEX = Awaken.id("textures/opening/registry_paper.png");
-    private static final RenderType PAPER = RenderTypes.entityCutout(PAPER_TEX);
+    /** As vanilla's map: position, colour, texture, light, drawn with the form's printing (see the class note). */
+    private static final RenderType PAPER = RenderTypes.text(PAPER_TEX);
     /** The paper's size on the desk (blocks) and its texture (texels): 64 × 48. */
     private static final double PW = 0.62, PH = 0.465;
     private static final int TW = 64, TH = 48;
+    /** How far the sheet lies above the counter's top (blocks): flat to the eye, clear of it to the depth buffer. */
+    private static final double LIFT = 0.008;
+    /** The back a hair under the face (texels), plain paper: a texel of the form's empty margin. */
+    private static final float BACK_Z = 0.1F, BACK_U = 32.5F / TW, BACK_V = 46.5F / TH;
+    /** The crease (texels down from the far edge): between the form's printed lines, the far half lands inside the near. */
+    private static final float CREASE = 22.4F;
 
     // the timeline (ticks): lean in, reach the pot, dip, to the line, the name (per letter), the flourish, the blot,
-    // the quill back, Bram's stamp, the seal shown, folded and handed over, lean out
+    // the quill back, the registrar's stamp, the seal shown, folded and handed over, lean out
     static final int LEAN = 12, REACH = 10, DIP = 7, TO_LINE = 8, PER_CHAR = 4, FLOURISH = 9, BLOT = 9, BACK = 10, REST = 6,
             STAMP = 16, HOLD = 36, FOLD = 14, OUT = 10;
 
@@ -67,7 +82,7 @@ final class SigningScene {
     private static int age, inkAt, endAt, total;
     private static String name = "";
     private static @Nullable Vec3 paper;
-    /** The way across the desk (toward Bram) and your right, horizontal unit vectors. */
+    /** The way across the desk (toward the registrar) and your right, horizontal unit vectors. */
     private static double fx, fz, rx, rz;
     private static boolean inkSent, signedSent;
     private static float lastFov = 70F;
@@ -99,7 +114,7 @@ final class SigningScene {
         return active;
     }
 
-    /** The paper's place on the desk and which way the desk runs (from you toward Bram). */
+    /** The paper's place on the desk and which way the desk runs (from you toward the registrar). */
     static void begin(Vec3 paperCentre, double towardX, double towardZ) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null) return;
@@ -141,7 +156,7 @@ final class SigningScene {
             RegistryScene.inkDone();
         }
         if (age == inkAt + STAMP) {
-            // Bram's stamp lands
+            // the registrar's stamp lands
             OpeningSounds.ui(SoundEvents.BOOK_PUT, 0.6F, 1F);
             OpeningSounds.ui(SoundEvents.ANVIL_LAND, 1.9F, 0.12F);
             OpeningClient.shake(0.12F, 4);
@@ -170,7 +185,7 @@ final class SigningScene {
         if (c == null) return;
         double a = (u / TW - 0.5) * PW, b = (0.5 - v / TH) * PH;
         out[o] = c.x + rx * a + fx * b;
-        out[o + 1] = c.y + 0.003 + lift;
+        out[o + 1] = c.y + LIFT + lift;
         out[o + 2] = c.z + rz * a + fz * b;
     }
 
@@ -321,66 +336,87 @@ final class SigningScene {
 
     private static void onSubmit(SubmitCustomGeometryEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (!active || paper == null || mc.level == null) return;
+        if (mc.level == null) return;
+        if (!active) {
+            // before you sign: the blank register on the desk, the quill in its pot (and the pot alone after)
+            Vec3 desk = RegistryScene.desk();
+            if (desk == null) return;
+            paper = desk;
+            fx = 1;
+            fz = 0;
+            rx = 0;
+            rz = 1;
+        }
+        if (paper == null) return;
         Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
         PoseStack ps = e.getPoseStack();
         SubmitNodeCollector out = e.getSubmitNodeCollector();
         BlockPos above = BlockPos.containing(paper.x, paper.y + 0.5, paper.z);
         int light = LightCoordsUtil.pack(Math.max(9, mc.level.getBrightness(LightLayer.BLOCK, above)), mc.level.getBrightness(LightLayer.SKY, above));
-        float t = age + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        float fold = Mth.clamp((t - (endAt - FOLD)) / FOLD, 0, 1);
-        if (fold >= 0.999F) {
+        float t = active ? age + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false) : 0;
+        float fold = active ? Mth.clamp((t - (endAt - FOLD)) / FOLD, 0, 1) : 0;
+        if (fold >= 0.999F || !active && !RegistryScene.registerOnDesk()) {
             pot(ps, out, cam, light, t);
             return;
         }
+        // the fold: the far half over the crease (two thirds of it), then the folded sheet rises and tips toward you
+        float turn = Mth.PI * Ease.at(Ease.IN_OUT_SINE, Mth.clamp(fold / 0.65F, 0, 1));
+        float rise = Ease.at(Ease.IN_OUT_SINE, Mth.clamp((fold - 0.5F) / 0.5F, 0, 1));
         ps.pushPose();
-        // the paper's far-left corner, its face up; the fold lifts it toward you and folds it in half (far over near)
+        // the paper's far-left corner, its face up
         double[] c = new double[3];
         at(0, 0, 0, c, 0);
         ps.translate(c[0] - cam.x, c[1] - cam.y, c[2] - cam.z);
-        if (fold > 0) {
-            float k = Ease.at(Ease.IN_OUT_SINE, fold);
-            ps.translate(-fx * 0.25 * k, 0.32 * k, -fz * 0.25 * k);
-        }
-        // basis: x along your right (the paper's across), y down the paper toward you (the font's down), z up
+        if (rise > 0) ps.translate(-fx * 0.22 * rise, 0.3 * rise, -fz * 0.22 * rise);
+        // basis: x along your right (the paper's across), y down the paper toward you (the font's down), z up; one scale
         float s = (float) (PW / TW);
-        Matrix4f m = new Matrix4f(
+        ps.mulPose(new Matrix4f(
                 (float) rx * s, 0, (float) rz * s, 0,
                 (float) -fx * s, 0, (float) -fz * s, 0,
                 0, s, 0, 0,
-                0, 0, 0, 1);
-        if (fold > 0) {
-            // the far half folds over: shown as the paper shortening toward you
-            float k = Ease.at(Ease.IN_OUT_SINE, fold);
-            m.translate(0, TH * 0.5F * k, 0).scale(1, 1 - 0.5F * k, 1);
-        }
-        ps.mulPose(m);
-        PoseStack.Pose pose = ps.last();
-        out.submitCustomGeometry(ps, PAPER, (pp, vc) -> paperQuad(pp, vc, light));
+                0, 0, 0, 1));
+        // tipped toward you about the folded sheet's middle as it rises (its far edge up)
+        if (rise > 0) ps.mulPose(new Matrix4f().translate(0, (CREASE + TH) / 2F, 0).rotateX(-0.75F * rise).translate(0, -(CREASE + TH) / 2F, 0));
         Font font = mc.font;
-        // the form: the Association's name in the header, the printed lines
-        text(ps, out, font, "HUNTER ASSOCIATION OF CARILLON", 32, 4.4F, 0.30F, 0xFFE6EEF8, light, true);
-        text(ps, out, font, "THE REGISTER OF HUNTERS", 32, 12.0F, 0.22F, 0xFF6B5E44, light, true);
-        text(ps, out, font, "Assessed by the Lens: rank E", 6, 16.4F, 0.2F, 0xFF4E4636, light, false);
-        text(ps, out, font, "Day of registration: the bell's morning", 6, 20.4F, 0.2F, 0xFF4E4636, light, false);
+        // the near half: where it lies, with the witness line, the signature and the seal
+        out.submitCustomGeometry(ps, PAPER, (pp, vc) -> sheet(pp, vc, light, CREASE, TH));
         text(ps, out, font, "Witness: Bram, officer of the Association", 6, 24.4F, 0.2F, 0xFF4E4636, light, false);
         text(ps, out, font, "Sign here", 9, 39.6F, 0.17F, 0xFF6B5E44, light, false);
         signature(ps, out, font, t, light);
         seal(ps, out, font, t, light);
+        // the far half: the Association's header and the printed lines, turning over the crease onto the near half
+        // (a hair above it once over, so the two never fight)
+        ps.pushPose();
+        if (turn > 0) ps.mulPose(new Matrix4f().translate(0, CREASE, 0.3F * turn / Mth.PI).rotateX(-turn).translate(0, -CREASE, 0));
+        out.submitCustomGeometry(ps, PAPER, (pp, vc) -> sheet(pp, vc, light, 0, CREASE));
+        text(ps, out, font, "HUNTER ASSOCIATION OF CARILLON", 32, 4.4F, 0.30F, 0xFFE6EEF8, light, true);
+        text(ps, out, font, "THE REGISTER OF HUNTERS", 32, 12.0F, 0.22F, 0xFF6B5E44, light, true);
+        text(ps, out, font, "Assessed by the Lens: rank E", 6, 16.4F, 0.2F, 0xFF4E4636, light, false);
+        text(ps, out, font, "Day of registration: the bell's morning", 6, 20.4F, 0.2F, 0xFF4E4636, light, false);
+        ps.popPose();
         ps.popPose();
         pot(ps, out, cam, light, t);
     }
 
-    private static void paperQuad(PoseStack.Pose pp, VertexConsumer vc, int light) {
-        // texels → the basis already scales to blocks; z up is the face's normal
-        vertex(vc, pp, 0, 0, 0, 0, light);
-        vertex(vc, pp, 0, TH, 0, 1, light);
-        vertex(vc, pp, TW, TH, 1, 1, light);
-        vertex(vc, pp, TW, 0, 1, 0, light);
+    /**
+     * A band of the sheet, rows {@code v0} to {@code v1} (texels down from the far edge), in the paper's own space (z up
+     * off its face): its printed face seen from above, and its plain back a hair under it, seen from below or from above
+     * once that half is folded over. Both windings, so no culling and no mirrored basis can hide it.
+     */
+    private static void sheet(PoseStack.Pose pp, VertexConsumer vc, int light, float v0, float v1) {
+        float a = v0 / TH, b = v1 / TH;
+        vertex(vc, pp, 0, v0, 0, 0, a, light);
+        vertex(vc, pp, 0, v1, 0, 0, b, light);
+        vertex(vc, pp, TW, v1, 0, 1, b, light);
+        vertex(vc, pp, TW, v0, 0, 1, a, light);
+        vertex(vc, pp, TW, v0, -BACK_Z, BACK_U, BACK_V, light);
+        vertex(vc, pp, TW, v1, -BACK_Z, BACK_U, BACK_V, light);
+        vertex(vc, pp, 0, v1, -BACK_Z, BACK_U, BACK_V, light);
+        vertex(vc, pp, 0, v0, -BACK_Z, BACK_U, BACK_V, light);
     }
 
-    private static void vertex(VertexConsumer vc, PoseStack.Pose pp, float x, float y, float u, float v, int light) {
-        vc.addVertex(pp, x, y, 0).setColor(0xFFFFFFFF).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pp, 0, 0, 1);
+    private static void vertex(VertexConsumer vc, PoseStack.Pose pp, float x, float y, float z, float u, float v, int light) {
+        vc.addVertex(pp, x, y, z).setColor(-1).setUv(u, v).setLight(light);
     }
 
     /** Printed text on the form: at texel (u, v), {@code size} texels per font pixel, centred or from the left. */
@@ -435,7 +471,7 @@ final class SigningScene {
         }
     }
 
-    /** Bram's stamp: the Association's blue seal in the ring, and his name under it. */
+    /** The registrar's stamp: the Association's blue seal in the ring, and her name under it (SPEC §16.4: Morwen Greave). */
     private static void seal(PoseStack ps, SubmitNodeCollector out, Font font, float t, int light) {
         float k = t - (inkAt + STAMP);
         if (k < 0) return;
@@ -445,7 +481,7 @@ final class SigningScene {
         rect(ps, out, cx - r * 0.42F, cy - r, cx + r * 0.42F, cy + r, ink, light);
         rect(ps, out, cx - r * 0.75F, cy - r * 0.75F, cx + r * 0.75F, cy + r * 0.75F, ink, light);
         text(ps, out, font, "E", cx, cy + 0.4F, 0.62F, ((int) (255 * in) << 24) | 0xE6EEF8, light, true);
-        text(ps, out, font, "Bram", cx, cy + 8.2F, 0.2F, ((int) (220 * in) << 24) | 0x1C1A2A, light, true);
+        text(ps, out, font, "M. Greave", cx, cy + 8.2F, 0.2F, ((int) (220 * in) << 24) | 0x1C1A2A, light, true);
     }
 
     private static void rect(PoseStack ps, SubmitNodeCollector out, float x0, float y0, float x1, float y1, int argb, int light) {

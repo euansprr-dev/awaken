@@ -21,13 +21,14 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The Registry ceremony as the player sees it (SPEC §16.4). Bram walks you there (his lines come from the server);
+ * The Registry ceremony as the player sees it (SPEC §16.4). Bram walks you there (his lines and the registrar's come
+ * from the server);
  * the Assessment Lens's shard turns over its pedestal and reads you (a scan of light, head to foot, twice; you're held
- * still); at the desk you sign the register ({@link SigningScene}); you take the Holo band from his hand
+ * still); at the desk you sign the register ({@link SigningScene}); you take the Holo band from the registrar's hand
  * ({@link HandOver}); it sits in your inventory until you put it on the wrist slot, and the inventory closes on its own
  * a moment later so the boot plays on your wrist (the holo module's); then "Go on, open it": the K tip shows only now;
  * the K menu; the Atlas opens with the run you made (a proposal); the first power; a Directive; then Bram says what a
- * hunter is for and hands you letters for Ilse at the camp, the same way as the band (SPEC §27.6). The server moves
+ * hunter is for and the registrar hands you letters for Ilse at the camp, the same way as the band (SPEC §27.6). The server moves
  * the steps; this side reports what only it can see end. Step numbers mirror OpeningRegistry's.
  */
 final class RegistryScene {
@@ -39,7 +40,7 @@ final class RegistryScene {
 
     private static int step = -1;
     private static long stepAt;
-    private static boolean sawScreen, bootTitled, closedInventory, readySent;
+    private static boolean sawScreen, bootTitled, closedInventory, readySent, signedDone;
     private static long wornSeenAt = -1, bootedAt = -1;
     /** The lock's owner while a step holds the player still (the shared input lock: core.client.InputLock). */
     private static final Object HOLD = "registry";
@@ -82,6 +83,7 @@ final class RegistryScene {
         stepAt = OpeningClient.ticks();
         sawScreen = false;
         readySent = false;
+        signedDone = false;
         OpeningHud.prompt(null, "");
         switch (n) {
             case READ -> { // the reading
@@ -122,6 +124,16 @@ final class RegistryScene {
             }
             default -> {}
         }
+    }
+
+    /** The register's place on the desk while you're in the Registry (its pot stays after), or null. */
+    static @Nullable Vec3 desk() {
+        return step >= 0 && lens() != null ? OpeningPlaces.deskPaperFrom(lens()) : null;
+    }
+
+    /** The register still lies on the desk: you haven't signed it yet. */
+    static boolean registerOnDesk() {
+        return step >= 0 && (step < SIGN || step == SIGN && !signedDone);
     }
 
     static void tick() {
@@ -220,7 +232,7 @@ final class RegistryScene {
         return sc != null && (sc instanceof dev.awaken.progression.client.StatusScreen || sc.getClass().getSimpleName().equals("HoloStatusScreen"));
     }
 
-    /** Use at the desk signs; use at Bram takes the band. Nothing else happens with that click. */
+    /** Use at the desk signs; use at the registrar takes the band (and the letters). Nothing else happens with that click. */
     private static void onUse(InputEvent.InteractionKeyMappingTriggered e) {
         if (!e.isUseItem() || step < 0) return;
         Minecraft mc = Minecraft.getInstance();
@@ -256,13 +268,14 @@ final class RegistryScene {
         }
     }
 
-    /** The signing: the ink is down (Bram stamps now). */
+    /** The signing: the ink is down (the registrar stamps now). */
     static void inkDone() {
         sendReady(SIGN);
     }
 
     /** The signing: the paper's folded and handed to you. */
     static void signed() {
+        signedDone = true;
         release();
         tipHold(false);
         OpeningHud.title("HUNTER'S LICENCE", "E-RANK · HUNTER ASSOCIATION OF CARILLON", 90);

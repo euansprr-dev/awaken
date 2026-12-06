@@ -512,6 +512,8 @@ final class OpeningDirector {
             return;
         }
         long age = age(p);
+        // the registrar is at her desk before you're up (SPEC §16.4: there when you walk in, never seen arriving)
+        OpeningRegistry.readyDesk(p);
         boolean client = AwakenNet.canReceive(p, OpeningPayloads.Scene.TYPE);
         if ((!client && age >= WAKE_END) || age >= WAKE_MAX) toRegistry(p);
     }

@@ -164,8 +164,11 @@ public final class OpeningPlaces {
         return lens.add(COUNTER_X - 0.62 - LENS_X - 0.5, -2.4, DESK_Z - LENS_Z);
     }
 
-    /** Bram behind the counter, facing you (west). */
-    Vec3 bramDesk() {
+    /**
+     * The registrar behind the counter at the desk, facing you (west): Morwen Greave, the Association's clerk, there from
+     * before you wake (SPEC §16.4; Euan, 2026-12-06: "just placing someone at the desk already there would be better").
+     */
+    Vec3 clerkDesk() {
         return atV(COUNTER_X + 1.5, TERRACE + 1, DESK_Z + 0.5);
     }
 
@@ -175,23 +178,32 @@ public final class OpeningPlaces {
     }
 
     /**
-     * Bram's way from the infirmary to the Lens, through the doorways (straight lines between these: the halls have no
-     * street graph): the infirmary by its door, the atrium either side of its middle, the Registry inside its door.
+     * Bram at the desk on your side of it, never behind it: a step and a half south of where you sign, by the counter's
+     * south end, clear of the way from the mark to the desk.
      */
-    Vec3[] walk() {
-        double z = DOOR_Z0 + 0.95, y = TERRACE + 1;
-        return new Vec3[]{atV(INF_X1 - 2.5, y, z), atV(ATRIUM_X0 + 2.0, y, z), atV((ATRIUM_X0 + ATRIUM_X1) / 2.0 + 0.5, y, z + 0.6),
-                atV(ATRIUM_X1 - 1.5, y, z), atV(REG_X0 + 2.0, y, z), bramLens()};
+    Vec3 bramDesk() {
+        return atV(COUNTER_X - 0.8, TERRACE + 1, DESK_Z + 2.4);
     }
 
+    /** The index of {@link #bramLens} in {@link #route}: the walk ends there, the desk's leg goes on from it. */
+    static final int LENS_POINT = 4;
+
     /**
-     * From beside the Lens round the counter's far (north) end to behind it: never across the desk's front, where you
-     * stand to sign (the south way passed two blocks from you and he shouldered you aside: Euan, 2026-10-26). The
-     * counter runs z LENS_Z-2..DESK_Z; the Lens's pedestal z LENS_Z-1..LENS_Z+1; the row north of both is clear.
+     * Bram's whole way (straight lines between these: the halls have no street graph), walked in order and never cut
+     * short: the infirmary by its door, the atrium inside both its doors, the Registry inside its door, beside the Lens,
+     * then round the south of the mark to his place at the desk. Every point up to the Registry's is on the doorways'
+     * middle row, so no leg runs at a door's jamb (a leg that did, when he skipped points to catch up, is where he
+     * stuck: Euan, 2026-12-06); none crosses the counter or the pedestal (opening_registry_walk checks every leg).
      */
-    Vec3[] toDesk() {
-        double y = TERRACE + 1, z = LENS_Z - 2.5;
-        return new Vec3[]{atV(LENS_X - 2.0, y, z), atV(COUNTER_X + 1.5, y, z), bramDesk()};
+    Vec3[] route() {
+        double z = DOOR_Z0 + 1.0, y = TERRACE + 1;
+        return new Vec3[]{atV(INF_X1 - 2.5, y, z), atV(ATRIUM_X0 + 1.5, y, z), atV(ATRIUM_X1 - 1.5, y, z), atV(REG_X0 + 2.0, y, z),
+                bramLens(), atV(LENS_X - 1.0, y, LENS_Z + 5.0), bramDesk()};
+    }
+
+    /** The walk to the Lens: the route's points up to {@link #bramLens} (the beats walk0..walk5 stand behind these). */
+    Vec3[] walk() {
+        return java.util.Arrays.copyOf(route(), LENS_POINT + 1);
     }
 
     /** Inside the Registry hall (the walk there is over). */
