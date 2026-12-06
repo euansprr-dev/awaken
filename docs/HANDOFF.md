@@ -65,7 +65,8 @@ Merged since the morning, each on green CI with its shots reviewed:
   build|tour|light <cmd>`. Set `SLOT_WHO=<you>`. A tour runs alone.
 - **Local tests:** `tools/gradle.sh 900 runGameTestServer -Ptests=<prefix>` runs only the tests you name.
 - **Euan plays** with `tools/play.sh --pack`. It builds `build/awaken-v1` into `/Volumes/MEDIA/Awaken-play`, runs on
-  Vulkan, and gives the client an 8 GB heap.
+  Vulkan, and gives the client an 8 GB heap. Gradle only builds (`--no-daemon`); the game then runs with plain
+  java, so no Gradle daemon sits in memory as its parent (SPEC §14, 2026-12-06).
 
 ## What is in build/awaken-v1 (fe260b4b, 2026-10-26 ~05:45, CI green)
 Merged and green since 25 Oct 16:30, by the orchestrator, each one on green CI with its shots reviewed:
