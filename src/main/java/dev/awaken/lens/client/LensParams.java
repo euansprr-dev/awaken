@@ -72,8 +72,14 @@ final class LensParams {
         packed[23] = pack(grade[4], grade[5], grade[6], grade[7]);
         packed[24] = pack(grade[8], 0f, 0f, 0f);
         // 25: r 1 on Lite (SPEC §22 "Lite"): the composite and the prefilter leave out Lens 2's light, the heightfield and
-        // the far clouds' buffer, whose samplers are stand-ins there. 26: the hand (hand()). 27-31 free
+        // the far clouds' buffer, whose samplers are stand-ins there. 26: the hand (hand())
         packed[25] = pack(lite ? 1f : 0f, 0f, 0f, 0f);
+        // 27-28: plants (SPEC §22 "Plants"; lens_light.fsh, lens_composite.glsl): r how dark a plant's contact shadow is
+        // where it leaves the ground, g how far along the sun's ray it reaches (/4 blocks), b how much of the ambient
+        // shade a plant takes, a how much the ambient shade lifts on open land in the sun by day; then r how much sun a
+        // lit blade lets through to its shaded side. 29-31 free
+        packed[27] = pack(look[Look.PLANT_SHADE], look[Look.PLANT_REACH] / 4f, look[Look.PLANT_AO], look[Look.OPEN_LIFT]);
+        packed[28] = pack(look[Look.PLANT_SUN], 0f, 0f, 0f);
         for (int i = 0; i < WIDTH; i++) {
             if (packed[i] != uploaded[i]) {
                 dirty = true;

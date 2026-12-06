@@ -30,6 +30,8 @@ final class LensFrame {
     static final int HAZE = 48;
     /** The sun on screen (layout in lens_frame.glsl). */
     static final int SUN = 21;
+    /** The plants (lens_plant.glsl): where the heightfield's ring lies in the world, and the plant test's tolerances. */
+    static final int PLANTS = 60;
     final Texture texture = new Texture();
     private final ByteBuffer data = MemoryUtil.memAlloc(WIDTH * 16);
     private final Matrix4f proj = new Matrix4f(), bob = new Matrix4f(), viewProj = new Matrix4f(), inverse = new Matrix4f(),
@@ -123,6 +125,16 @@ final class LensFrame {
 
     void edgeHold(float letGo) {
         edgeHold = letGo;
+    }
+
+    // the plants (texel 60, y and w; SPEC §22 "Plants"): how far from one of a plant's quads a point may lie and still be
+    // on it, in blocks (0: no plant is ever found, the light as it was), and how far a surface's turn may be from the
+    // quad's, as 1 - cos
+    private float plantEdge, plantTurn;
+
+    void plants(float edge, float turn) {
+        plantEdge = edge;
+        plantTurn = turn;
     }
 
     // dust and fog as air (SPEC §22): this frame's volumes, their centres in the world and the rest as the shader reads it
@@ -245,7 +257,7 @@ final class LensFrame {
                 put(t + j, on ? storms[o + j * 4] : 0f, on ? storms[o + j * 4 + 1] : 0f, on ? storms[o + j * 4 + 2] : 0f, on ? storms[o + j * 4 + 3] : 0f);
             }
         }
-        // 48-59: up to three volumes of dust or fog, four texels each (layout in lens_frame.glsl); 60-63 spare
+        // 48-59: up to three volumes of dust or fog, four texels each (layout in lens_frame.glsl); 60 the plants; 61-63 spare
         for (int k = 0; k < LensClient.HAZES; k++) {
             int o = k * LensClient.HAZE_FLOATS, t = HAZE + k * 4;
             boolean on = k < hazeCount;
@@ -258,6 +270,11 @@ final class LensFrame {
         }
         for (int t = HAZE + LensClient.HAZES * 4; t < WIDTH; t++) put(t, 0f, 0f, 0f, 0f);
         hazeCount = 0;
+        // 60: the plants (lens_plant.glsl): x and z the world's block where the heightfield's ring starts (the camera's
+        // world place less its place in texel 12: whole multiples of 1024, exact as floats), so the shader knows a
+        // point's column in the world, where the game's random offset for a plant lives; y and w the plant test's
+        // tolerances
+        put(PLANTS, (float) (Math.floor(x / ring) * ring), plantEdge, (float) (Math.floor(z / ring) * ring), plantTurn);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, WIDTH, 1);
 
         prevViewProj.set(viewProj);

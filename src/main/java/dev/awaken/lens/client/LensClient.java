@@ -327,6 +327,7 @@ public final class LensClient {
                         .then(lensSwitch("rays", LensClient::rays))
                         .then(lensSwitch("paths", LensClient::paths))
                         .then(lensSwitch("edgehold", LensClient::edgeHold))
+                        .then(lensSwitch("plants", LensClient::plants))
                         .then(lensSwitch("accent", LensClient::accentSwitch))
                         .then(lensSwitch("haze", LensClient::hazeSwitch))
                         .then(net.minecraft.commands.Commands.literal("small")
@@ -403,6 +404,14 @@ public final class LensClient {
     private static final float EDGE_HOLD = 0.12f;
     private static @org.jspecify.annotations.Nullable Boolean forcedEdgeHold;
 
+    // Plants (SPEC §22 "Plants"; lens_plant.glsl): a point is on one of a plant's quads when it lies within PLANT_EDGE
+    // blocks of its plane (the depth puts a blade's own pixel on it to well under a hundredth of a block, and a quarter
+    // of an art pixel leaves a creature's flank, which almost never lies along one, out), and a surface's turn within
+    // PLANT_TURN of the quad's (1 - cos: about 14 degrees). How a plant's shade looks is the look's (plantShade,
+    // plantReach, plantAo, plantSun, openLift in lens/looks.json).
+    private static final float PLANT_EDGE = 0.015f, PLANT_TURN = 0.03f;
+    private static @org.jspecify.annotations.Nullable Boolean forcedPlants;
+
     // Dust and fog as air (SPEC §22): the volumes handed over for the frame being drawn (haze), written with its values
     public static final int HAZES = 3;
     static final int HAZE_FLOATS = 12;
@@ -472,6 +481,19 @@ public final class LensClient {
             default -> null;
         };
         return "edge hold " + (forcedEdgeHold != null ? (forcedEdgeHold ? "on" : "off") : "on (built in)");
+    }
+
+    /**
+     * {@code /awaken lens plants off|on|setting} (autopilot {@code lens plants}): plants' own shade, for A/B in play. Off,
+     * no plant is found, and every blade casts and takes contact shadows as a solid does, as before.
+     */
+    public static String plants(String arg) {
+        forcedPlants = switch (arg.trim()) {
+            case "on" -> Boolean.TRUE;
+            case "off" -> Boolean.FALSE;
+            default -> null;
+        };
+        return "plants " + (forcedPlants != null ? (forcedPlants ? "on" : "off: every blade shades as a solid") : "on (built in)");
     }
 
     /** One end of a reach in words: the texel width in art pixels and the blocks that is at this view, or "never". */
@@ -991,6 +1013,7 @@ public final class LensClient {
         float[] small = forcedSmall != null ? forcedSmall : SMALL;
         lensFrame.small(small[0], small[1], small[2], small[3]);
         lensFrame.edgeHold(forcedEdgeHold == Boolean.FALSE ? 0f : EDGE_HOLD);
+        lensFrame.plants(forcedPlants == Boolean.FALSE ? 0f : PLANT_EDGE, PLANT_TURN);
         lensFrame.hazes(hazeAt, hazeIs, hazeN);
         hazeN = 0;
         lensFrame.write(state.cameraRenderState, state.playerRenderState, zeroToOne, lx, ly, lz, lightStrength, moonLight, rain,

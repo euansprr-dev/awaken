@@ -6347,7 +6347,8 @@ magic.
     shadow's edge is a penumbra that widens away from what casts it and the frames smooth it below the light buffer's
     texels. A crisp edge at 960 × 540 would show as four-pixel stairs on a 4K screen.
   - **Contact shadows**: 6 / 12 steps through the depth buffer toward the light, 0.35 to 3 blocks (longer far off):
-    mobs, grass, slabs and block edges the heightfield can't hold. Within 96 blocks. A hit within 4% of the screen's
+    mobs, grass, slabs and block edges the heightfield can't hold (a plant's are its own: **Plants**, below). Within
+    96 blocks. A hit within 4% of the screen's
     edge counts less, down to nothing at the edge, so they fade out there rather than end in a line where the march
     runs off the screen. Whatever is off the screen is the heightfield's, which never depends on the screen.
   - **The small shade's reach** (12 Nov; `lens_light.fsh` `texelArt`, `smallKeep`; frame texels 30 to 33 w). Euan,
@@ -6414,6 +6415,47 @@ magic.
     its caster, over the edge's ramp), and at rest the strip on the sun's side is without small shadows once the hold
     has let go. Only casters held in the world would cure those (plants and small blocks in the block map: not built).
     `/awaken lens edgehold off|on|setting` for A/B in play.
+  - **Plants** (6 Dec; `lens_plant.glsl`, `lens_light.fsh` `contactShadow`, `lens_composite.glsl`; frame texel 60,
+    parameter texels 27 and 28; Cinematic and Ultra, Lite untouched). Euan, playing Cinematic: the shadows are "a bit
+    too strong on the grass ... a lot of dark patches", and "the shadow inside of the blades of grass itself look a bit
+    weird". Two faults and a third that added to them. The contact shadows march the depth buffer, which has no
+    thickness: whatever stands within half a block in front of the ray counts as solid there, so a tuft of thin
+    blades was a solid bush and threw a dark blob a block and more long. A blade's own march met the tuft's other
+    blade and shaded it: the dark stripes inside the tufts. The ambient shade darkened both again. The sun's shadows
+    were not the cause (grass is open in the block map and is not in the heightfield) and are unchanged.
+    **Knowing a plant**, from the game's own shapes and not a guess: a cross (grass, ferns, flowers, saplings,
+    mushrooms) is two quads corner to corner through its block's middle, 0.45 either side of it, moved by the game's
+    random offset up to 0.25 on x and z (`Mth.getSeed(x, 0, z)`, worked in the shader exactly: unsigned 32-bit
+    arithmetic gives the two four-bit fields it reads, checked on 206,400 columns); a crop is four quads a quarter
+    block either side of the middle. A surface pixel is a plant's when its normal lies within **0.03** (1 - cos, about
+    14 degrees) of one of those quads' turns, the point lies within **0.015** blocks of that quad, and it is not a
+    block's face (the heightfield; a wall's post stands where a crop's quad would). A point a march meets is a plant's
+    when it lies on any plant's quad and above its column's solid top (a fence's or an anvil's side that crosses a
+    quad's line is a block the heightfield holds). A creature's flank almost never lies on one; where it does, the
+    march takes that one step for a plant and meets the creature again at the next. Frame texel 60: x and z the
+    world's block where the heightfield's ring starts (multiples of 1024), y the 0.015 (0: no plant is ever found),
+    w the 0.03. No heightfield, no plants. Modded plants and resource packs with other shapes shade as solids, as
+    before.
+    **What a plant's shade is now** (the looks' numbers, `lens/looks.json` default, so Cinematic and Ultra alike):
+    a plant takes no contact shadow from any plant, its own tuft's included, and **plantAo 0.5** of the ambient
+    shade. A plant met by the march shades the ground under it in part: **plantShade 0.6** where the ray leaves the
+    ground, thinning to nothing **plantReach 0.8** blocks along the ray (a tuft's shadow about as long as the tuft is
+    tall, light coming through between the blades). The march walks on past a plant, so a mob, the player, a fence, a
+    slab or a block's edge standing in a meadow still casts whole, as on bare ground. Under a low sun, out of the
+    block map, the side of a lit blade turned from the sun keeps **plantSun 0.4** of its light (green and gold, not
+    the shade's near-black). **openLift 0.2**: on open land in the sun by day the ambient shade is up to a fifth
+    lighter (scaled by the sun on the point, the column open to the sky and the sun's strength; never by the moon).
+    Where the sun doesn't reach (a tree's shadow, a building's, a cave, under a roof) nothing is lifted, and the
+    shade (0.32) and the ambient shade (0.65) are as they were. The neutral look holds plantShade and plantAo at 1,
+    plantReach 4, plantSun and openLift 0.
+    **Steps**: with the contact shadows' far steps now looking only for what casts whole, near the eye (the Air) the
+    march takes **12** steps on Cinematic and **18** on Ultra (16 and 24 before), still a block and a half long and
+    closest by the surface (t squared), where a plant's short shadow lies; without the Air 6 / 12 as before. A plant
+    met costs one unprojection, a few compares and, once its quads match, one heightfield read; the march goes on
+    after it where it used to stop, so in thick grass the saving is less than the quarter it is on bare ground. Not
+    measured (code only, Euan playing on the Mac): how dark the dappled shade reads, mobs' shadows in a meadow and
+    the frame time in thick grass are for play. `/awaken lens plants off|on|setting` for A/B: off is the old light
+    exactly, every blade a solid.
   - **Ambient occlusion**: 6 / 10 cosine-weighted samples in a 0.9-block hemisphere against the depth buffer. Within
     96 blocks. A sample off the screen counts as open, so the screen's edge is a little lighter. Averaging only the
     samples on screen was tried (2026-10-29) and made the edge darker than the middle instead (the samples left on
@@ -6975,7 +7017,8 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
   carries on from there. Inside the map every face is asked and the turn of a face decides nothing (deciding by the
   face lit the one-pixel sides of path plates and block lips while the ground lay in shade: bright rims at dusk, Euan
   2026-11-10); under cover the key shows where the map says the sun comes in. Contact shadows near the eye are a block
-  and a half long in 16 even steps from the texel's centre. Cinematic's light buffer is 960x540. Before it walks, the
+  and a half long in 12 even steps from the texel's centre (Ultra 18; 16 and 24 before plants had their own shade,
+  6 Dec, **Plants**). Cinematic's light buffer is 960x540. Before it walks, the
   light pass asks the lit air (below) at the point, half a block off its face: three slices, each smoothed over four
   cells, all over 0.996 is a walk that would meet nothing, so it is skipped and the heightfield carries on from where
   the walk would have stopped (`walkEnd`: the trusted box's edge or 72 cells). Everything else walks. The lit air
