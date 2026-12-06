@@ -88,6 +88,9 @@ fi
 
 # From here on the script only watches the game: nothing in it may stop the watch.
 set +e
+# zsh runs a background job at nice +5 by default (BG_NICE): the game ran at that on 6 Dec, so macOS kept it on the
+# efficiency cores and Euan's frames fell even on Lite. The game runs at the priority you started play.sh with.
+setopt NO_BG_NICE
 mkdir -p "$PLAY/logs" "$PLAY_DIR"
 LOG="$PLAY/logs/play-$(date +%Y%m%d-%H%M%S).log"
 echo "Starting the game without Gradle (console: $LOG)"
