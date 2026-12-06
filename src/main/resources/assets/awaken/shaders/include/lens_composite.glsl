@@ -366,6 +366,51 @@ float openAt(vec3 hp) {
     return max(1.0 - smoothstep(1.0, 7.0, cover), beside);
 }
 
+// Torches in the shade (SPEC §22 "Torches in the shade"; frame texels 61 yzw, 62 xy, 63; LensBlockLight). The game's frame
+// is lit by sky light and block light together, and the shade below darkens all of it, so by day a torch's or a
+// lantern's pool that lies in a sun shadow, under a roof's eave or in a hut was darkened like any other shade: the pool
+// "Light by day" keeps (delve.client.DayLight) went grey and cool on Cinematic and stayed warm on Swift. The shadow takes
+// the sun's light, never the torch's. How much of a surface's light is a placed light's own: the block light at w (in
+// the world's ring, half a block off the surface, where the game's smooth light reads it), filtered between the eight
+// blocks round it as the game's smooth light blends a face's corners, through the lightmap's own curve for block light
+// alone (get_brightness, the block factor, the Brightness step), by the day's share (0 by night: the light as it was).
+// Under a lit sky the game's sum is near 1, so that brightness is the light's share. 0 where nothing is known: outside
+// the window's trusted reach (eased out over its last six blocks), below or above it. The block light is read through
+// CloudCellSampler: this stage already reads all the sixteen textures Apple's GPUs allow, so the lit composites bind
+// LensBlockLight's texture there, the cloud cells in its top left corner as they are and the block light below them.
+float torchShare(vec3 w, vec3 p) {
+    vec4 f61 = F(61);
+    float reach = max(abs(p.x), abs(p.z));
+    if (f61.y <= 0.0 || reach >= f61.w) return 0.0;
+    // (a chunk column with no block light anywhere in it: nothing to read; frame texel 63)
+    ivec2 col = (ivec2(floor(w.xz)) >> 4) & 7;
+    int slot = col.y * 8 + col.x;
+    if (((uint(F(63)[slot >> 4]) >> uint(slot & 15)) & 1u) == 0u) return 0.0;
+    // (block centres at whole numbers: the two levels below and above, and the four columns round, by the filter)
+    vec3 q = w - 0.5;
+    float y0 = floor(q.y);
+    if (y0 < f61.z || y0 >= f61.z + 127.0) return 0.0;
+    int at = int(y0) & 127, cell = at >> 2, ch = at & 3;
+    vec2 xz = mod(q.xz, 128.0) + 0.5;
+    // (1032 x 644: the cloud cells' 128 rows, then the block light's 8 x 4 cells of 129)
+    const vec2 SIZE = vec2(1032.0, 644.0), BELOW = vec2(0.0, 128.0);
+    vec4 t = texture(CloudCellSampler, (vec2(cell & 7, cell >> 3) * 129.0 + BELOW + xz) / SIZE);
+    float lo = t[ch], hi;
+    if (ch < 3) {
+        hi = t[ch + 1];
+    } else {
+        // (the level above is the next cell's first)
+        int up = ((at + 1) & 127) >> 2;
+        hi = texture(CloudCellSampler, (vec2(up & 7, up >> 3) * 129.0 + BELOW + xz) / SIZE).r;
+    }
+    float level = mix(lo, hi, q.y - y0);
+    if (level <= 0.0) return 0.0;
+    vec4 f62 = F(62);
+    float b = min(level / (4.0 - 3.0 * level) * f62.x, 1.0), dim = 1.0 - b;
+    b = mix(b, 1.0 - dim * dim * dim * dim, f62.y);
+    return b * f61.y * (1.0 - smoothstep(f61.w - 6.0, f61.w, reach));
+}
+
 vec3 lensLight(vec3 c, vec3 p, vec3 quickNormal, float depth, float rdEnd, float fogFade, vec4 p1, out vec4 dbg) {
     dbg = vec4(0.0);
     vec4 f12 = F(12), f14 = F(14), f16 = F(16), l17 = P(17), l18 = P(18), m20 = P(20);
@@ -484,8 +529,25 @@ vec3 lensLight(vec3 c, vec3 p, vec3 quickNormal, float depth, float rdEnd, float
         dbg = vec4(n * 0.5 + 0.5, direct);
     }
     // ambient occlusion everywhere, day or night (it only darkens), less of it far away
-    m *= mix(1.0, lr.g, l17.b * (1.0 - aoLift) * near * (1.0 - smoothstep(48.0, 96.0, dist)));
-    c *= sqrt(m);
+    float aoK = mix(1.0, lr.g, l17.b * (1.0 - aoLift) * near * (1.0 - smoothstep(48.0, 96.0, dist)));
+    // Torches in the shade (torchShare): only where the sun model ran and something here is darkened
+    float torch = 0.0;
+    // (the sun's key is the sun's own; a cave's or a deep room's ambient shade keeps its corners: lensOpen, below)
+    if (sun > 0.0 && F(61).y > 0.0 && (max(m.r, max(m.g, m.b)) < 0.999 || (aoK < 0.999 && lensOpen > 0.0)))
+        torch = torchShare(p + f12.xyz + n * 0.5, p);
+    if (torch > 0.0) {
+        // the sun's shade (the key above 1 is the sun's own and stays) gives the light's share back whole; the
+        // ambient shade only where the sky lights the place (openAt: a cave's or a deep room's light is the torch's
+        // own, and its corners keep their shade as they always had)
+        vec3 ms = sqrt(m);
+        ms += max(1.0 - ms, 0.0) * torch;
+        float ma = sqrt(aoK);
+        ma += (1.0 - ma) * torch * lensOpen;
+        c *= ms * ma;
+    } else {
+        m *= aoK;
+        c *= sqrt(m);
+    }
     c = max(mix(vec3(luma(c)), c, 1.0 + rich), 0.0);
     // rain wets what it falls on (open to the sky in its column; under leaves, a little): darker and a touch richer, and
     // what faces up takes a dull sheen of the sky at a glancing angle (a Rolling Storm's local rain too)

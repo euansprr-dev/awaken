@@ -23,6 +23,25 @@ BLOCK = ([{"name": f"f{i}", "type": "vec4", "value": ZERO} for i in range(F_TEXE
          + [{"name": f"p{i}", "type": "vec4", "value": ZERO} for i in range(32)]
          + [{"name": "use", "type": "vec4", "value": ZERO}])
 
+# Every lit composite (all but Swift's lens_composite, so every shader that defines LENS_LIGHT) reads the block light
+# near the camera (LensBlockLight, SPEC §22 "Torches in the shade") from its CloudCell input, filtered: the composite
+# already reads sixteen textures, all one shader stage may have on Apple's GPUs, so the block light shares the cloud
+# cells' texture (LensBlockLight holds a copy of lens_cloud_cells.png in its corner; the cells are read by texelFetch,
+# which no filter touches). Lite never reads the block light and keeps the cloud cells' own texture (a pass whose
+# Height is the parameter texture is Lite's). Every other pass keeps lens_cloud_cells.png.
+LIT_COMPOSITE = re.compile(r"awaken:post/lens_composite_(lit|probe_)")
+CELLS = {"sampler_name": "CloudCell", "location": "awaken:lens_cloud_cells", "width": 128, "height": 128}
+CELLS_AND_LIGHT = {"sampler_name": "CloudCell", "location": "awaken:lens_block_light", "width": 1032, "height": 644, "bilinear": True}
+assert "WIDTH = CELL * ACROSS, HEIGHT = CLOUD + CELL * DOWN" in (ROOT / "src/main/java/dev/awaken/lens/client/LensBlockLight.java").read_text()
+assert "CELL = 129, ACROSS = 8, DOWN = 4, CLOUD = 128" in (ROOT / "src/main/java/dev/awaken/lens/client/LensBlockLight.java").read_text()
+
+def block_light(p):
+    if not LIT_COMPOSITE.match(p["fragment_shader"]):
+        return
+    ins = p.get("inputs", [])
+    lite = any(i.get("sampler_name") == "Height" and i.get("location") == "awaken:lens_params" for i in ins)
+    p["inputs"] = [dict(CELLS if lite else CELLS_AND_LIGHT) if i.get("sampler_name") == "CloudCell" else i for i in ins]
+
 for tier in ("swift", "lite", "cinematic", "ultra"):
     f = FX / f"lens_{tier}.json"
     d = json.loads(f.read_text())
@@ -32,6 +51,7 @@ for tier in ("swift", "lite", "cinematic", "ultra"):
         if p["fragment_shader"] in READERS or "LensBlock" in p.get("uniforms", {}):
             p.setdefault("uniforms", {})["LensBlock"] = BLOCK
             n += 1
+        block_light(p)
         # the frame's texture as an input says its width
         for i in p.get("inputs", []):
             if i.get("location") == "awaken:lens_frame":
@@ -57,7 +77,8 @@ for tier in ("cinematic", "ultra"):
     print(f"{tier}: twin lens_{tier}_tiles.json (calm composite {CALM_AT}, the twin's own {FULL_AT})")
 
 # Every other Lens chain in the folder (the measuring chains that tools/lens/probes.py, twincheck.py and regs.py write):
-# the same block and the frame's width on each, so a change of the block's size reaches them all at once.
+# the same block, the frame's width and the composite's block light (its CloudCell) on each, so a change reaches them
+# all at once.
 swept = 0
 for f in sorted(FX.glob("lens_*.json")):
     d = json.loads(f.read_text())
@@ -68,6 +89,7 @@ for f in sorted(FX.glob("lens_*.json")):
         for i in p.get("inputs", []):
             if i.get("location") == "awaken:lens_frame":
                 i["width"] = F_TEXELS
+        block_light(p)
     if json.dumps(d) != was:
         f.write_text(json.dumps(d, indent=2) + "\n")
         swept += 1

@@ -31,8 +31,12 @@
 //        1024: a ring place plus these is the world's); y how far from a plant's quad a point may lie and still be on
 //        it, in blocks (0: no plants); w how far a surface's turn may be from the quad's (1 - cos)
 //   61   eaves (lens_light.fsh mapHolds): x 1 when the contact shadows and the ambient shade leave a block the Sun
-//        Pass holds to it (0: every face on the screen half a block thick, as before)
-//   62-63 spare
+//        Pass holds to it (0: every face on the screen half a block thick, as before); the torches in the shade
+//        (lens_composite.glsl torchShare, LensBlockLight): y how much of a placed light's share the shade leaves it (the
+//        day's share; 0: none, the light as it was), z the block light window's lowest y, w its trusted reach (0: none)
+//   62   the torches in the shade: x the lightmap's block factor, y the Brightness setting
+//   63   the torches in the shade: the block light window's chunk columns that hold any block light, sixteen bits a
+//        component as whole numbers, chunk slot (z & 7) * 8 + (x & 7) from x's bit 0
 
 #include <awaken:lens_block.glsl>
 

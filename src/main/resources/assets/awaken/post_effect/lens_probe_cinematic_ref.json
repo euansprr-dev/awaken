@@ -5350,9 +5350,10 @@
         },
         {
           "sampler_name": "CloudCell",
-          "location": "awaken:lens_cloud_cells",
-          "width": 128,
-          "height": 128
+          "location": "awaken:lens_block_light",
+          "width": 1032,
+          "height": 644,
+          "bilinear": true
         },
         {
           "sampler_name": "AirSky",

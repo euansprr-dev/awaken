@@ -21,6 +21,8 @@ float cloudThick() { return cloudBlocks() ? 3.0 * CLOUD_TIER : CLOUD_THICK; }
 
 // The Air's cloud cells: one texel a twelve-block cell, 128 across (the noise repeats every 1536 blocks, which is 128
 // cells, so the whole field is this one small texture: tools/lens/cloud_cells.py). 16 bits, red the high byte.
+// The lit composites bind LensBlockLight's larger texture here (the cells copied into its top left corner, the block
+// light below them: SPEC §22 "Torches in the shade"), so read a cell only by texelFetch at its own texel.
 uniform sampler2D CloudCellSampler;
 
 // how deep inside a group of cloud a twelve-block cell stands (0 or less: open sky)
