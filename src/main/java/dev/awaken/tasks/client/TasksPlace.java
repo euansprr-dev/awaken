@@ -165,10 +165,17 @@ final class TasksPlace implements BandPlaces.Place {
      */
     private float heroScroll, lanesScroll, heroTall, lanesTall;
     private String heroFor = "";
+    /**
+     * The real pointer this frame, on the sheet. Hover takes "nowhere" (-10000) outside the column it is in, but a figure
+     * aims at whatever it is given: fed that, the armour picks all turned to a point far up and left (Euan, 6 Dec).
+     */
+    private float lookX, lookY;
 
     @Override
     public void draw(Sheet s, Hot hot, float mx, float my, float dt) {
         TaskCache.drawn();
+        lookX = mx;
+        lookY = my;
         tipTitle = null;
         tipMore.clear();
         TaskPayloads.View v = TaskCache.view;
@@ -425,7 +432,7 @@ final class TasksPlace implements BandPlaces.Place {
             if (over || on) s.fill(cx + 6, y, cx + w - 6, y + ph - 8, Glass.a(Glass.EDGE, on ? .10F : .06F));
             if (worn && i < figures.size()) {
                 Figure.followsMouse(s.g, s.gx(cx), s.gy(y + 4), s.gx(cx + w), s.gy(y + tall),
-                        Math.round(tall * .41F * s.k), .0625F, s.ox + mx * s.k, s.oy + my * s.k, figures.get(i));
+                        Math.round(tall * .41F * s.k), .0625F, s.ox + lookX * s.k, s.oy + lookY * s.k, figures.get(i));
             } else {
                 int k = c.show().size(), across = k <= 1 ? 1 : 2, down = (k + across - 1) / across;
                 float size = Math.min((w - 24) / across, (tall - 20) / Math.max(1, down)), gx = cx + (w - across * size) / 2F, gy = y + (tall - down * size) / 2F;

@@ -59,18 +59,36 @@ public final class Figure {
         return busy;
     }
 
-    /** As {@code InventoryScreen.extractEntityInInventoryFollowsMouse}: the body turns to the pointer. */
+    /**
+     * The body turns to the pointer, as {@code InventoryScreen.extractEntityInInventoryFollowsMouse} but held to
+     * {@link FigureLook}'s limits: the head leads, the body follows a little, and however far the pointer is the figure never
+     * tips. The box, {@code size} (pixels a block) and the pointer are all GUI pixels, and the pointer must be the real one,
+     * never a hover's "nowhere" (-10000): a figure aims at whatever it is given. Pitch is taken from the eyes, so a pointer on
+     * the face is looked at straight; the pointer's plane stands {@link FigureLook#DEPTH} blocks in front, so a figure turns
+     * the same for the same move whatever its size or the GUI scale.
+     */
     public static void followsMouse(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int size, float offsetY, float mouseX, float mouseY,
                                     LivingEntity entity) {
-        float xAngle = (float) Math.atan(((x0 + x1) / 2F - mouseX) / 40F);
-        float yAngle = (float) Math.atan(((y0 + y1) / 2F - mouseY) / 40F);
-        followsAngle(g, x0, y0, x1, y1, size, offsetY, xAngle, yAngle, entity);
+        float scale = entity.getScale() > 0F ? entity.getScale() : 1F;
+        // the picture puts the body's middle (half its height, and offsetY) at the box's middle: the eyes stand above that
+        float eyes = (entity.getEyeHeight() - entity.getBbHeight() / 2F) / scale - offsetY;
+        float px = Math.max(1, size);
+        FigureLook.Look look = FigureLook.toward((x0 + x1) / 2F - mouseX, (y0 + y1) / 2F - eyes * px - mouseY, FigureLook.DEPTH * px);
+        draw(g, x0, y0, x1, y1, size, offsetY, look, entity);
     }
 
-    /** As {@code InventoryScreen.renderEntityInInventoryFollowsAngle}: the body turned by these angles (atan of the pointer's offset). */
+    /**
+     * As {@code InventoryScreen.renderEntityInInventoryFollowsAngle}: the body turned by these angles (vanilla's: atan of the
+     * pointer's offset, twenty degrees to one), held to {@link FigureLook}'s limits so a runaway angle never spins or tips it.
+     */
     public static void followsAngle(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int size, float offsetY, float xAngle, float yAngle,
                                     LivingEntity entity) {
-        Quaternionf xRotation = new Quaternionf().rotateX(yAngle * 20F * (float) (Math.PI / 180));
+        draw(g, x0, y0, x1, y1, size, offsetY, FigureLook.angles(xAngle, yAngle), entity);
+    }
+
+    private static void draw(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int size, float offsetY, FigureLook.Look look,
+                             LivingEntity entity) {
+        Quaternionf xRotation = new Quaternionf().rotateX(look.lean() * (float) (Math.PI / 180));
         Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI).mul(xRotation);
         EntityRenderState state;
         busy = true;
@@ -82,9 +100,9 @@ public final class Figure {
         state.shadowPieces.clear();
         state.outlineColor = 0;
         if (state instanceof LivingEntityRenderState living) {
-            living.bodyRot = 180F + xAngle * 20F;
-            living.yRot = xAngle * 20F;
-            living.xRot = living.pose != Pose.FALL_FLYING ? -yAngle * 20F : 0F;
+            living.bodyRot = 180F + look.bodyYaw();
+            living.yRot = look.headYaw();
+            living.xRot = living.pose != Pose.FALL_FLYING ? -look.headPitch() : 0F;
             living.boundingBoxWidth = living.boundingBoxWidth / living.scale;
             living.boundingBoxHeight = living.boundingBoxHeight / living.scale;
             living.scale = 1F;
