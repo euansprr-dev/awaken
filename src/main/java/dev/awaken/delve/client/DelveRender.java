@@ -15,8 +15,10 @@ import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -30,8 +32,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.model.quad.BakedColors;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
@@ -75,15 +79,37 @@ final class DelveRender {
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
             .withLocation(Awaken.id("pipeline/delve_lamp_lit"))
             .build();
+    /**
+     * The held light's lit pass (SPEC §28.3): as {@link #LIT}, but its own shaders move every leaf and plant vertex
+     * exactly as Awaken's waving terrain shader moves the block under it (the same wind texels in the block atlas's
+     * corner, the same marker, the same sums), and drop texels where the terrain's own layer drops them. UV2 carries
+     * the marker and the face ({@link #litBlock}). Drawn still, the light slid off swaying blades and leaves.
+     */
+    static final RenderPipeline LIT_SWAY = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withVertexShader(Awaken.id("core/delve_lamp_sway"))
+            .withFragmentShader(Awaken.id("core/delve_lamp_sway"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withLocation(Awaken.id("pipeline/delve_lamp_sway"))
+            .build();
+    /** How far a lit copy sits off its face, toward the face's side (the sway shader's NUDGE). */
+    static final float NUDGE = 0.0015F;
 
-    private static RenderType glowType, litType;
+    private static RenderType glowType, litType, litSwayType;
     private static int glowOk = -1;
-    static int litOk = -1;
+    static int litOk = -1, litSwayOk = -1;
 
     static void onRegister(RegisterRenderPipelinesEvent e) {
         e.registerOptionalPipeline(GLOW);
         e.registerOitPipelineSet(GLOW_OIT);
         e.registerOptionalPipeline(LIT);
+        e.registerOptionalPipeline(LIT_SWAY);
     }
 
     private static boolean compiled(RenderPipeline p) {
@@ -108,6 +134,18 @@ final class DelveRender {
         if (litType == null) litType = RenderType.create("awaken_delve_lamp_lit", RenderSetup.builder(LIT)
                 .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).createRenderSetup());
         return litType;
+    }
+
+    /**
+     * The held light's pass: {@link #LIT_SWAY}, or the still {@link #lit} pass when it didn't compile (the light keeps
+     * lighting, it just doesn't follow the sway), or null when neither is there. {@link #litBlock} writes for either.
+     */
+    static RenderType litSway() {
+        if (litSwayOk < 0) litSwayOk = compiled(LIT_SWAY) ? 1 : 0;
+        if (litSwayOk == 0) return lit();
+        if (litSwayType == null) litSwayType = RenderType.create("awaken_delve_lamp_sway", RenderSetup.builder(LIT_SWAY)
+                .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).createRenderSetup());
+        return litSwayType;
     }
 
     // ---- drawing --------------------------------------------------------------------------------------------------
@@ -154,17 +192,29 @@ final class DelveRender {
         return n;
     }
 
-    /** Light that cares which way a quad faces (null: a quad of no one face, a plant's cross). */
+    /**
+     * Light that cares which way a quad faces: (nx, ny, nz) is the quad's own unit normal. A plant's crossed quads stand
+     * at 45 degrees to the nearest axis the game files them under, so a blade facing the flame could read as edge-on.
+     */
     interface QuadLight {
-        int at(double x, double y, double z, @org.jspecify.annotations.Nullable Direction normal);
+        int at(double x, double y, double z, float nx, float ny, float nz);
     }
 
     private static final Direction[] DIRS = Direction.values();
+    private static final BlockPos.MutableBlockPos NB = new BlockPos.MutableBlockPos();
+    /** The quads {@link #litBlock}'s last call looked at (the faces the terrain shows, lit or not): what it costs. */
+    static int looked;
+    // the block being drawn: the game draws it opaque (leaves without cutout), the faces it shows, its tint
+    private static boolean opaque, tintHas;
+    private static int facesKnown, facesShown, tintAt, tintRgb;
 
     /**
      * A block drawn again over itself lit, like {@link #face}, but tinted as the world tints it (grass and leaves come up
-     * green, not grey): one face ({@code face} 0-5, a {@link Direction} ordinal) or, with 6, every quad it has. Returns
-     * the quads drawn.
+     * green, not grey): one face ({@code face} 0-5, a {@link Direction} ordinal) or, with 6, every quad it has. Only the
+     * faces the terrain draws (the game's own face culling): with leaves drawn opaque, a leaf's face against the next
+     * leaf is hidden, and lit it showed as a ghost of a leaf that isn't there. Each vertex carries, in UV2, the terrain's
+     * sway marker (the quad's baked colour alpha), the face the copy is nudged off and the layer the terrain draws the
+     * quad in, for {@link #LIT_SWAY}; the still pass has no UV2 and drops them. Returns the quads drawn.
      */
     static int litBlock(VertexConsumer vc, ClientLevel level, BlockState s, BlockPos pos, int face, QuadLight light,
                         double cx, double cy, double cz) {
@@ -172,15 +222,34 @@ final class DelveRender {
         PARTS.clear();
         RANDOM.setSeed(s.getSeed(pos));
         model.collectParts(level, pos, s, RANDOM, PARTS);
+        opaque = ModelBlockRenderer.forceOpaque(Minecraft.getInstance().options.cutoutLeaves().get(), s);
+        facesKnown = 0;
+        facesShown = 0;
+        tintAt = -1;
+        looked = 0;
         int n = 0;
         for (BlockStateModelPart part : PARTS) {
-            if (face < 6) n += litQuads(vc, level, s, pos, part.getQuads(DIRS[face]), light, cx, cy, cz);
-            else {
-                for (Direction d : DIRS) n += litQuads(vc, level, s, pos, part.getQuads(d), light, cx, cy, cz);
+            if (face < 6) {
+                if (shown(level, s, pos, DIRS[face])) n += litQuads(vc, level, s, pos, part.getQuads(DIRS[face]), light, cx, cy, cz);
+            } else {
+                for (Direction d : DIRS) {
+                    List<BakedQuad> quads = part.getQuads(d);
+                    if (!quads.isEmpty() && shown(level, s, pos, d)) n += litQuads(vc, level, s, pos, quads, light, cx, cy, cz);
+                }
                 n += litQuads(vc, level, s, pos, part.getQuads(null), light, cx, cy, cz);
             }
         }
         return n;
+    }
+
+    /** Whether the terrain draws the block's face toward {@code d}, asked once a block. */
+    private static boolean shown(ClientLevel level, BlockState s, BlockPos pos, Direction d) {
+        int bit = 1 << d.ordinal();
+        if ((facesKnown & bit) == 0) {
+            facesKnown |= bit;
+            if (Block.shouldRenderFace(level, pos, s, level.getBlockState(NB.setWithOffset(pos, d)), d)) facesShown |= bit;
+        }
+        return (facesShown & bit) != 0;
     }
 
     private static int litQuads(VertexConsumer vc, ClientLevel level, BlockState s, BlockPos pos, List<BakedQuad> quads, QuadLight light,
@@ -188,28 +257,53 @@ final class DelveRender {
         int n = 0;
         for (int k = 0; k < quads.size(); k++) {
             BakedQuad q = quads.get(k);
+            looked++;
             Direction d = q.direction();
+            // the quad's own normal, across its diagonals, turned to its face's side
+            Vector3fc p0 = q.position(0), p1 = q.position(1), p2 = q.position(2), p3 = q.position(3);
+            float ax = p2.x() - p0.x(), ay = p2.y() - p0.y(), az = p2.z() - p0.z();
+            float bx = p3.x() - p1.x(), by = p3.y() - p1.y(), bz = p3.z() - p1.z();
+            float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+            float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (len > 1e-6F) {
+                if (nx * d.getStepX() + ny * d.getStepY() + nz * d.getStepZ() < 0F) len = -len;
+                nx /= len;
+                ny /= len;
+                nz /= len;
+            } else {
+                nx = d.getStepX();
+                ny = d.getStepY();
+                nz = d.getStepZ();
+            }
             boolean any = false;
             for (int v = 0; v < 4; v++) {
                 Vector3fc pv = q.position(v);
-                C[v] = light.at(pos.getX() + pv.x(), pos.getY() + pv.y(), pos.getZ() + pv.z(), d);
+                C[v] = light.at(pos.getX() + pv.x(), pos.getY() + pv.y(), pos.getZ() + pv.z(), nx, ny, nz);
                 any |= (C[v] >>> 24) > 1;
             }
             if (!any) continue;
             int tint = q.materialInfo().tintIndex();
             if (tint >= 0) {
-                var src = Minecraft.getInstance().getBlockColors().getTintSource(s, tint);
-                if (src != null) {
-                    int t = src.colorInWorld(s, level, pos);
-                    for (int v = 0; v < 4; v++) C[v] = tinted(C[v], t);
+                if (tint != tintAt) {   // one look-up a block, not one a quad (a grass tuft is four)
+                    tintAt = tint;
+                    var src = Minecraft.getInstance().getBlockColors().getTintSource(s, tint);
+                    tintHas = src != null;
+                    if (tintHas) tintRgb = src.colorInWorld(s, level, pos);
                 }
+                if (tintHas) for (int v = 0; v < 4; v++) C[v] = tinted(C[v], tintRgb);
             }
-            float nx = d.getStepX() * 0.0015F, ny = d.getStepY() * 0.0015F, nz = d.getStepZ() * 0.0015F;
+            // the layer as the terrain draws it: 0 every texel, 1 cutout (under half dropped), 2 translucent
+            ChunkSectionLayer layer = q.materialInfo().layer();
+            int mode = opaque || layer == ChunkSectionLayer.SOLID ? 0 : layer == ChunkSectionLayer.TRANSLUCENT ? 2 : 1;
+            int flags = (mode << 3 | d.ordinal()) << 16;
+            BakedColors baked = q.bakedColors();
+            float ox = d.getStepX() * NUDGE, oy = d.getStepY() * NUDGE, oz = d.getStepZ() * NUDGE;
             for (int v = 0; v < 4; v++) {
                 Vector3fc pv = q.position(v);
                 long uv = q.packedUV(v);
-                vc.addVertex((float) (pos.getX() + pv.x() + nx - cx), (float) (pos.getY() + pv.y() + ny - cy), (float) (pos.getZ() + pv.z() + nz - cz))
-                        .setUv(UVPair.unpackU(uv), UVPair.unpackV(uv)).setColor(C[v]);
+                int marker = baked == null ? 255 : baked.color(v) >>> 24;
+                vc.addVertex((float) (pos.getX() + pv.x() + ox - cx), (float) (pos.getY() + pv.y() + oy - cy), (float) (pos.getZ() + pv.z() + oz - cz))
+                        .setUv(UVPair.unpackU(uv), UVPair.unpackV(uv)).setLight(flags | marker).setColor(C[v]);
             }
             n++;
         }

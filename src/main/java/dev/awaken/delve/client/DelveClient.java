@@ -55,6 +55,8 @@ public final class DelveClient {
         // last on our bus, so a block another mod claimed keeps its own particles
         modBus.addListener(EventPriority.LOWEST, false, RegisterClientExtensionsEvent.class, StrikeFx::register);
         DelveClientConfig.register(modBus);
+        // placed light by day: the lightmap drawn with a warm pool where the game clips to white (SPEC §28.3)
+        DayLight.init(modBus);
         modBus.addListener(RegisterGuiLayersEvent.class, ForkSong::registerLayer);
         modBus.addListener(RegisterClientPayloadHandlersEvent.class, e -> {
             e.register(DelveNet.VeinOpen.TYPE, (m, ctx) -> VeinFx.open(m));

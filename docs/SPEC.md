@@ -11359,11 +11359,44 @@ the feet.
 - *Drawing them*: each surface is drawn again over itself with its own model quads (as the miner's lamp does, and
   tinted as the world tints it, so grass and leaves come up green), additively in the light's colour, by how much the
   game's light curve (`v / (4 - 3v)`) at the flame's level less the distance would brighten it over the light already
-  there (block light, or sky light less the sky's darkening): nothing in daylight, the most in a pitch-black cave, a
-  torch's floor at your feet about 0.58 of full. Gain ×1.15; turned to the flame (0.4 + 0.6 of the face's cosine, the
-  better of its corner's and its middle's, so a flame held right in front of a face lights all of it rather than its
-  corners' grazing angle; 0.8 for a plant's crossed quads); eased to nothing over the last 30% of the reach; light that went round a wall is at
-  least 0.55 a flood step away (less 1.2), so it is dim beyond a corner. At most 2,600 quads a frame for all lights.
+  there (block light, or sky light less the sky's darkening): the most in a pitch-black cave, a torch's floor at your
+  feet about 0.58 of full, and by day as *By day* below (nothing at all with `day_light` off). Gain ×1.15; turned to the flame (0.4 + 0.6 of the cosine to the quad's
+  own normal, taken across its diagonals, so a plant's blade by the way it really stands and not the nearest axis the
+  game files it under, which read a blade facing the flame as edge-on; for a face the better of its corner's and its
+  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle); eased to
+  nothing over the last 30% of the reach; light that went round a wall is at least 0.55 a flood step away (less 1.2), so
+  it is dim beyond a corner. Only the faces the terrain draws, by the game's own face culling (`Block.shouldRenderFace`):
+  with leaves drawn opaque (cutout leaves off) a leaf's face against the next leaf was lit as a ghost of a leaf that
+  isn't there. Texels drop where the terrain's layer drops them: a solid quad, and leaves drawn opaque, keep every texel
+  (the copy once dropped a leaf's see-through texels and left them dark among lit ones), a cutout quad drops what is
+  under half, a translucent one is weighted by its own alpha.
+- *In the wind* (Euan 2026-12-06, at night in a meadow: "The shadows from light on grass and leaf blocks is broken too.
+  Looks dark and glitchy, and the light makes waves of weird shadows. And it doesn't light up the places facing you
+  sometimes"): with waving leaves and plants on (SPEC 15) the lit copies move exactly as the terrain under them.
+  Pipeline `awaken:pipeline/delve_lamp_sway` (`DelveRender.LIT_SWAY`) runs a copy of the waving terrain shader's sway:
+  the same wind texels in the block atlas's corner, the same marker, the same sums, each vertex carrying in UV2 the
+  marker its quad's baked colour has, the face its copy is nudged off (0.0015, taken off again before the sway) and the
+  layer. Drawn still, the light slid off swaying blades and leaves in bright ghosts, and a face that swayed toward you
+  hid its own light behind it. Sodium's shader can't include a file of ours, so the code is copied:
+  `assets/awaken/shaders/core/delve_lamp_sway.vsh`, the waving pack's `block_layer_opaque.vsh` and `terrain.SwayMath`
+  change together. Waving off (or not offered) no marker is baked and the copies sit still as before; if the pipeline
+  doesn't compile, the still `delve_lamp_lit` pass draws them.
+- *The quad budget*: 3,400 quads a frame for all lights (yours first), counted as the faces the terrain shows. It is
+  shared out by distance from the flame (`TorchGlow.plan`): each surface's quads as last drawn (kept across a flood's
+  swap; a new face counts 1, a new whole block 4) go into 0.25-block bands, nearest first, and where they run out the
+  light eases out over 1.5 blocks, a ring round the flame. It used to stop in the flood's own order, so in a dense
+  meadow or wood the last blades and leaves blinked off along a diamond. A hard stop at 1.25 × the share catches a frame
+  whose counts were short. The flood's caps (1,024 and 240 surfaces) are unchanged.
+- *By day* (with `day_light` on, below): the held light lights what a placed light of its level would on the day
+  lightmap. Where sky light gives the day lightmap a share (`DayLight.DAY`, by the sky level and the hour; 0 all night),
+  a flame or surface is passed over only when block light alone already matches the flame, not sky light (before, the
+  whole light was skipped wherever the sky was as bright as the flame, so a held torch did nothing all day). A surface's
+  add moves, by that share, from the night's curve difference to the day lightmap's own rise there
+  (`DayLight.lightmap`, a copy of the shader in Java, at the flame's level less the distance against the surface's own
+  block and sky light): the brightest channel's rise plus half the coolest channel's fall (an added light can't take
+  blue away, so in the open sun the warmth shows as a faint warm add), over the gain of 1.15. Strength on a face turned
+  to a torch (level 14 at the flame), by sky light at noon: sky 15 0.03, sky 14 0.12, sky 13 0.18, sky 12 0.25 (a flat
+  warm pool out to about level 10, then easing out, as a placed torch's does); at night it is the same as before.
 - *In the open* it reads like the Ember: a soft pool at the feet under the flame (the city lanterns' profile, radius
   0.55 of the reach, 0.15 strength at level 15 in the dark, scaled by how dark it is there) and a halo at the hand
   (0.6 × √(level/15), half strength in daylight to full in the dark, a near-white core), hidden in your own first person.
@@ -11374,12 +11407,51 @@ the feet.
   and block (Euan, playing, 2026-11-11: "it stays exactly at your level ... weird cut off light effect in caves
   when you jump"). Tour: `tools/autopilot/heldlight-aloft-ci.txt`.
 - *Mods that already light held items* (LambDynamicLights, Sodium Dynamic Lights, Ryoamic Lights, Dynamic Lights): only
-  the pool and the halo are drawn. If the lit pipeline doesn't compile, the surfaces are skipped as the lamp's are.
+  the pool and the halo are drawn. If neither lit pipeline compiles, the surfaces are skipped as the lamp's are.
 - *Cost* (reasoned, not measured): the flood is at most 900 cells × 6 block lookups a frame while it runs (a few frames
   each time the flame enters a new block or a lit block changes; none while standing still between refreshes); drawing
-  is at most 1,024 + 7 × 240 surfaces' quads, 3,400 quads at most, with one model lookup each; the entity light is a
+  is at most 1,024 + 7 × 240 surfaces' quads, 3,400 quads at most, with one model lookup each, a neighbour lookup per
+  face for the culling and a distance per surface for the budget's plan; the sway runs on the GPU; the entity light is a
   distance to each live light per entity gathered; no allocation per frame. GameTests: `delve_held_light` holds the
   rules (which items, their level, reach and colour, the brighter hand), `delve_held_light_faces` the flood.
+
+**Placed light by day** (Euan, 2026-12-06, a torch on an oak hut's floor at noon under Lens Swift: "Also an issue with
+light sources during the day here, not lighting anything"; client only, setting `day_light` in
+`awaken-delve-client.toml`, default on). The game's lightmap adds block light to sky light and clips the sum at white,
+and mixes bright block light most of the way to white, so by day under a roof (sky light 12 to 14, already near white)
+a torch changed nothing. With the setting on, the 16×16 lightmap is drawn by `assets/awaken/shaders/core/day_lightmap.fsh`
+(pipeline `awaken:pipeline/day_lightmap`, `delve.client.DayLight`): vanilla 26.3's `lightmap.fsh` line for line, with
+only these changes, all weighted by the day's share `day = smoothstep(0.28, 0.5, sky brightness)` (the curve of the sky
+level times the sky factor: at night the factor is 0.24, so the share is 0 everywhere; by day it starts at sky light 10
+and is whole from 12):
+- the brightest block light mixes 0.35 of vanilla's way toward white, so a torch's pool stays warm;
+- where the sum passes 1, up to 0.75 of it keeps its hue (the colour scaled down to its brightest channel) instead of
+  clipping each channel to white; in the open sun (sky brightness 0.8 to 1) that eases by half, so a torch at noon is
+  gentle; and it fades in over the first 0.2 of block brightness, so a light's faint edge comes from nothing.
+Below a sum of 1 nothing changes, so night, caves, the Nether and the End, and anywhere without block light are exactly
+vanilla's. The light's tint is the dimension's block light tint (the lightmap knows nothing else; a soul lantern's own
+blue isn't in it). The game's gamma step comes after, and it scales all channels alike, so the warmth survives it.
+Colours with Brightness at 0.5 (vanilla → day), block light across, sky light down, noon:
+
+| | block 14 | block 12 | block 8 |
+|---|---|---|---|
+| sky 15 | (1, 1, 1) → (1, .98, .93) | (1, 1, 1) → (1, .98, .94) | (1, 1, 1) → (1, .99, .96) |
+| sky 14 | (1, 1, 1) → (1, .95, .85) | (1, 1, 1) → (1, .95, .86) | (1, 1, .99) → (1, .97, .90) |
+| sky 12 | (1, 1, 1) → (1, .94, .83) | (1, 1, 1) → (1, .94, .82) | (.92, .87, .77), unchanged |
+
+(an empty room at sky 14 is .91, at 12 .75: the pool is the rise to 1 and its warmth). How it takes over, with no mixin
+and no resource pack (a broken override of the game's required lightmap shader crashes the game on start): the game
+reads the lightmap's inputs once a tick and draws the texture at the start of the frame when they changed. On
+`RenderFrameEvent.Pre`, between the two, `DayLight` draws the same texture into the game's own lightmap target from the
+same inputs (the same uniform block, the game's full-screen triangle) and marks the tick's update done, so the game's
+own draw is skipped. Sodium's terrain reads that texture (`u_LightTex` is `GameRenderer.lightmap()`), as do entities,
+items and particles, so all of them change together. Nothing of this runs, and the game draws its own lightmap from the
+next tick, when the setting is off, when an Iris shaderpack is on (it has its own light), when the pipeline didn't
+compile (it is optional), or after a draw throws once (logged). The held light follows it (*By day* above). Lens (Lite,
+Cinematic, Ultra) still darkens a torch's pool that lies inside a sun shadow: its shadows know the sky, not block
+light. Fixing that would take a block light volume beside `LensBlocks` (4 bits a block, its own 128-cube ring texture,
+re-read when light changes), sampled in `lens_light` at each pixel's block, and the shadow's darkening scaled by block
+light's share of the lightmap there in every composite variant, Mac-only to check; not built.
 
 **Sounds and art.** 25 events `delve.*` synthesised by `tools/art/specs/audio_delve.py`; textures, models, loot,
 recipes, tags, worldgen and the star's loot by `tools/art/specs/delve.py` (`build_all.py delve`, `delve.py content`,

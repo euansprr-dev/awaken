@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.awaken.Awaken;
 import dev.awaken.delve.HeldLight;
 import dev.awaken.delve.HeldLightFlood;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -52,9 +53,13 @@ public final class TorchGlow {
     /**
      * The surfaces one light may draw (yours, another's), nearest first, and the quads all of them may draw a frame. Every
      * face a reached cell touches counts (a ledge is two), so a big cave fills yours before the reach; the light then
-     * fades out over the last flood steps it kept instead of stopping at a hard edge.
+     * fades out over the last flood steps it kept instead of stopping at a hard edge. The quads are shared out by distance
+     * from the flame, nearest first ({@link #plan}): where they run out the light eases out over {@link #BUDGET_FADE}.
      */
     static final int MAX_OWN = 1024, MAX_OTHER = 240, MAX_QUADS = 3400;
+    /** The quad budget's distance bands (blocks from the flame) and how far in from where it runs out the light eases out. */
+    static final float BAND = 0.25F, BUDGET_FADE = 1.5F;
+    static final int BANDS = 56;
     /** Flood cells walked a frame (all lights, one at a time), and a still light's refresh (blocks changed out of sight). */
     static final int CELLS_PER_FRAME = 900, REFRESH_TICKS = 10;
     /** A flood step's worth of distance: light that had to go round a wall is dimmer than its straight line says. */
@@ -96,13 +101,15 @@ public final class TorchGlow {
         double poolY;           // the ground under the bearer, where the pool lies
         float aloft;            // how far off that ground the bearer is: 0 up to POOL_FREE, 1 from POOL_DROP up (no pool)
         float flicker, dark;
-        boolean dim;            // as bright where it stands as its own light: nothing drawn but the halo
+        boolean dim;            // as bright where it stands as its own light: nothing drawn but the halo (see dim())
         boolean stale;          // one of its blocks was broken or built over since its flood: redo it now
         long origin = Long.MIN_VALUE, builtTick;
         HeldLight.Kind builtKind = HeldLight.NONE;
         int n, edge = HeldLightFlood.NO_EDGE;
         long[] pos = new long[MAX_OWN];
         byte[] face = new byte[MAX_OWN], steps = new byte[MAX_OWN], lit = new byte[MAX_OWN];
+        /** Each surface's quads as last drawn (the faces the terrain shows): what {@link #plan} shares the budget by. */
+        final byte[] quads = new byte[MAX_OWN];
     }
 
     private static final Light[] LIGHTS = new Light[SLOTS];
@@ -124,6 +131,13 @@ public final class TorchGlow {
     private static Light building;
     private static long buildFrom;
     private static final HeldLightFlood FLOOD = new HeldLightFlood(8192, MAX_OWN);
+    /** A light's quad counts by surface (its position and face) across a flood's swap. */
+    private static final Long2ByteOpenHashMap KEPT = new Long2ByteOpenHashMap(MAX_OWN * 2);
+
+    static {
+        KEPT.defaultReturnValue((byte) -1);
+    }
+
     private static final Direction[] DIRS = Direction.values();
     private static final BlockPos.MutableBlockPos M = new BlockPos.MutableBlockPos(), N = new BlockPos.MutableBlockPos();
     /** This frame's lights are live (the setting on, a world, a light held): what {@link #lightEntity} reads. */
@@ -156,7 +170,7 @@ public final class TorchGlow {
         RIGHT.set(1, 0, 0).rotate(CAM);
         UP.set(0, 1, 0).rotate(CAM);
         darken = level.getSkyDarken();
-        RenderType lit = surfaces() ? DelveRender.lit() : null;
+        RenderType lit = surfaces() ? DelveRender.litSway() : null;
         try {
             if (!gather(mc)) return;
             live = true;
@@ -193,9 +207,9 @@ public final class TorchGlow {
                 flame(mc, l, p, off);
                 l.flicker = k.flame() ? 0.93F + 0.045F * Mth.sin(t * 9.1F + p.getId() * 0.37F) + 0.025F * Mth.sin(t * 23.7F + p.getId() * 0.85F) : 1F;
                 M.set(Mth.floor(l.x), Mth.floor(l.y), Mth.floor(l.z));
-                int here = existing(level.getBrightness(LightLayer.BLOCK, M), level.getBrightness(LightLayer.SKY, M));
-                l.dark = 1F - curve(here);
-                l.dim = here >= k.emission();
+                int block = level.getBrightness(LightLayer.BLOCK, M), sky = level.getBrightness(LightLayer.SKY, M);
+                l.dark = 1F - curve(existing(block, sky));
+                l.dim = dim(block, sky, k.emission());
                 any = true;
             }
         }
@@ -219,9 +233,9 @@ public final class TorchGlow {
             l.aloft = 0F;
             l.flicker = 0.9F + 0.06F * Mth.sin(t * 7.3F + i * 1.7F) + 0.04F * Mth.sin(t * 19.1F + i * 0.6F);
             M.set(Mth.floor(x), Mth.floor(y), Mth.floor(z));
-            int here = existing(level.getBrightness(LightLayer.BLOCK, M), level.getBrightness(LightLayer.SKY, M));
-            l.dark = 1F - curve(here);
-            l.dim = here >= EMBER.emission();
+            int block = level.getBrightness(LightLayer.BLOCK, M), sky = level.getBrightness(LightLayer.SKY, M);
+            l.dark = 1F - curve(existing(block, sky));
+            l.dim = dim(block, sky, EMBER.emission());
             any = true;
         }
         for (Light l : LIGHTS) {
@@ -355,6 +369,9 @@ public final class TorchGlow {
     private static void finish() {
         Light l = building;
         building = null;
+        // a surface found again keeps its count, so the budget's edge doesn't jump at each refresh
+        KEPT.clear();
+        for (int i = 0; i < l.n; i++) KEPT.put(l.pos[i] << 3 | l.face[i], l.quads[i]);
         long[] p = l.pos;
         byte[] f = l.face, s = l.steps, lt = l.lit;
         l.pos = FLOOD.pos;
@@ -369,6 +386,11 @@ public final class TorchGlow {
         FLOOD.lit = lt;
         l.origin = buildFrom;
         l.builtTick = level.getGameTime();
+        // a new one, until drawn once: a face is a quad, a whole block (a tuft, a leaf block) a few
+        for (int i = 0; i < l.n; i++) {
+            byte q = KEPT.get(l.pos[i] << 3 | l.face[i]);
+            l.quads[i] = q >= 0 ? q : (byte) (l.face[i] < HeldLightFlood.WHOLE ? 1 : 4);
+        }
     }
 
     // ---- what stands in the light --------------------------------------------------------------------------------------
@@ -406,8 +428,11 @@ public final class TorchGlow {
 
     // the light and surface being drawn
     private static double lx, ly, lz;
-    private static float emission, reach, flick, floorDist, hereCurve, edgeFade, midTurn;
-    private static int rgb;
+    private static float emission, reach, flick, floorDist, hereCurve, edgeFade, midTurn, dayW;
+    private static int rgb, blockHere, skyHere;
+    // the day lightmap's colour at the surface as it is (L0) and with the flame's level (L1)
+    private static final float[] L0 = new float[3], L1 = new float[3];
+    private static final int[] HIST = new int[BANDS];
 
     /** The game's light curve (a level's brightness on the lightmap, before gamma). */
     static float curve(int lightLevel) {
@@ -423,19 +448,50 @@ public final class TorchGlow {
         return Math.max(block, sky - darken);
     }
 
-    /** The light's colour at a vertex: what the flame adds over the light already there, turned to its face. */
-    private static final DelveRender.QuadLight SURFACE = (x, y, z, n) -> {
+    /**
+     * As bright where the flame is as the flame itself: nothing drawn but its halo. By night, and with the day lightmap off,
+     * any light that bright; by day with it on (SPEC §28.3 "Placed light by day") only block light, since a flame warms
+     * the sky's light as a placed one does.
+     */
+    private static boolean dim(int block, int sky, int flame) {
+        return existing(block, sky) >= flame && (block >= flame || DayLight.DAY[sky] <= 0F);
+    }
+
+    /**
+     * What a flame at block level {@code lvl} adds to a surface by day, as the day lightmap would show it for a placed
+     * light: its brightest channel's rise, and half the fall of its coolest (in the open sun the pool only warms, and an
+     * added light can only add), over BRIGHT since that gain is applied after. 0 where the flame is no brighter.
+     */
+    private static float dayAdd(float lvl) {
+        if (lvl <= blockHere) return 0F;
+        DayLight.lightmap(lvl, skyHere, L1);
+        float up = 0F, down = 0F;
+        for (int c = 0; c < 3; c++) {
+            float d = L1[c] - L0[c];
+            up = Math.max(up, d);
+            down = Math.max(down, -d);
+        }
+        return (up + 0.5F * down) / BRIGHT;
+    }
+
+    /**
+     * The light's colour at a vertex: what the flame adds over the light already there, turned to its quad's own normal
+     * (a plant's blade by the way it really faces, not the axis the game files it under).
+     */
+    private static final DelveRender.QuadLight SURFACE = (x, y, z, nx, ny, nz) -> {
         double dx = lx - x, dy = ly - y, dz = lz - z;
         double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d >= reach) return 0;
         float de = Math.max((float) d, floorDist);
-        float add = curve((emission - de) / 15F) - hereCurve;
+        float add = Math.max(0F, curve((emission - de) / 15F) - hereCurve);
+        // by day the day lightmap's own rise for that level (a placed light's pool); at night dayW is 0, as before
+        if (dayW > 0F) add = Mth.lerp(dayW, add, dayAdd(emission - de));
         if (add <= 0) return 0;
         float fade = Mth.clamp((reach - (float) d) / (reach * FADE), 0F, 1F);
         fade = fade * fade * (3 - 2 * fade);
         float turn = 0.8F;
-        if (n != null && d > 1e-3) {
-            float k = (float) ((dx * n.getStepX() + dy * n.getStepY() + dz * n.getStepZ()) / d);
+        if (d > 1e-3) {
+            float k = (float) ((dx * nx + dy * ny + dz * nz) / d);
             turn = 0.4F + 0.6F * Math.max(0F, Math.max(midTurn, k));
         }
         return DelveRender.col(rgb, add * BRIGHT * turn * fade * flick * edgeFade);
@@ -454,11 +510,51 @@ public final class TorchGlow {
             }
         } catch (RuntimeException ex) {
             Awaken.LOG.error("[delve] held light failed", ex);
+            DelveRender.litSwayOk = 0;
             DelveRender.litOk = 0;
         }
     };
 
-    /** One light's surfaces, nearest first, up to {@code cap} quads. */
+    /** A surface's block centre's distance from the flame. */
+    private static float centre(long p) {
+        double dx = BlockPos.getX(p) + 0.5 - lx, dy = BlockPos.getY(p) + 0.5 - ly, dz = BlockPos.getZ(p) + 0.5 - lz;
+        return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** The cheap test before a surface is drawn: in reach, darker than the flame would make it, inside a cap's edge. */
+    private static boolean wanted(Light l, int i, float dc) {
+        if (dc > reach + 0.9F) return false;
+        int lit = l.lit[i] & 255, block = lit >> 4, sky = lit & 15;
+        float top = emission - Math.max(0F, dc - 0.9F);
+        // already as bright (by day only block light counts: the flame still warms the sky's light)
+        if (top <= existing(block, sky) && (top <= block || DayLight.DAY[sky] <= 0F)) return false;
+        return l.edge >= HeldLightFlood.NO_EDGE || l.steps[i] < l.edge;
+    }
+
+    /**
+     * How far from the flame this light's {@code cap} quads reach, by each surface's quads as last drawn, nearest first:
+     * where they run out the light eases out (a ring round the flame, never the flood's own order, which ran out in a
+     * diamond and cut the last blades off mid-frame). {@link Float#MAX_VALUE} when they all fit.
+     */
+    private static float plan(Light l, int cap) {
+        java.util.Arrays.fill(HIST, 0);
+        int total = 0;
+        for (int i = 0; i < l.n; i++) {
+            float dc = centre(l.pos[i]);
+            if (!wanted(l, i, dc)) continue;
+            HIST[Math.min(BANDS - 1, (int) (dc / BAND))] += l.quads[i];
+            total += l.quads[i];
+        }
+        if (total <= cap) return Float.MAX_VALUE;
+        int sum = 0;
+        for (int b = 0; b < BANDS; b++) {
+            if (sum + HIST[b] > cap) return (b + (cap - sum) / (float) HIST[b]) * BAND;   // part way through the band, so it moves smoothly
+            sum += HIST[b];
+        }
+        return Float.MAX_VALUE;
+    }
+
+    /** One light's surfaces, nearest first, within its share of {@code cap} quads; returns the quads it looked at. */
     private static int drawSurfaces(VertexConsumer vc, Light l, int cap) {
         lx = l.x;
         ly = l.y;
@@ -467,21 +563,26 @@ public final class TorchGlow {
         reach = l.kind.reach();
         flick = l.flicker;
         rgb = l.kind.rgb();
-        float near = reach + 0.9F;
-        int drawn = 0;
-        for (int i = 0; i < l.n && drawn < cap; i++) {
+        float quadEdge = plan(l, cap);
+        // last frame's counts can be short (a flood just swapped in): a hard stop well past the plan, never reached in step
+        int stop = cap + cap / 4, used = 0;
+        for (int i = 0; i < l.n && used < stop; i++) {
             long p = l.pos[i];
             int x = BlockPos.getX(p), y = BlockPos.getY(p), z = BlockPos.getZ(p);
-            double dx = x + 0.5 - lx, dy = y + 0.5 - ly, dz = z + 0.5 - lz;
-            float dc = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (dc > near) continue;
+            float dc = centre(p);
+            if (dc >= quadEdge || !wanted(l, i, dc)) continue;
             int lit = l.lit[i] & 255;
             int here = existing(lit >> 4, lit & 15);
-            if (emission - Math.max(0F, dc - 0.9F) <= here) continue;   // already as bright as the flame could make it
-            // near the edge a cap left, the light eases out over its last flood steps (no hard line across a big cave)
+            // near the edge a cap left, the light eases out over its last flood steps (no hard line across a big cave),
+            // and over the last BUDGET_FADE before the quads run out
             edgeFade = l.edge >= HeldLightFlood.NO_EDGE ? 1F : Mth.clamp((l.edge - l.steps[i]) / EDGE_STEPS, 0F, 1F);
+            if (quadEdge < Float.MAX_VALUE) edgeFade *= Mth.clamp((quadEdge - dc) / BUDGET_FADE, 0F, 1F);
             if (edgeFade <= 0F) continue;
             hereCurve = curve(here);
+            blockHere = lit >> 4;
+            skyHere = lit & 15;
+            dayW = DayLight.DAY[skyHere];
+            if (dayW > 0F) DayLight.lightmap(blockHere, skyHere, L0);
             floorDist = Math.max(0F, l.steps[i] * STEP - 1.2F);
             M.set(x, y, z);
             BlockState s = level.getBlockState(M);
@@ -489,6 +590,7 @@ public final class TorchGlow {
             // opened face lit a frame or two after the break, not up to REFRESH_TICKS later)
             if (s.isAir() || !s.getFluidState().isEmpty()) {
                 if (building != l) l.stale = true;
+                l.quads[i] = 0;
                 continue;
             }
             int f = l.face[i];
@@ -497,6 +599,7 @@ public final class TorchGlow {
                 N.setWithOffset(M, DIRS[f]);
                 if (level.getBlockState(N).isSolidRender()) {   // built over since the flood: the new block's faces want light
                     if (building != l) l.stale = true;
+                    l.quads[i] = 0;
                     continue;
                 }
                 // a face turns to the flame by its middle's angle too: a flame held right in front of a face lights all of
@@ -506,9 +609,11 @@ public final class TorchGlow {
                 double mz = lz - (z + 0.5 + dir.getStepZ() * 0.5), md = Math.sqrt(mx * mx + my * my + mz * mz);
                 if (md > 1e-3) midTurn = (float) ((mx * dir.getStepX() + my * dir.getStepY() + mz * dir.getStepZ()) / md);
             }
-            drawn += DelveRender.litBlock(vc, level, s, M, f, SURFACE, cx, cy, cz);
+            DelveRender.litBlock(vc, level, s, M, f, SURFACE, cx, cy, cz);
+            l.quads[i] = (byte) Math.min(127, DelveRender.looked);
+            used += DelveRender.looked;
         }
-        return drawn;
+        return used;
     }
 
     private static final net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer DRAW_GLOW = (pose, vc) -> {
