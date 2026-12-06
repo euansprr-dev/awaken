@@ -101,7 +101,7 @@ public final class TorchGlow {
         double poolY;           // the ground under the bearer, where the pool lies
         float aloft;            // how far off that ground the bearer is: 0 up to POOL_FREE, 1 from POOL_DROP up (no pool)
         float flicker, dark;
-        boolean dim;            // as bright where it stands as its own light: nothing drawn but the halo
+        boolean dim;            // as bright where it stands as its own light: nothing drawn but the halo (see dim())
         boolean stale;          // one of its blocks was broken or built over since its flood: redo it now
         long origin = Long.MIN_VALUE, builtTick;
         HeldLight.Kind builtKind = HeldLight.NONE;
@@ -207,9 +207,9 @@ public final class TorchGlow {
                 flame(mc, l, p, off);
                 l.flicker = k.flame() ? 0.93F + 0.045F * Mth.sin(t * 9.1F + p.getId() * 0.37F) + 0.025F * Mth.sin(t * 23.7F + p.getId() * 0.85F) : 1F;
                 M.set(Mth.floor(l.x), Mth.floor(l.y), Mth.floor(l.z));
-                int here = existing(level.getBrightness(LightLayer.BLOCK, M), level.getBrightness(LightLayer.SKY, M));
-                l.dark = 1F - curve(here);
-                l.dim = here >= k.emission();
+                int block = level.getBrightness(LightLayer.BLOCK, M), sky = level.getBrightness(LightLayer.SKY, M);
+                l.dark = 1F - curve(existing(block, sky));
+                l.dim = dim(block, sky, k.emission());
                 any = true;
             }
         }
@@ -233,9 +233,9 @@ public final class TorchGlow {
             l.aloft = 0F;
             l.flicker = 0.9F + 0.06F * Mth.sin(t * 7.3F + i * 1.7F) + 0.04F * Mth.sin(t * 19.1F + i * 0.6F);
             M.set(Mth.floor(x), Mth.floor(y), Mth.floor(z));
-            int here = existing(level.getBrightness(LightLayer.BLOCK, M), level.getBrightness(LightLayer.SKY, M));
-            l.dark = 1F - curve(here);
-            l.dim = here >= EMBER.emission();
+            int block = level.getBrightness(LightLayer.BLOCK, M), sky = level.getBrightness(LightLayer.SKY, M);
+            l.dark = 1F - curve(existing(block, sky));
+            l.dim = dim(block, sky, EMBER.emission());
             any = true;
         }
         for (Light l : LIGHTS) {
@@ -428,8 +428,10 @@ public final class TorchGlow {
 
     // the light and surface being drawn
     private static double lx, ly, lz;
-    private static float emission, reach, flick, floorDist, hereCurve, edgeFade, midTurn;
-    private static int rgb;
+    private static float emission, reach, flick, floorDist, hereCurve, edgeFade, midTurn, dayW;
+    private static int rgb, blockHere, skyHere;
+    // the day lightmap's colour at the surface as it is (L0) and with the flame's level (L1)
+    private static final float[] L0 = new float[3], L1 = new float[3];
     private static final int[] HIST = new int[BANDS];
 
     /** The game's light curve (a level's brightness on the lightmap, before gamma). */
@@ -447,6 +449,32 @@ public final class TorchGlow {
     }
 
     /**
+     * As bright where the flame is as the flame itself: nothing drawn but its halo. By night, and with the day lightmap off,
+     * any light that bright; by day with it on (SPEC §28.3 "Placed light by day") only block light, since a flame warms
+     * the sky's light as a placed one does.
+     */
+    private static boolean dim(int block, int sky, int flame) {
+        return existing(block, sky) >= flame && (block >= flame || DayLight.DAY[sky] <= 0F);
+    }
+
+    /**
+     * What a flame at block level {@code lvl} adds to a surface by day, as the day lightmap would show it for a placed
+     * light: its brightest channel's rise, and half the fall of its coolest (in the open sun the pool only warms, and an
+     * added light can only add), over BRIGHT since that gain is applied after. 0 where the flame is no brighter.
+     */
+    private static float dayAdd(float lvl) {
+        if (lvl <= blockHere) return 0F;
+        DayLight.lightmap(lvl, skyHere, L1);
+        float up = 0F, down = 0F;
+        for (int c = 0; c < 3; c++) {
+            float d = L1[c] - L0[c];
+            up = Math.max(up, d);
+            down = Math.max(down, -d);
+        }
+        return (up + 0.5F * down) / BRIGHT;
+    }
+
+    /**
      * The light's colour at a vertex: what the flame adds over the light already there, turned to its quad's own normal
      * (a plant's blade by the way it really faces, not the axis the game files it under).
      */
@@ -455,7 +483,9 @@ public final class TorchGlow {
         double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d >= reach) return 0;
         float de = Math.max((float) d, floorDist);
-        float add = curve((emission - de) / 15F) - hereCurve;
+        float add = Math.max(0F, curve((emission - de) / 15F) - hereCurve);
+        // by day the day lightmap's own rise for that level (a placed light's pool); at night dayW is 0, as before
+        if (dayW > 0F) add = Mth.lerp(dayW, add, dayAdd(emission - de));
         if (add <= 0) return 0;
         float fade = Mth.clamp((reach - (float) d) / (reach * FADE), 0F, 1F);
         fade = fade * fade * (3 - 2 * fade);
@@ -494,8 +524,10 @@ public final class TorchGlow {
     /** The cheap test before a surface is drawn: in reach, darker than the flame would make it, inside a cap's edge. */
     private static boolean wanted(Light l, int i, float dc) {
         if (dc > reach + 0.9F) return false;
-        int lit = l.lit[i] & 255;
-        if (emission - Math.max(0F, dc - 0.9F) <= existing(lit >> 4, lit & 15)) return false;   // already as bright
+        int lit = l.lit[i] & 255, block = lit >> 4, sky = lit & 15;
+        float top = emission - Math.max(0F, dc - 0.9F);
+        // already as bright (by day only block light counts: the flame still warms the sky's light)
+        if (top <= existing(block, sky) && (top <= block || DayLight.DAY[sky] <= 0F)) return false;
         return l.edge >= HeldLightFlood.NO_EDGE || l.steps[i] < l.edge;
     }
 
@@ -547,6 +579,10 @@ public final class TorchGlow {
             if (quadEdge < Float.MAX_VALUE) edgeFade *= Mth.clamp((quadEdge - dc) / BUDGET_FADE, 0F, 1F);
             if (edgeFade <= 0F) continue;
             hereCurve = curve(here);
+            blockHere = lit >> 4;
+            skyHere = lit & 15;
+            dayW = DayLight.DAY[skyHere];
+            if (dayW > 0F) DayLight.lightmap(blockHere, skyHere, L0);
             floorDist = Math.max(0F, l.steps[i] * STEP - 1.2F);
             M.set(x, y, z);
             BlockState s = level.getBlockState(M);
