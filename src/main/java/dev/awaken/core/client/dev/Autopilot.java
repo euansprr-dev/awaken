@@ -453,6 +453,15 @@ public final class Autopilot {
                 mc.player.connection.sendCommand(arg.startsWith("/") ? arg.substring(1) : arg);
                 waitTicks = 5;
             }
+            case "cmdq" -> { // TRIAL ONLY (claude/chill-mods-trial): a command with one tick after it, for long generated runs
+                if (mc.player == null) return false;
+                mc.player.connection.sendCommand(arg);
+                waitTicks = 1;
+            }
+            case "showcase" -> { // TRIAL ONLY (claude/chill-mods-trial): showcase <x> <y> <z>, every other mod's blocks and items
+                if (mc.player == null) return false;
+                LINES.addAll(index + 1, Showcase.lines(arg));
+            }
             case "look" -> {
                 if (mc.player == null) return false;
                 String[] r = arg.split("\\s+");

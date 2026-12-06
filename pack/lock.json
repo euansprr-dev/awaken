@@ -3,8 +3,29 @@
  "minecraft": "26.3",
  "loader": "neoforge",
  "neoforge": "26.3.0.95",
- "generated": "2026-10-29 14:44",
+ "generated": "2026-12-06 13:47",
  "files": [
+  {
+   "slug": "3d-placeable-food",
+   "title": "3D Placeable Food",
+   "projectId": "MFgnFY8Z",
+   "versionId": "THc0vl6X",
+   "version": "3.1.0",
+   "channel": "beta",
+   "published": "2026-10-24",
+   "file": "3d_placeable_food-3.1.0-neoforge-26.2-26.3.jar",
+   "url": "https://cdn.modrinth.com/data/MFgnFY8Z/versions/THc0vl6X/3d_placeable_food-3.1.0-neoforge-26.2-26.3.jar",
+   "size": 2599808,
+   "sha1": "1aea32b338eaf3be10e18e77c5bd50a0dc15c4a7",
+   "sha512": "85a7e634e6cb767a5e67c37402ac95de64318dc66059d10a46ef830de92f02d4a34d7d24460f7a0dfe9efc029ddf8dcf28bfd5be337a768b1489ee0d3147d26f",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: placeable meals, cakes, pizzas."
+  },
   {
    "slug": "3dskinlayers",
    "title": "3D Skin Layers",
@@ -25,6 +46,48 @@
    ],
    "dependencyOf": [],
    "why": "3D skin layers: players read as people in co-op."
+  },
+  {
+   "slug": "additional-lanterns",
+   "title": "Additional Lanterns",
+   "projectId": "jXNvTKds",
+   "versionId": "cuadhzGw",
+   "version": "1.1.2-neoforge-mc26.3",
+   "channel": "release",
+   "published": "2026-09-15",
+   "file": "additionallanterns-1.1.2-neoforge-mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/jXNvTKds/versions/cuadhzGw/additionallanterns-1.1.2-neoforge-mc26.3.jar",
+   "size": 3531243,
+   "sha1": "ce1fdc0257fc5f3c82c89c7347bbb95e3ec1b749",
+   "sha512": "efdfd7f703471a9e562bc43c5cecabf8117b3eb9d1a632dd02fc3b65fd6a50879018dcd3d0d3bb917421f0e2e23917bf6192f4eda4f4dea3d7703abb90cc644b",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: lanterns in more materials and colours."
+  },
+  {
+   "slug": "aliens-postal-service",
+   "title": "Alien's Postal Service",
+   "projectId": "yr2VcVzN",
+   "versionId": "sH6jE84g",
+   "version": "1.2.1",
+   "channel": "release",
+   "published": "2026-10-03",
+   "file": "aps-neoforge-26.3-1.2.1.jar",
+   "url": "https://cdn.modrinth.com/data/yr2VcVzN/versions/sH6jE84g/aps-neoforge-26.3-1.2.1.jar",
+   "size": 62533,
+   "sha1": "d52e8784e25801ded1feae9e9324c464f15849ee",
+   "sha512": "50cb6c694ba7ada36c0a6112c7728185a2023e2023b9627466fe0566a951387d0aa224e062d68a24d0fe507efcbeb88b97e8b73645c246afe46a440ec8dcbe29",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: a mailbox to send items to another player."
   },
   {
    "slug": "ambientsounds",
@@ -48,6 +111,50 @@
    "why": "Nature ambience for every biome (Euan, 2026-10-25: use the mod that already does this well); the city's own zones (gulls over the river, owls, doves, garden birds, wind on the roofs) reference its sounds by id (SPEC \u00a716.0 decision 30). AWAKEN's Conductor plays the magic and places and lowers it under AWAKEN's moments (compat.client.AmbientSoundsBridge); our jar mutes it in awaken: dimensions."
   },
   {
+   "slug": "animated-doors",
+   "title": "Animated Doors",
+   "projectId": "EuloLapn",
+   "versionId": "eT2QJyfc",
+   "version": "2.0.2",
+   "channel": "release",
+   "published": "2026-09-16",
+   "file": "AnimatedDoors-2.0.2.jar",
+   "url": "https://cdn.modrinth.com/data/EuloLapn/versions/eT2QJyfc/AnimatedDoors-2.0.2.jar",
+   "size": 147239,
+   "sha1": "33c2d0e9df96d6125c02abd766d3ee81d53bd09b",
+   "sha512": "d2bcbf9bab0a1f3e403a393563771ebded459db3e54f18e0d93a85fa04956f74848395c06ff1514876fed6b769d70b916127235645c8c92001784072495dbaac",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: doors swing open."
+  },
+  {
+   "slug": "apexcore",
+   "title": "ApexCore",
+   "projectId": "xl3myxch",
+   "versionId": "1t3jBUFM",
+   "version": "26.3.4",
+   "channel": "release",
+   "published": "2026-10-09",
+   "file": "apexcore-26.3.4.jar",
+   "url": "https://cdn.modrinth.com/data/xl3myxch/versions/1t3jBUFM/apexcore-26.3.4.jar",
+   "size": 217685,
+   "sha1": "a575cb2d07246082efd6aab9c05115f99fa67e53",
+   "sha512": "63ef9afa9131c1bf3b10dd42c00eb11bcb45f935f38687b374426cc26c6daae6d7c3aac20f9052a2802d952f63d8ac5788218b0afbf7e41ed2b904bc82fc0eae",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "fantasy-furniture"
+   ],
+   "why": "dependency"
+  },
+  {
    "slug": "appleskin",
    "title": "AppleSkin",
    "projectId": "EsAfCjCV",
@@ -69,6 +176,50 @@
    "why": "Food values."
   },
   {
+   "slug": "aquaculture",
+   "title": "Aquaculture 2",
+   "projectId": "Vl1uNAuy",
+   "versionId": "h4jCizmw",
+   "version": "2.11.3",
+   "channel": "release",
+   "published": "2026-11-15",
+   "file": "Aquaculture-26.3-2.11.3.jar",
+   "url": "https://cdn.modrinth.com/data/Vl1uNAuy/versions/h4jCizmw/Aquaculture-26.3-2.11.3.jar",
+   "size": 688117,
+   "sha1": "6da11e7a5a9b4573309347e8f446c7f3658d4673",
+   "sha512": "c3e4efc9de0c1468a772dd63bb16b902bf0d4e20a9b194e49a2f0aada9a64feeb93a38e3c1ef51d86c2f731e9adca8c4338394a11306fa57e79654792b3f6b32",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: biome fish, rods, fish mounts."
+  },
+  {
+   "slug": "architects-akilib",
+   "title": "Aki Lib",
+   "projectId": "AmR1qyWj",
+   "versionId": "x737Up9v",
+   "version": "0.3.1",
+   "channel": "release",
+   "published": "2026-12-04",
+   "file": "akilib-mc26.3-neoforge-0.3.1.jar",
+   "url": "https://cdn.modrinth.com/data/AmR1qyWj/versions/x737Up9v/akilib-mc26.3-neoforge-0.3.1.jar",
+   "size": 95838,
+   "sha1": "76880554fa0b6289cb00ac7a425bde6757fe1f56",
+   "sha512": "39937520293ec436699e83458d93165b7daec6912849591e3baea827875295987c61d5127a0b7200c221dceb8e8051d77386d0fc0bf719981730e77e22e6908e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "ipla"
+   ],
+   "why": "dependency"
+  },
+  {
    "slug": "architectury-api",
    "title": "Architectury API",
    "projectId": "lhGA9TYQ",
@@ -87,9 +238,100 @@
     "feel"
    ],
    "dependencyOf": [
-    "countereds-smooth-steps"
+    "countereds-smooth-steps",
+    "ipla",
+    "cobblefurnies",
+    "architects-akilib"
    ],
    "why": "dependency"
+  },
+  {
+   "slug": "asphodel-api",
+   "title": "Asphodel API",
+   "projectId": "ZLBHdIxU",
+   "versionId": "uUvucqKh",
+   "version": "1.4.2+26.3-neoforge",
+   "channel": "release",
+   "published": "2026-12-04",
+   "file": "asphodel_api-1.4.2+26.3-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/ZLBHdIxU/versions/uUvucqKh/asphodel_api-1.4.2%2B26.3-neoforge.jar",
+   "size": 436678,
+   "sha1": "4e7e18322f9fa8d4610447cd69831bd5765af745",
+   "sha512": "347f2b1f68c6b1b9be9e8f5a31ab73ac20f9486371b325d704874ea48581e4e2b80aedf86392ad3cd2bcc4ce371a5d8085ba05164f5e8402078d7b4a30ce9966",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "wilder-flowers"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "athena-ctm",
+   "title": "Athena",
+   "projectId": "b1ZV3DIJ",
+   "versionId": "PF9u2PLP",
+   "version": "4.7.5",
+   "channel": "release",
+   "published": "2026-11-22",
+   "file": "athena-4.7.5.jar",
+   "url": "https://cdn.modrinth.com/data/b1ZV3DIJ/versions/PF9u2PLP/athena-4.7.5.jar",
+   "size": 153200,
+   "sha1": "1af4746a8b73cbad6a77e1df4797eed2d57a0bbe",
+   "sha512": "849712ba25c0cf0c755de369085cb1fd7c636f2c13cb182b3538f7777e5eb6e16a16bdd8ce2e00cd6a18b0e1e2b5e695b3aa3e5a54c5e054ad425fa0c408cacd",
+   "client": "required",
+   "server": "unsupported",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "cobblefurnies"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "banner-bedsheets",
+   "title": "Banner Bedsheets",
+   "projectId": "pcN1B3cK",
+   "versionId": "AWtp4cww",
+   "version": "1.10_26.3+mod",
+   "channel": "release",
+   "published": "2026-09-16",
+   "file": "banner-bedsheets-1.10_26.3.jar",
+   "url": "https://cdn.modrinth.com/data/pcN1B3cK/versions/AWtp4cww/banner-bedsheets-1.10_26.3.jar",
+   "size": 24577,
+   "sha1": "acb2372cb8ab29b2a1ce74ddf9370d0a21058074",
+   "sha512": "51eb340987471f0214013a2d25a91831483b832c2252ec7e342fa2c9956e44b532ee414c6fb0ee6965e80013163566eef1609e728cd39302595d94ac4b6405d3",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: banner patterns on bedsheets."
+  },
+  {
+   "slug": "banner-flags",
+   "title": "Banner Flags",
+   "projectId": "cCStmVIN",
+   "versionId": "561Lk2JI",
+   "version": "3.2+mod",
+   "channel": "release",
+   "published": "2026-09-16",
+   "file": "banner-flags-3.2.jar",
+   "url": "https://cdn.modrinth.com/data/cCStmVIN/versions/561Lk2JI/banner-flags-3.2.jar",
+   "size": 61905,
+   "sha1": "044411ecdea22ba8c253aa79ab223ca7099ad05a",
+   "sha512": "aa682729a5a05534fa0d62834345acc2fe8b3936f2dda3b74cfcf6d315ba7f5bcbda560a2377452db21885358142763e2ed8de925994b73ccd007c0f309bc15a",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: banners as flags on poles."
   },
   {
    "slug": "bendable-cuboids",
@@ -113,6 +355,48 @@
    "why": "Bent knees and elbows: renders the bend the Player Animation Library's clips carry (same author). Client only."
   },
   {
+   "slug": "bl4cks-sit",
+   "title": "Sit",
+   "projectId": "VKXzIykF",
+   "versionId": "5Ik0bXVa",
+   "version": "v1.5.3",
+   "channel": "release",
+   "published": "2026-10-03",
+   "file": "sit-neoforge-26.3-1.5.3.jar",
+   "url": "https://cdn.modrinth.com/data/VKXzIykF/versions/5Ik0bXVa/sit-neoforge-26.3-1.5.3.jar",
+   "size": 69953,
+   "sha1": "9868993a6ae5a775a7ad299b295723eb00953777",
+   "sha512": "5b5484f6af769b7b963f7f22c0f1d138bdd92ad96c18adf8ce1bc55ae59b8f14600e7480b636f27933f6763532263aa0b4973beb96297f92940838cc2a8c831e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: sit on stairs and slabs."
+  },
+  {
+   "slug": "camera-mod",
+   "title": "Camera Mod",
+   "projectId": "oiuNWinn",
+   "versionId": "Mgwc125T",
+   "version": "neoforge-1.1.10+26.3",
+   "channel": "release",
+   "published": "2026-10-01",
+   "file": "camera-neoforge-1.1.10+26.3.jar",
+   "url": "https://cdn.modrinth.com/data/oiuNWinn/versions/Mgwc125T/camera-neoforge-1.1.10%2B26.3.jar",
+   "size": 312736,
+   "sha1": "8e5c3fb3c9333fd8ab503e75b313e64c37be991a",
+   "sha512": "4e17f2d5c9133fd94ed4c91c3ccf8e62c756ef00c429c2b24bc88283573561a74da618df94eebb97802df9d2a6ae8619c2a80d7f674a533f139d632f91d9fc58",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: a working camera, photos and frames."
+  },
+  {
    "slug": "cameraoverhaul",
    "title": "Camera Overhaul",
    "projectId": "m0oRwcZx",
@@ -132,6 +416,27 @@
    ],
    "dependencyOf": [],
    "why": "Camera roll and sway that give movement weight."
+  },
+  {
+   "slug": "chimes",
+   "title": "Chimes",
+   "projectId": "mjGOuygR",
+   "versionId": "nLUpm7Sn",
+   "version": "2.2.0",
+   "channel": "release",
+   "published": "2026-11-22",
+   "file": "Chimes-v2.2.0-26.3-NeoForge.jar",
+   "url": "https://cdn.modrinth.com/data/mjGOuygR/versions/nLUpm7Sn/Chimes-v2.2.0-26.3-NeoForge.jar",
+   "size": 11608742,
+   "sha1": "50cd602043a25685309b6b7311671deea9abfb2b",
+   "sha512": "26a9ee2d6303bc19c52078ac412c1e1cf4a0973e3861f1f9e4a59efb11df9b15160299feecc9cc4ae13dc9d697db07298879deed180b036c31c70a7c5796ee1a",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: wind chimes."
   },
   {
    "slug": "cloth-config",
@@ -157,6 +462,48 @@
     "cameraoverhaul"
    ],
    "why": "dependency"
+  },
+  {
+   "slug": "cobblefurnies",
+   "title": "CobbleFurnies",
+   "projectId": "AXY1OO9m",
+   "versionId": "yov2fVOd",
+   "version": "1.2.1-26.3",
+   "channel": "release",
+   "published": "2026-11-21",
+   "file": "CobbleFurnies-NeoForge-26.3-1.2.1.jar",
+   "url": "https://cdn.modrinth.com/data/AXY1OO9m/versions/yov2fVOd/CobbleFurnies-NeoForge-26.3-1.2.1.jar",
+   "size": 2435638,
+   "sha1": "49393ccd1bd772bfe1da1dbc7f67200ac117aebc",
+   "sha512": "20c013d09c8e9dcb9373de07844e8dda5429a888758d1617357eff90fafecfade8d2b7bf4e71db012bad01df8aefcb2a6850ef1a4c31a16399700fb50ba10ba3",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: furniture for every room."
+  },
+  {
+   "slug": "connected-glass",
+   "title": "Connected Glass",
+   "projectId": "DghO0R02",
+   "versionId": "Jma7Hl2O",
+   "version": "1.1.14a-neoforge-mc26.3",
+   "channel": "release",
+   "published": "2026-10-06",
+   "file": "connectedglass-1.1.14a-neoforge-mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/DghO0R02/versions/Jma7Hl2O/connectedglass-1.1.14a-neoforge-mc26.3.jar",
+   "size": 831111,
+   "sha1": "31d0b074079fbe648c780bdf2eb98efa3a548118",
+   "sha512": "80424d59c4d29ece26e6e5bede33c6f255ea85a65cdce24021702aef98cf70a804b97be53f2e97e6139f0d2ef2fc3989865f9e5d179a25ddfbcffe6fc19dd8fc",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: glass that joins into one clear pane."
   },
   {
    "slug": "controlling",
@@ -224,6 +571,111 @@
    "why": "dependency"
   },
   {
+   "slug": "dawn-of-time",
+   "title": "Dawn of Time",
+   "projectId": "RgWXq0La",
+   "versionId": "Kof3PABy",
+   "version": "1.11.0",
+   "channel": "release",
+   "published": "2026-10-20",
+   "file": "dawnoftimebuilder-neoforge-26.3-1.11.0.jar",
+   "url": "https://cdn.modrinth.com/data/RgWXq0La/versions/Kof3PABy/dawnoftimebuilder-neoforge-26.3-1.11.0.jar",
+   "size": 3580927,
+   "sha1": "ae3bd3ccc5cdf3d3a3e7c085b71c15710cd336d4",
+   "sha512": "17c9446dfd4f8d77ee4053544bd8809181dc08f2a5a9d95c8d52018bd11f26885bd9615bb36e41bbc6edd862567698316844eba7e98d6aabf4c9d8ae7070d8ae",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: 400+ blocks in historical styles."
+  },
+  {
+   "slug": "decorative-blocks-reborn",
+   "title": "Decorative Blocks Reborn",
+   "projectId": "hNxmWV9g",
+   "versionId": "60mp1BTZ",
+   "version": "8.0.0",
+   "channel": "release",
+   "published": "2026-09-23",
+   "file": "DecorativeBlocks-Reborn-neoforge-26.3-8.0.0.jar",
+   "url": "https://cdn.modrinth.com/data/hNxmWV9g/versions/60mp1BTZ/DecorativeBlocks-Reborn-neoforge-26.3-8.0.0.jar",
+   "size": 445128,
+   "sha1": "5e783d10350a124895f5e891a5d36c535ca53898",
+   "sha512": "65e0733b09de9a1a3a652c68c17b7b2f414cf593438ec36ab876727f881956164515749a73ebd323b4ba2529b20c6e9445cfb33f8854ce8f38c3f29f81ca212d",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: beams, supports, chandeliers, braziers, palisades."
+  },
+  {
+   "slug": "diagonal-fences",
+   "title": "Diagonal Fences",
+   "projectId": "IKARgflD",
+   "versionId": "W0cmNrxC",
+   "version": "26.3.0",
+   "channel": "release",
+   "published": "2026-09-23",
+   "file": "diagonalfences-v26.3.0-mc26.3.x+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/IKARgflD/versions/W0cmNrxC/diagonalfences-v26.3.0-mc26.3.x%2Bneoforge.jar",
+   "size": 128068,
+   "sha1": "cee4a657f774bde5772a1e122d3ef5de4cc8355a",
+   "sha512": "e5fa8d85d053f7c81cb4049cd650a9c5166c7454e5c82c150a7aa134cdee6585320b178f1ed65fa9ca0ca5ff293eac26e022e451b5cd8523568ca1f412960ee9",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: fences join diagonally."
+  },
+  {
+   "slug": "diagonal-walls",
+   "title": "Diagonal Walls",
+   "projectId": "FQgc8dib",
+   "versionId": "CAYmlgJX",
+   "version": "26.3.0",
+   "channel": "release",
+   "published": "2026-09-23",
+   "file": "diagonalwalls-v26.3.0-mc26.3.x+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/FQgc8dib/versions/CAYmlgJX/diagonalwalls-v26.3.0-mc26.3.x%2Bneoforge.jar",
+   "size": 128401,
+   "sha1": "232568b7cf995fb862113714bd0b65431f0886d0",
+   "sha512": "38ba5da97425e739abb8b83db9fd1a05e791162dfcd812c5148cab6e7115b13a3599e30a3cb96da0f49d0b8338f5497d8daf62bd456971dfc1740ed0f557923e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: walls join diagonally."
+  },
+  {
+   "slug": "diagonal-windows",
+   "title": "Diagonal Windows",
+   "projectId": "oOi0CKes",
+   "versionId": "gDyYJAQT",
+   "version": "26.3.0",
+   "channel": "release",
+   "published": "2026-09-23",
+   "file": "diagonalwindows-v26.3.0-mc26.3.x+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/oOi0CKes/versions/gDyYJAQT/diagonalwindows-v26.3.0-mc26.3.x%2Bneoforge.jar",
+   "size": 128592,
+   "sha1": "ce5c839a34002c5c8184d75ca504823d65a44002",
+   "sha512": "afc7345eea00c0e71e721f09f9561a7811176669101c6ae805ed207030d869f4150f6f3c41f0ee15f6ebc391cc342b97d303289297a85e6619fae87db4f0fb68",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: panes and bars join diagonally."
+  },
+  {
    "slug": "distanthorizons",
    "title": "Distant Horizons",
    "projectId": "uCdwusMi",
@@ -243,6 +695,27 @@
    ],
    "dependencyOf": [],
    "why": "Terrain to the horizon."
+  },
+  {
+   "slug": "drink-beer-refill",
+   "title": "Drink Beer Refill",
+   "projectId": "RZwVw5iA",
+   "versionId": "Y7QtdxSI",
+   "version": "1.4.2+neoforge",
+   "channel": "release",
+   "published": "2026-11-21",
+   "file": "drinkbeer-refill-26.3-neoforge-1.4.2+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/RZwVw5iA/versions/Y7QtdxSI/drinkbeer-refill-26.3-neoforge-1.4.2%2Bneoforge.jar",
+   "size": 1680138,
+   "sha1": "527711c9b97f98b6225b191f6b3b88141a8d5a56",
+   "sha512": "158268a82a6d4e1a8ad4c6e0a4575267c1031851c2e72c5708289678dadcdf0b013a8cea82060bc97bff48e5a9dfec224f736e59b2683e5543604988822895e5",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: brewing and a bar."
   },
   {
    "slug": "dynamic-fps",
@@ -285,6 +758,27 @@
    ],
    "dependencyOf": [],
    "why": "Share a single-player world by link."
+  },
+  {
+   "slug": "emotecraft",
+   "title": "Emotecraft",
+   "projectId": "pZ2wrerK",
+   "versionId": "TYkuVa5C",
+   "version": "3.5.0-b.build.179",
+   "channel": "beta",
+   "published": "2026-11-04",
+   "file": "emotecraft-for-MC26.3-3.5.0-b.build.179.jar",
+   "url": "https://cdn.modrinth.com/data/pZ2wrerK/versions/TYkuVa5C/emotecraft-for-MC26.3-3.5.0-b.build.179.jar",
+   "size": 2246411,
+   "sha1": "286a800d23d7f00898146974aa914c5175b66de7",
+   "sha512": "9985654cd3b1e601d2b6dde3ed950cfdce35369ee44c3694d576dfb18396823e496f739eb148e5217b144cfa41fece45ee29e14a3274d992bb0780c7eac501bb",
+   "client": "required",
+   "server": "optional",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: emotes."
   },
   {
    "slug": "entity-model-features",
@@ -352,6 +846,48 @@
    "why": "Entity Texture Features: EMF's partner (blinking, emissive and variant textures). Client only."
   },
   {
+   "slug": "fancy-lanterns",
+   "title": "Fancy Lanterns",
+   "projectId": "RbOy1V7M",
+   "versionId": "lm9FX1L8",
+   "version": "1.2.0",
+   "channel": "release",
+   "published": "2026-11-25",
+   "file": "fancy_lanterns-1.2.0.jar",
+   "url": "https://cdn.modrinth.com/data/RbOy1V7M/versions/lm9FX1L8/fancy_lanterns-1.2.0.jar",
+   "size": 256972,
+   "sha1": "82b73e3d0fc5dab0da1a889875a95660abadd222",
+   "sha512": "7dafaa3f3f8376e7488f74a4437ddda689cf9a20f9a7aee46f7a1e128bf30463d25a9efe3ee35b718569082589124050e1e63513ddbe3a223aa81cc9603351c7",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: new lanterns."
+  },
+  {
+   "slug": "fantasy-furniture",
+   "title": "Fantasy's Furniture",
+   "projectId": "A0nfCqYw",
+   "versionId": "fZnGGK9p",
+   "version": "26.3.4",
+   "channel": "release",
+   "published": "2026-11-02",
+   "file": "fantasyfurniture-26.3.4.jar",
+   "url": "https://cdn.modrinth.com/data/A0nfCqYw/versions/fZnGGK9p/fantasyfurniture-26.3.4.jar",
+   "size": 266683,
+   "sha1": "261a442cc0a7e62aaca13a10fd2789b83dc4ea19",
+   "sha512": "079eb668429065a3ef30d2287aa527dc5768aa6bc8d4f0244c0b88c9222599a4cda3776a1a0dc4a07455fecf34ec0480d6a174760d8a4336eb671640e76e73fe",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: fantasy-styled furniture."
+  },
+  {
    "slug": "ferrite-core",
    "title": "FerriteCore",
    "projectId": "uXXizFIs",
@@ -371,6 +907,27 @@
    ],
    "dependencyOf": [],
    "why": "Less memory, which matters on 16 GB."
+  },
+  {
+   "slug": "fish-of-thieves",
+   "title": "Fish of Thieves",
+   "projectId": "BzOTnuqM",
+   "versionId": "nzwrS6QP",
+   "version": "26.3.1.2-neoforge",
+   "channel": "release",
+   "published": "2026-11-28",
+   "file": "fish_of_thieves-mc26.3-v26.3.1.2-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/BzOTnuqM/versions/nzwrS6QP/fish_of_thieves-mc26.3-v26.3.1.2-neoforge.jar",
+   "size": 2075583,
+   "sha1": "da2f92f6948925e6629f0f41a30253cf124c2dc7",
+   "sha512": "f76df0061086644f573b2060cb7433d28cee80b7a81db8bc1e6d0cecb732ffa9f5d10a72e9e806617043fe9a4e8fc58b8ee1fff523eb7fa3bdd6c476fe232843",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: many new fish."
   },
   {
    "slug": "fresh-animations",
@@ -395,6 +952,96 @@
    "kind": "resourcepack"
   },
   {
+   "slug": "furnitury",
+   "title": "Furnitury - Vanilla Styled Furniture",
+   "projectId": "sNpla5PF",
+   "versionId": "ugkNf6Tc",
+   "version": "4.0.0-neoforge-26.3",
+   "channel": "release",
+   "published": "2026-10-27",
+   "file": "furnitury-4.0.0-neoforge-26.3.jar",
+   "url": "https://cdn.modrinth.com/data/sNpla5PF/versions/ugkNf6Tc/furnitury-4.0.0-neoforge-26.3.jar",
+   "size": 1699389,
+   "sha1": "3bdfe7d3b4b001ff6fb4650ece73575f19e32d20",
+   "sha512": "0fe23bcef53e8a7bec27e856fa9e840f3deadb192fab0ed63b4b67d267540462712408a839d3433068a0e1c94218e81d28a4b4f3c571b4e5748eaac0e9b81ac1",
+   "client": "optional",
+   "server": "optional",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: vanilla-style furniture."
+  },
+  {
+   "slug": "fusion-connected-textures",
+   "title": "Fusion (Connected Textures)",
+   "projectId": "p19vrgc2",
+   "versionId": "fcAKqulp",
+   "version": "1.3.17-neoforge-mc26.3",
+   "channel": "release",
+   "published": "2026-12-04",
+   "file": "fusion-1.3.17-neoforge-mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/p19vrgc2/versions/fcAKqulp/fusion-1.3.17-neoforge-mc26.3.jar",
+   "size": 945204,
+   "sha1": "02b2251c98970098c2d07766d06edb37a2cccb99",
+   "sha512": "953360920a2368ef36adf202df124976d45ed25e1423b82144e6b1728079cad7edca54511ede47ab371a2347be40f3632c4d6a94f0e8d5d473a1d043fea7e403",
+   "client": "required",
+   "server": "unsupported",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "connected-glass",
+    "rechiseled",
+    "dawn-of-time"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "fzzy-config",
+   "title": "Fzzy Config",
+   "projectId": "hYykXjDp",
+   "versionId": "FS7j9uST",
+   "version": "0.7.7+fix3+26.3+neoforge",
+   "channel": "release",
+   "published": "2026-10-03",
+   "file": "fzzy_config-0.7.7+fix3+26.3+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/hYykXjDp/versions/FS7j9uST/fzzy_config-0.7.7%2Bfix3%2B26.3%2Bneoforge.jar",
+   "size": 2349016,
+   "sha1": "a064921ed0505f2c8707664e6f8e0b07eeefa641",
+   "sha512": "fabf96cf0e1a1ad40929c9e27da001fc02d556df6d08191a2b0b54e2b32940e1d19094ac03b675ab0d093e765c37ac9608621f5998bcc30892795495f9f1a22e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "immersive-paintings"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "gardeners-dream",
+   "title": "Gardener's Dream",
+   "projectId": "cPfmk5E3",
+   "versionId": "Yuj6TvrE",
+   "version": "2.6+mod",
+   "channel": "release",
+   "published": "2026-09-18",
+   "file": "gardeners-dream-2.6.jar",
+   "url": "https://cdn.modrinth.com/data/cPfmk5E3/versions/Yuj6TvrE/gardeners-dream-2.6.jar",
+   "size": 255885,
+   "sha1": "05e26910bd52406dab7ac2b1cb0ffbf5a71ddec1",
+   "sha512": "c7f5e9ff02b36ac4ab84c6d12448386980eac63e594df58c54cd2bc13cbf020f228bf6cd8a2afc0ea5d74ed535a71cd11ab58844feb3015cdadadc117cf97af3",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: any plant in a pot."
+  },
+  {
    "slug": "immediatelyfast",
    "title": "ImmediatelyFast",
    "projectId": "5ZwdcRci",
@@ -414,6 +1061,48 @@
    ],
    "dependencyOf": [],
    "why": "Faster HUD, text and entity drawing."
+  },
+  {
+   "slug": "immersive-melodies",
+   "title": "Immersive Melodies",
+   "projectId": "TaSmHw8V",
+   "versionId": "g7dwO0c4",
+   "version": "0.8.6+26.3",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "immersive_melodies-neoforge-0.8.6+26.3.jar",
+   "url": "https://cdn.modrinth.com/data/TaSmHw8V/versions/g7dwO0c4/immersive_melodies-neoforge-0.8.6%2B26.3.jar",
+   "size": 5578385,
+   "sha1": "5c6efe65ca391313b708d51ae2f5294cfd9e0df9",
+   "sha512": "5c86e1629df9387d1b37d13a33d1cfcae440dae19a05c164cb26c3f4bf94776c9d5e184feafa3f764dc92bef0790f49f675571873151a599d9e091bbdca51652",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: instruments to play melodies."
+  },
+  {
+   "slug": "immersive-paintings",
+   "title": "Immersive Paintings",
+   "projectId": "6txNkua3",
+   "versionId": "OPFnRzhS",
+   "version": "0.8.2+26.3",
+   "channel": "release",
+   "published": "2026-12-04",
+   "file": "immersive_paintings-neoforge-26.3-0.8.2.jar",
+   "url": "https://cdn.modrinth.com/data/6txNkua3/versions/OPFnRzhS/immersive_paintings-neoforge-26.3-0.8.2.jar",
+   "size": 5562179,
+   "sha1": "07eafcc1815d56f3f15d80d64f27f7368e3e2f80",
+   "sha512": "f9dea7327d091386363faf256076a4bf785ac61969a25c15614589694402f3aa06800f5d2ccc940e7a08be0b39d7d55e6153321f092c4384641288335942db1e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: your own pictures as paintings."
   },
   {
    "slug": "immersivethunder-reforged",
@@ -457,6 +1146,27 @@
    "dependencyOf": [],
    "why": "The Look's VFX tier (SPEC 14). CurseForge only, All Rights Reserved: pinned here by URL and hash, fetched at install, the jar is never committed; handPinned keeps it through pack.py lock and out of pack.py export.",
    "handPinned": true
+  },
+  {
+   "slug": "ipla",
+   "title": "Ipla (item placer 2)",
+   "projectId": "7dLiTaTa",
+   "versionId": "xwtbXkln",
+   "version": "6.5.6",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "ipla-mc26.3-neoforge-6.5.6.jar",
+   "url": "https://cdn.modrinth.com/data/7dLiTaTa/versions/xwtbXkln/ipla-mc26.3-neoforge-6.5.6.jar",
+   "size": 128577,
+   "sha1": "1e94106e3ab296d7f13221c24fede9133b49a380",
+   "sha512": "7117e9121902ae9f4f9817fae2666ac726b94b7cc3e5d9caef42e0a525d8338256f2533291c859dced99101dc31696a420be2133b2195433dd56998084a7c19e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: set any item down on any block."
   },
   {
    "slug": "iris",
@@ -522,6 +1232,94 @@
    "why": "Recipe lookup."
   },
   {
+   "slug": "kaffees_dual_ride",
+   "title": "Kaffee's Dual Ride",
+   "projectId": "dv1QW2PN",
+   "versionId": "bqygyi6s",
+   "version": "1.2.0",
+   "channel": "release",
+   "published": "2026-10-17",
+   "file": "Kaffee's_Dual_Ride-neoforge-mc1.21.11-26.3-1.2.0.jar",
+   "url": "https://cdn.modrinth.com/data/dv1QW2PN/versions/bqygyi6s/Kaffee%27s_Dual_Ride-neoforge-mc1.21.11-26.3-1.2.0.jar",
+   "size": 381189,
+   "sha1": "62bb046e2b9f98b0ab2c6490af40b698cd24a54b",
+   "sha512": "a2fff74685d037552ac2a82ebdeb42c73537af213c35462bb8eeb5e90e6625c0c3491ca69b036ae67e2345818960e15b8b890b243bc1d6838105e89c40d62dd3",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: two riders on one horse."
+  },
+  {
+   "slug": "khazodacore",
+   "title": "KhazodaCore",
+   "projectId": "336usnuE",
+   "versionId": "SJX2RMTY",
+   "version": "1.0.4+26.3",
+   "channel": "release",
+   "published": "2026-10-04",
+   "file": "khazodacore-neoforge-1.0.4+26.3.jar",
+   "url": "https://cdn.modrinth.com/data/336usnuE/versions/SJX2RMTY/khazodacore-neoforge-1.0.4%2B26.3.jar",
+   "size": 99422,
+   "sha1": "ba3df4404dba5ce8342d6688f8dd1c3958b8168b",
+   "sha512": "b93a78f1e6020cfaadafda71ed93e7b117db906283a819cbffefaa4aa0d4ee0529dd65e248df36bd8f4cfc281d525b6af726c96000c3537d6ae792c1902164e3",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "plushables"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "kotlin-lang-forge",
+   "title": "KotlinLangForge",
+   "projectId": "1vrSzlao",
+   "versionId": "JKB9DXEq",
+   "version": "2.20.1-k2.5.0-3.1+neoforge",
+   "channel": "release",
+   "published": "2026-12-02",
+   "file": "KotlinLangForge-2.20.1-k2.5.0-3.1+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/1vrSzlao/versions/JKB9DXEq/KotlinLangForge-2.20.1-k2.5.0-3.1%2Bneoforge.jar",
+   "size": 8429861,
+   "sha1": "43992ae94add64af4551791abcc94dc871507b10",
+   "sha512": "aae232a6355925affaa0758c1806cb3bd7e0f2d60dff0274a98654a992b2c28c4e9cd0b756139cf78b10214988f972e2f08b80e75b8d70b115bc633fc421afe7",
+   "client": "optional",
+   "server": "optional",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "fzzy-config"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "lanterns-bow",
+   "title": "Lanterns Belong on Walls",
+   "projectId": "V1CFwy2A",
+   "versionId": "IV38FC11",
+   "version": "3.5.1+26.3-neoforge",
+   "channel": "release",
+   "published": "2026-11-14",
+   "file": "walllanterns-3.5.1.jar",
+   "url": "https://cdn.modrinth.com/data/V1CFwy2A/versions/IV38FC11/walllanterns-3.5.1.jar",
+   "size": 61553,
+   "sha1": "5ad6fb2c61e7040fe919643c85a13cf8d1f72934",
+   "sha512": "ed3a0f7b89cecb9d574299d07619b89e600528e43ad74950ff5c38459fd73ad01a96e47008a114b100181c92d42cba845c01bfc1de9a995eadc1f118357487fb",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: lanterns hung on walls."
+  },
+  {
    "slug": "lithium",
    "title": "Lithium",
    "projectId": "gvQqBUqZ",
@@ -564,6 +1362,279 @@
     "tectonic"
    ],
    "why": "dependency"
+  },
+  {
+   "slug": "macaws-bridges",
+   "title": "Macaw's Bridges",
+   "projectId": "GURcjz8O",
+   "versionId": "XYmXzoYz",
+   "version": "3.1.2",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-bridges-3.1.2-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/GURcjz8O/versions/XYmXzoYz/mcw-bridges-3.1.2-mc26.3neoforge.jar",
+   "size": 1471637,
+   "sha1": "2aa1496673e0914633aacef54738e3d1501eeed4",
+   "sha512": "e2ffde5f64a09d85ef0b3a80998c41ae672968dd70ba55add2d4efcdb5ef89f4ec8611e450d52b9b15a77f4d51fb7faf770d73ef9480248f34cb7f76442a9ea9",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: rope, stone and log bridges, piers."
+  },
+  {
+   "slug": "macaws-doors",
+   "title": "Macaw's Doors",
+   "projectId": "kNxa8z3e",
+   "versionId": "E2VcPSnN",
+   "version": "1.1.5",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-doors-1.1.5-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/kNxa8z3e/versions/E2VcPSnN/mcw-doors-1.1.5-mc26.3neoforge.jar",
+   "size": 1531340,
+   "sha1": "4f076eb7560f77f233a229ff3a73821f3b84bd13",
+   "sha512": "0334d495b433aab9144c4872275b8748c1574853f908d36eacc7a9438a0c19b7bb6671c335a9066cdb04f5ee406f4776fb46fdf5d9df8af546e6419ee7dfe1d7",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: doors in every wood and new styles."
+  },
+  {
+   "slug": "macaws-fences-and-walls",
+   "title": "Macaw's Fences and Walls",
+   "projectId": "GmwLse2I",
+   "versionId": "FqeBH5BQ",
+   "version": "1.2.1",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-fences-1.2.1-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/GmwLse2I/versions/FqeBH5BQ/mcw-fences-1.2.1-mc26.3neoforge.jar",
+   "size": 731461,
+   "sha1": "072fcbd44b193a3d3c8dc33c604850d3a0e43401",
+   "sha512": "350109bfcf7c60dc823e5ba5a4a7dcdabec0e54ebf79fa187edba48ae1635964ecb69a6bed1f26fcd10cb73b01db98afdf02f0bbd3f5eee2583531a43f5e09c7",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: more fences, walls and gates."
+  },
+  {
+   "slug": "macaws-furniture",
+   "title": "Macaw's Furniture",
+   "projectId": "dtWC90iB",
+   "versionId": "uozKZar1",
+   "version": "3.4.2",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-furniture-3.4.2-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/dtWC90iB/versions/uozKZar1/mcw-furniture-3.4.2-mc26.3neoforge.jar",
+   "size": 2450372,
+   "sha1": "f8aed8896b25c9fcd205aa22663ca3383c03b56d",
+   "sha512": "0bd481f1c29ec86a82a366fcdc63118eacd952638637142f62d98afa1be65cef903878aadb8ef99fd1b93b04a4a3b0af33e6395b6fa9c510b17574849c520fa5",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: chairs, tables, desks, couches, kitchen pieces."
+  },
+  {
+   "slug": "macaws-holidays",
+   "title": "Macaw's Holidays",
+   "projectId": "rH20L2Lp",
+   "versionId": "MhSu3ksv",
+   "version": "1.1.3",
+   "channel": "release",
+   "published": "2026-10-05",
+   "file": "mcw-holidays-1.1.3-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/rH20L2Lp/versions/MhSu3ksv/mcw-holidays-1.1.3-mc26.3neoforge.jar",
+   "size": 1040033,
+   "sha1": "477c9e79a9258b6d1577978764e407f2a3d66cba",
+   "sha512": "5826f206e8764a97671768d9165e141b9bf888698828ecf6f5096310bdcd06f03008a97e3bd1bc4a7785b21032eb80a92aa170626d2c04a0cb70fd30843751ac",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: Christmas and Halloween decorations."
+  },
+  {
+   "slug": "macaws-lights-and-lamps",
+   "title": "Macaw's Lights and Lamps",
+   "projectId": "w4an97C2",
+   "versionId": "qpLnrKeQ",
+   "version": "1.1.5",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-lights-1.1.5-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/w4an97C2/versions/qpLnrKeQ/mcw-lights-1.1.5-mc26.3neoforge.jar",
+   "size": 547749,
+   "sha1": "1f438e1db831fb823e69b9d61bd7c0ebe22dff69",
+   "sha512": "7459538a72038ece0b5a548d89e1f607d982810d527dee9b740ecede2f61c49bd1ae8dd8ac005481ba32ee62fb60824c226734517090200e2023dc23e5e7f0c5",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: street lamps, wall lamps, paper lamps."
+  },
+  {
+   "slug": "macaws-paintings",
+   "title": "Macaw's Paintings",
+   "projectId": "okE6QVAY",
+   "versionId": "NXlg5qRA",
+   "version": "1.1.0",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-paintings-1.1.0-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/okE6QVAY/versions/NXlg5qRA/mcw-paintings-1.1.0-mc26.3neoforge.jar",
+   "size": 206431,
+   "sha1": "10aac05aff143c299329dfd6c453f035b6ec396e",
+   "sha512": "66b7a3b71ffc31c8da655653d564ed9b6d3a51f80c4549f3e11fc4144304836c05160dc93c1185f4b292e140fdf98760ac8139f44a1a17ff5adb801903c023f5",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: hand-drawn paintings."
+  },
+  {
+   "slug": "macaws-paths-and-pavings",
+   "title": "Macaw's Paths and Pavings",
+   "projectId": "VRLhWB91",
+   "versionId": "hQ1wZDL5",
+   "version": "1.1.1",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-paths-1.1.1-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/VRLhWB91/versions/hQ1wZDL5/mcw-paths-1.1.1-mc26.3neoforge.jar",
+   "size": 794508,
+   "sha1": "effd47b9815335b7865981df851486729b3b32e6",
+   "sha512": "20b729449968ef5029145404514605cb4586c44c2d0d5d614e1cad69b41fe529b463bea3d4480c1914d2a8f6dab34f16e178a68cccca13e2db046640c43e37a4",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: paths and pavings."
+  },
+  {
+   "slug": "macaws-roofs",
+   "title": "Macaw's Roofs",
+   "projectId": "B8jaH3P1",
+   "versionId": "BvcpY8hI",
+   "version": "2.3.2",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-roofs-2.3.3-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/B8jaH3P1/versions/BvcpY8hI/mcw-roofs-2.3.3-mc26.3neoforge.jar",
+   "size": 1888948,
+   "sha1": "14fb52bc9034125968b42535df54baa95c3b4fbe",
+   "sha512": "e607af4a23d235708c217f2f6e9d619c78e5900e83f1bfc975eba2120b5c90e3442ded5d4edaf041facb0a8406259e51a47f18224fd0fa915b9ca18f62ee71c0",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: real pitched roofs in every wood and stone."
+  },
+  {
+   "slug": "macaws-stairs",
+   "title": "Macaw's Stairs",
+   "projectId": "iP3wH1ha",
+   "versionId": "SxwPujmc",
+   "version": "1.0.2",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-stairs-1.0.2-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/iP3wH1ha/versions/SxwPujmc/mcw-stairs-1.0.2-mc26.3neoforge.jar",
+   "size": 570249,
+   "sha1": "49ab328d21f5c3aed88e2525cf51ff4906d72729",
+   "sha512": "ee0962cf6fa6545ac94820bbeb38c01e0ff4a438a5abc867f5ecc36ce65aee080bab79eb424222f1ef7f780751ea0099be96f062daefcc793b5773abcd029f34",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: stairs, handrails, balconies."
+  },
+  {
+   "slug": "macaws-trapdoors",
+   "title": "Macaw's Trapdoors",
+   "projectId": "n2fvCDlM",
+   "versionId": "H4y0vycd",
+   "version": "1.1.5",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "mcw-trapdoors-1.1.5-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/n2fvCDlM/versions/H4y0vycd/mcw-trapdoors-1.1.5-mc26.3neoforge.jar",
+   "size": 716776,
+   "sha1": "2f1a00e69045f8beae11a866e2bd54873b8d3bf5",
+   "sha512": "7c7407796510f585c2493e885bbe6d8ff1f574d5eec4bcfc1c283392ee800d20241def0ff2aa371697be118d4a87847ceb2b6cd07273765027a768b3b1c2e7b5",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: trapdoors in every wood and new styles."
+  },
+  {
+   "slug": "macaws-windows",
+   "title": "Macaw's Windows",
+   "projectId": "C7I0BCni",
+   "versionId": "bR0T8isX",
+   "version": "2.4.3",
+   "channel": "release",
+   "published": "2026-11-14",
+   "file": "mcw-windows-2.4.3-mc26.3neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/C7I0BCni/versions/bR0T8isX/mcw-windows-2.4.3-mc26.3neoforge.jar",
+   "size": 1390761,
+   "sha1": "24c3cf603bba458f2b8dc06e3739cb9dc755b6cf",
+   "sha512": "4d30d8f5cebdc400f7001f9bc8ea3de543044075cdae2c61084710799da90d90c317ade1a86d693c153ac50a35de281450367006964740c505f779dae3fa5a37",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: windows, shutters, curtains, blinds, mosaic glass."
+  },
+  {
+   "slug": "magic-vibe-decorations",
+   "title": "Magic Vibe Decorations",
+   "projectId": "MPAgKQOE",
+   "versionId": "b38GQR3C",
+   "version": "4.0.0",
+   "channel": "release",
+   "published": "2026-10-19",
+   "file": "magic_vibe_decorations-4.0.0-neoforge-26.3.jar",
+   "url": "https://cdn.modrinth.com/data/MPAgKQOE/versions/b38GQR3C/magic_vibe_decorations-4.0.0-neoforge-26.3.jar",
+   "size": 1233152,
+   "sha1": "f4ab4dc56a1c5befc21e025d050339504afee760",
+   "sha512": "a52de1338742bb3da35b2d2f5dcd31b3bf0b081bc325ce90675776368248edd68e74640b094a29aef7a87e35adc0db6cfe0473d3062b03a80ee152be302cc183",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: witchy decor and crystals."
   },
   {
    "slug": "mezzconfig",
@@ -692,8 +1763,99 @@
    "profiles": [
     "feel"
    ],
-   "dependencyOf": [],
+   "dependencyOf": [
+    "emotecraft"
+   ],
    "why": "Full-body cast animations (optional for Awaken)."
+  },
+  {
+   "slug": "plushables",
+   "title": "Plushables",
+   "projectId": "bpUgmHBo",
+   "versionId": "CWRxGrbY",
+   "version": "2.6.1+26.3",
+   "channel": "release",
+   "published": "2026-10-05",
+   "file": "plushables-neoforge-2.6.1+26.3.jar",
+   "url": "https://cdn.modrinth.com/data/bpUgmHBo/versions/CWRxGrbY/plushables-neoforge-2.6.1%2B26.3.jar",
+   "size": 544212,
+   "sha1": "e72edd7a158c187cd4b21e02374736d68fb96e43",
+   "sha512": "d0af8df3f695f7b128128af2c755fb20caa39e56495fa795f5a65b64b0d06437eea141431ccf064733d34e23a3eb621f31df1fd3f4277e920ff16e650fe938b0",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: plushies."
+  },
+  {
+   "slug": "puzzles-lib",
+   "title": "Puzzles Lib",
+   "projectId": "QAGBst4M",
+   "versionId": "CgGKiu2a",
+   "version": "26.3.19",
+   "channel": "release",
+   "published": "2026-11-25",
+   "file": "puzzleslib-v26.3.19-mc26.3.x+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/QAGBst4M/versions/CgGKiu2a/puzzleslib-v26.3.19-mc26.3.x%2Bneoforge.jar",
+   "size": 1040294,
+   "sha1": "0cd15a8604bb772f4c1d291e00cf38fd973bd6af",
+   "sha512": "0848c8836fa7c04c5bc8c1f06855cb9255154dd05a0467e5d59ea617d0b4bda7a97d63cc890a2e0820fe5fd66367860d5a6c03d6218e8b576500b65f831383cb",
+   "client": "optional",
+   "server": "optional",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "diagonal-fences",
+    "diagonal-walls",
+    "diagonal-windows",
+    "straw-statues"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "rechiseled",
+   "title": "Rechiseled",
+   "projectId": "B0g2vT6l",
+   "versionId": "63RbtVZs",
+   "version": "1.2.6a-neoforge-mc26.3",
+   "channel": "release",
+   "published": "2026-10-06",
+   "file": "rechiseled-1.2.6a-neoforge-mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/B0g2vT6l/versions/63RbtVZs/rechiseled-1.2.6a-neoforge-mc26.3.jar",
+   "size": 12225784,
+   "sha1": "a7ae76902cf4e41b6789d99fa351e6253209b8f6",
+   "sha512": "eafa1d1cf995d22f8f3dda2a2d827cc8c8d01f485c0f2806ffb9cdc1042acd7c1d26594865354defa4d9ba0255a2b6abe5c875442810116fcaacc1fd2c82b972",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: chiselled variants of vanilla blocks with joined textures."
+  },
+  {
+   "slug": "room-for-two",
+   "title": "Room For Two",
+   "projectId": "YZlvzIFq",
+   "versionId": "s9n4f1i4",
+   "version": "0.3.1",
+   "channel": "beta",
+   "published": "2026-11-07",
+   "file": "roomfortwo-neoforge-26.3-0.3.1.jar",
+   "url": "https://cdn.modrinth.com/data/YZlvzIFq/versions/s9n4f1i4/roomfortwo-neoforge-26.3-0.3.1.jar",
+   "size": 62938,
+   "sha1": "208cde8dd978a5e8d65691cc0e7ceb7b5c855fd9",
+   "sha512": "cacfa477fb42c11d9ba76349350bca58cf7223690a5d7199f9ecc0d827bcfbe981b11338aa649feca75837ddfdd469ea2aa2ca41a73968cd79494a8e8ee49b05",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: two players share a bed."
   },
   {
    "slug": "searchables",
@@ -761,6 +1923,27 @@
    "why": "Proximity voice."
   },
   {
+   "slug": "skniros-furniture",
+   "title": "Skniro's Furniture",
+   "projectId": "pezpt98N",
+   "versionId": "b4qWUq4q",
+   "version": "1.7.0-26.3-NeoForge",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "SkniroFurniture-1.7.0-26.3-NeoForge.jar",
+   "url": "https://cdn.modrinth.com/data/pezpt98N/versions/b4qWUq4q/SkniroFurniture-1.7.0-26.3-NeoForge.jar",
+   "size": 9433683,
+   "sha1": "41f5338506f52fad4e1e7e50759fd5630dcf0593",
+   "sha512": "c0e76e5910df1dbc787b2bbe6f3d9dcaa46a726524d26e42ecbfd324fa55fbedd16a3723528488ebced3cb198b5faee0870def927cbe414cb9602ef537ab243e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: vanilla-look furniture."
+  },
+  {
    "slug": "sodium",
    "title": "Sodium",
    "projectId": "AANobbMI",
@@ -783,6 +1966,27 @@
     "iris"
    ],
    "why": "Faster chunk rendering. 0.9.3-beta.1: 0.9.2 crashes on NeoForge 26.3.0.95 (LevelExtractor mixin, 2026-10-24)."
+  },
+  {
+   "slug": "sooty-chimneys",
+   "title": "Sooty Chimneys",
+   "projectId": "b3w1XM9H",
+   "versionId": "1WIbsTUw",
+   "version": "1.3.5",
+   "channel": "release",
+   "published": "2026-11-21",
+   "file": "sootychimneys-neoforge-26.3-1.3.5.jar",
+   "url": "https://cdn.modrinth.com/data/b3w1XM9H/versions/1WIbsTUw/sootychimneys-neoforge-26.3-1.3.5.jar",
+   "size": 320467,
+   "sha1": "bfdd5b9053c78aab9c9669a9ae95e9c256434375",
+   "sha512": "ac8f518db36afe0107d7bced2616e90be6e0a516c7183bdbcfd9981d3fac9f3322a27a6a5194230639c1a5c8202dd9eb04cc8f77bdf46d7e2d61b3f7cbb8b1c5",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: chimneys that smoke."
   },
   {
    "slug": "sound-physics-remastered",
@@ -827,6 +2031,96 @@
    "why": "Profiler for frame and tick spikes."
   },
   {
+   "slug": "straw-statues",
+   "title": "Straw Statues",
+   "projectId": "2fltysAl",
+   "versionId": "NnV878Wf",
+   "version": "26.3.0",
+   "channel": "release",
+   "published": "2026-09-22",
+   "file": "strawstatues-v26.3.0-mc26.3.x+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/2fltysAl/versions/NnV878Wf/strawstatues-v26.3.0-mc26.3.x%2Bneoforge.jar",
+   "size": 354659,
+   "sha1": "5257c893b4f9cf1fe69d2482867343352e87e764",
+   "sha512": "e8869552645b80de14a5d264508b10ee7d45fcaae4724e9134e9827d0d3cee58867463d6d11932707a3ab8763429703277360eb4a6592c4b1005c706141fdd02",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: player statues."
+  },
+  {
+   "slug": "supermartijn642s-config-lib",
+   "title": "SuperMartijn642's Config Lib",
+   "projectId": "LN9BxssP",
+   "versionId": "FWhB6iGJ",
+   "version": "1.1.8-neoforge-mc26.3",
+   "channel": "release",
+   "published": "2026-09-15",
+   "file": "supermartijn642configlib-1.1.8-neoforge-mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/LN9BxssP/versions/FWhB6iGJ/supermartijn642configlib-1.1.8-neoforge-mc26.3.jar",
+   "size": 206423,
+   "sha1": "9ffd795d4bef4bd40f861c54a7bf9ba642e15834",
+   "sha512": "82bc2779d435092d29aed256c7ba537a7fbbc2863ab4d2772ac46460b99da4d143dbf75b528c0c5885f3008c816e5743352f4ecb08b897eb860e70a7986f38a1",
+   "client": "optional",
+   "server": "optional",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "rechiseled"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "supermartijn642s-core-lib",
+   "title": "SuperMartijn642's Core Lib",
+   "projectId": "rOUBggPv",
+   "versionId": "vAR7QKK7",
+   "version": "1.1.26d-neoforge-mc26.3",
+   "channel": "release",
+   "published": "2026-11-05",
+   "file": "supermartijn642corelib-1.1.26d-neoforge-mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/rOUBggPv/versions/vAR7QKK7/supermartijn642corelib-1.1.26d-neoforge-mc26.3.jar",
+   "size": 622637,
+   "sha1": "da4dff02680c67405e8b5da7b730bd9116cd5fe6",
+   "sha512": "ffa266babb9df5aaf4843d88b4a254aaf9abc333440dd18984b6f9d19299f2e6515c4c68e8096401bbf3484245fae0327f729befe74ae011f77092894c702e7d",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "connected-glass",
+    "rechiseled",
+    "additional-lanterns"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "swinging-lanterns",
+   "title": "Swinging Lanterns",
+   "projectId": "3IOcW74j",
+   "versionId": "vam1VBiU",
+   "version": "26.3-2.1.2",
+   "channel": "release",
+   "published": "2026-12-03",
+   "file": "swinginglanterns-neoforge-26.3-2.1.2.jar",
+   "url": "https://cdn.modrinth.com/data/3IOcW74j/versions/vam1VBiU/swinginglanterns-neoforge-26.3-2.1.2.jar",
+   "size": 2121941,
+   "sha1": "20e31dff0cad8e2c5768b55eb687483deaa4d647",
+   "sha512": "67602fd0ca8f5a7e02e7ccee41c611851f28304a224dfd62390f532390d3f06089069be5a33424485aa61e776715d66120735e8c70f9ea41313435e15fe63e42",
+   "client": "required",
+   "server": "unsupported",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: lanterns sway."
+  },
+  {
    "slug": "tectonic",
    "title": "Tectonic",
    "projectId": "lWDHr9jE",
@@ -848,6 +2142,27 @@
    "why": "Mountain ranges, deep oceans and valleys; keeps vanilla biomes, so every Awaken spawn and ruin still has a home."
   },
   {
+   "slug": "tinted-campfires",
+   "title": "Tinted Campfires",
+   "projectId": "M7fxJvf2",
+   "versionId": "5vYm2mci",
+   "version": "1.1.1",
+   "channel": "release",
+   "published": "2026-10-31",
+   "file": "Tinted Campfires-neoforge-26.3-1.1.1.jar",
+   "url": "https://cdn.modrinth.com/data/M7fxJvf2/versions/5vYm2mci/Tinted%20Campfires-neoforge-26.3-1.1.1.jar",
+   "size": 363704,
+   "sha1": "02397c23e8798dd9770079ec54cb9ce3fc225f79",
+   "sha512": "145a8063f29a9d182634574ba306e5af0bb1bf2760fb4d037ef138a4d65b9a87db2a8af72855749bb2821c06f4633018000997bc3f2d7b1b5de73c99cacb4249",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: coloured campfires."
+  },
+  {
    "slug": "tread-lightly-aspctt",
    "title": "Tread Lightly",
    "projectId": "EZLEVAhb",
@@ -867,6 +2182,51 @@
    ],
    "dependencyOf": [],
    "why": "Footsteps by surface, wetness and boots (world sound decision 2); joins the sound profile once the spike passes."
+  },
+  {
+   "slug": "wilder-flowers",
+   "title": "Wilder Flowers",
+   "projectId": "8lUQapTY",
+   "versionId": "c1qGTbC8",
+   "version": "1.3.1+26.3-neoforge",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "wilderflowers-1.3.1+26.3-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/8lUQapTY/versions/c1qGTbC8/wilderflowers-1.3.1%2B26.3-neoforge.jar",
+   "size": 3138871,
+   "sha1": "70dd5fd61276824edf646de702016fb227f70dbf",
+   "sha512": "1ea9d5cf662e6e68da028a84f38510036dbe5acb60914a712d915372f4bfa1efe25ab077c7a397c1a6231f0ab87278221d63eeff3fd036db92b264a2bf3df620",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [],
+   "why": "Trial: wildflowers, clover, garlands."
+  },
+  {
+   "slug": "yacl",
+   "title": "YetAnotherConfigLib (YACL)",
+   "projectId": "1eAoo2KR",
+   "versionId": "GL24RgOP",
+   "version": "3.9.7+26.3-neoforge",
+   "channel": "release",
+   "published": "2026-09-20",
+   "file": "yet_another_config_lib_v3-3.9.7+26.3-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/GL24RgOP/yet_another_config_lib_v3-3.9.7%2B26.3-neoforge.jar",
+   "size": 1117503,
+   "sha1": "2b69bd5bd28b08e17efb7f39ccbf53bbffab4f69",
+   "sha512": "4f94b08706825c0e5f8413a68783355d60bd3da7b6526c817caad997147db6eae42f187c7f14a0242941a7ceec9d69396978e154342f6c9d55862258b0afbfa8",
+   "client": "optional",
+   "server": "optional",
+   "profiles": [
+    "chill"
+   ],
+   "dependencyOf": [
+    "fish-of-thieves",
+    "asphodel-api"
+   ],
+   "why": "dependency"
   }
  ]
 }
