@@ -11,6 +11,13 @@
 #           (docs/perf/CITY-FPS.md). AWAKEN's own Far Sight (SPEC §20) draws far terrain by default since Far Sight 2
 #           and steps aside while DH is installed; the flag stays one more release. Without it, install takes out a DH
 #           jar an earlier install put there.
+#   --gradle  starts the game through Gradle's runClient as before 2026-12-06 (the game a child of the Gradle daemon).
+# Gradle only builds: `playLaunch --no-daemon` writes how runClient starts the game (build/play/launch.zsh) and exits,
+# then the game runs with plain java in its game folder, so no Gradle process (about 2 GB, and the game's parent) stays
+# in memory while you play (2026-12-06, SPEC §14). Its console goes to logs/play-<time>.log in the play copy; it still
+# stops after 43200 s (12 hours) counted from the build, with a thread dump first, as under gradle.sh. When that launch
+# can't be used (no launch file, or java stops in its first 10 s with an error), one line says why and the game starts
+# through Gradle as before.
 set -e
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PLAY=/Volumes/MEDIA/Awaken-play
@@ -18,8 +25,9 @@ PACK_MODE=0
 ARGS=()
 TOGETHER=""
 HORIZON=""
+VIA_GRADLE=0
 for a in "$@"; do
-  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; else ARGS+=("$a"); fi
+  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--gradle" ]; then VIA_GRADLE=1; else ARGS+=("$a"); fi
 done
 REF=${ARGS[1]:-build/awaken-v1}
 if [ ! -e "$PLAY/.git" ]; then
@@ -40,7 +48,87 @@ if [ $PACK_MODE = 1 ]; then
   if [ ! -f "$PLAY/run-pack/options.txt" ] && [ -f "$PLAY/run/options.txt" ]; then cp "$PLAY/run/options.txt" "$PLAY/run-pack/options.txt"; fi
   python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER},world
   echo "Playing the Awakened Pack: $(git -C "$PLAY" log --oneline -1) (game folder run-pack)"
-  exec "$PLAY/tools/gradle.sh" 43200 runClient -PgameDir=run-pack
+  GAME_ARGS=(-PgameDir=run-pack)
+else
+  echo "Playing $(git -C "$PLAY" log --oneline -1)"
+  GAME_ARGS=()
 fi
-echo "Playing $(git -C "$PLAY" log --oneline -1)"
-exec "$PLAY/tools/gradle.sh" 43200 runClient
+CEILING=43200
+# the way before 2026-12-06, and the fallback: Gradle builds and runs the game as its child, under gradle.sh's watchdog
+through_gradle() {
+  exec "$PLAY/tools/gradle.sh" $CEILING runClient "${GAME_ARGS[@]}"
+}
+[ $VIA_GRADLE = 0 ] || through_gradle
+if ! grep -q "register('playLaunch')" "$PLAY/build.gradle"; then
+  echo "Starting the game through Gradle: this commit is older than the launch without Gradle."
+  through_gradle
+fi
+
+# Build, and write how runClient would start the game. The Gradle process exits when the build is done.
+LAUNCH="$PLAY/build/play/launch.zsh"
+rm -f "$LAUNCH"
+STARTED=$SECONDS
+BUILT="$("$PLAY/tools/gradle.sh" $CEILING playLaunch --no-daemon "${GAME_ARGS[@]}")" || true
+BUILD_LOG="$(print -r -- "$BUILT" | sed -n 's/^log: //p' | head -n 1)"
+WHY=""
+if ! print -r -- "$BUILT" | grep -q '^EXIT 0$'; then
+  WHY="the build stopped with an error${BUILD_LOG:+ (log: $PLAY/$BUILD_LOG)}"
+elif [ ! -s "$LAUNCH" ]; then
+  WHY="the build wrote no launch file"
+elif ! zsh -f -n "$LAUNCH" 2>/dev/null || ! source "$LAUNCH" || [ "$PLAY_LAUNCH_COMPLETE" != 1 ] || [ ! -x "$PLAY_JAVA" ]; then
+  WHY="the launch file the build wrote can't be used ($LAUNCH)"
+fi
+if [ -n "$WHY" ]; then
+  echo "Starting the game through Gradle instead: $WHY."
+  through_gradle
+fi
+
+# From here on the script only watches the game: nothing in it may stop the watch.
+set +e
+mkdir -p "$PLAY/logs" "$PLAY_DIR"
+LOG="$PLAY/logs/play-$(date +%Y%m%d-%H%M%S).log"
+echo "Starting the game without Gradle (console: $LOG)"
+(
+  cd "$PLAY_DIR" || exit 1
+  # the environment it had as Gradle's child: gradle.sh's two variables, then the run's own
+  export JAVA_HOME="${PLAY_JAVA:h:h}" GRADLE_USER_HOME=/Volumes/MEDIA/.gradle-home
+  for kv in "${PLAY_ENV[@]}"; do export "$kv"; done
+  exec "$PLAY_JAVA" "${PLAY_JVM[@]}" -cp "$PLAY_CP" "$PLAY_MAIN" "${PLAY_ARGS[@]}"
+) >> "$LOG" 2>&1 & # appended, so the watchdog's lines below never land under the game's
+GAME=$!
+OPENED=$SECONDS
+# a launch that can't start (a bad argument, a missing class) stops within seconds: then Gradle starts the game instead
+while kill -0 $GAME 2>/dev/null && [ $((SECONDS - OPENED)) -lt 10 ]; do sleep 0.5; done
+CODE=""
+if ! kill -0 $GAME 2>/dev/null; then
+  CODE=0; wait $GAME || CODE=$?
+  if [ $CODE != 0 ]; then
+    echo "Starting the game through Gradle instead: java stopped $((SECONDS - OPENED)) s after it started, with exit code $CODE (console: $LOG)."
+    through_gradle
+  fi
+fi
+# the ceiling counts from the build, as it did when Gradle built and ran the game in one go
+while [ -z "$CODE" ] && kill -0 $GAME 2>/dev/null; do
+  if [ $((SECONDS - STARTED)) -ge $CEILING ]; then
+    # as gradle.sh does: the game's threads into the log, a minute at most, then stop it
+    {
+      echo "==== WATCHDOG thread dump of $GAME $PLAY_MAIN"
+      "${PLAY_JAVA:h}/jstack" -l $GAME < /dev/null &
+      JP=$!; W=0
+      while kill -0 $JP 2>/dev/null && [ $W -lt 60 ]; do sleep 1; W=$((W + 1)); done
+      kill $JP 2>/dev/null
+      echo "WATCHDOG: killed after ${CEILING}s"
+    } >> "$LOG" 2>&1
+    kill $GAME 2>/dev/null
+    W=0
+    while kill -0 $GAME 2>/dev/null && [ $W -lt 30 ]; do sleep 1; W=$((W + 1)); done
+    kill -0 $GAME 2>/dev/null && kill -9 $GAME
+    break
+  fi
+  sleep 5
+done
+if [ -z "$CODE" ]; then CODE=0; wait $GAME 2>/dev/null || CODE=$?; fi
+echo "EXIT $CODE" >> "$LOG"
+echo "log: $LOG"
+tail -n 40 "$LOG"
+true

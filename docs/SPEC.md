@@ -1936,7 +1936,15 @@ Tours (autopilot screenshot runs, `dev.awaken.core.client.dev.Autopilot`, `tools
   it out unless `--horizon` is given (its far generation in a new world was the lead CPU and garbage cost behind
   Carillon's hitches, docs/perf/CITY-FPS.md); our own far-terrain renderer is the plan. The play client (`runClient`, 8 GB) runs
   generational ZGC since the same day: in the city tour G1 paused 5.9 s in total (young pauses to 180 ms, a 417 ms
-  full GC at join) and ZGC 2 ms (max 0.7 ms); `-Pg1` goes back to G1. `tools/pack.py install <game-dir> <profiles>` puts exactly those files into a game folder, removes only
+  full GC at join) and ZGC 2 ms (max 0.7 ms); `-Pg1` goes back to G1.
+  Since 2026-12-06 Gradle only builds for `tools/play.sh`: `playLaunch --no-daemon` writes how runClient starts the game
+  (`build/play/launch.zsh`: the toolchain's java, the JVM arguments as Gradle passes them with the client block's heap and
+  ZGC flags in `@clientRunVmArgs.txt`, the classpath, DevLaunch's main class and `@clientRunProgramArgs.txt`, the run's
+  environment and game folder) and exits, and the game runs with plain java, so no Gradle process (about 2 GB of the 16,
+  and the game's parent) stays in memory while Euan plays. Its console goes to `logs/play-<time>.log` in the play copy;
+  the 43200 s ceiling still counts from the build. When the launch file is missing or java stops in its first 10 s with
+  an error, one line says why and the game starts through `gradle.sh runClient` as before; `--gradle` asks for that way.
+  `tools/pack.py install <game-dir> <profiles>` puts exactly those files into a game folder, removes only
   what it installed, and refuses while a client runs there. GameTests never load the pack: they test Awaken alone.
 - Instanced dimensions (`compat.Instanced`): every `awaken:` dimension but `awaken:stillpoint` (gate and dream cells,
   trials, the Halo, the Descent's strata, the Endless). Companions that draw or remember a place stay out of them.
