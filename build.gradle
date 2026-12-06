@@ -65,6 +65,13 @@ neoForge {
             // 180 ms and a 417 ms full GC at join; ZGC paused 2 ms in total (max 0.7 ms) and was as fast or faster in
             // every scene. -Pg1 goes back to G1
             if (!project.hasProperty('g1')) jvmArgument '-XX:+UseZGC'
+            // 6 Dec: on the 16 GB Mac ZGC let the heap fill to 93% of 8 GB and macOS compressed 9.4 GB of the game, so a
+            // collection paged it back in and frames took a second, even on Lite. ZGC now tries to stay under 5 GB (it still
+            // goes to 8 when the game needs it) and hands memory it no longer needs back within a minute; gc.log in the
+            // game folder says how much is really live
+            jvmArgument '-XX:SoftMaxHeapSize=5G'
+            jvmArgument '-XX:ZUncommitDelay=60'
+            jvmArgument '-Xlog:gc:file=gc.log:uptime:filecount=2,filesize=20M'
         }
 
         // Development only: plays a script (run-autopilot/script.txt) in its own game folder and takes screenshots.
