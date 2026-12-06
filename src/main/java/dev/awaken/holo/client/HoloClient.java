@@ -34,6 +34,7 @@ import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlers
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -158,6 +159,15 @@ public final class HoloClient {
     /** Whether K opens the stage (SPEC §57) rather than the old band: a screen that folds into a place asks first. */
     public static boolean stage() {
         return !HoloConfig.classicBand;
+    }
+
+    /**
+     * Whether a screen is the band K opens: the stage (SPEC §57), or the old holo or flat band. Every "has the band been
+     * opened" check asks here (the Registry's OPEN and STATUS, the starter cards' swap, the first/band tip), so a new
+     * band screen can't be missed by one of them again (SPEC §16.4: the stage left "Open your band" up for good).
+     */
+    public static boolean isBand(@Nullable Screen sc) {
+        return sc instanceof BandStage || sc instanceof HoloStatusScreen || sc instanceof StatusScreen;
     }
 
     static HoloPanel statusPanel() {
@@ -301,7 +311,7 @@ public final class HoloClient {
         Minecraft m0 = Minecraft.getInstance();
         // the band came off with the K menu open: the menu has nothing to stand on
         if (m0.player != null && !dev.awaken.core.api.HoloBand.worn(m0.player)
-                && (m0.gui.screen() instanceof HoloStatusScreen || m0.gui.screen() instanceof StatusScreen || m0.gui.screen() instanceof BandStage)) m0.gui.setScreen(null);
+                && isBand(m0.gui.screen())) m0.gui.setScreen(null);
         Wrist.tickEnd(wristClosing());
         // tell the server which panel the wrist shows (it relays to whoever can see us, at most 4 a second)
         HoloKind want = HoloScene.mapOpen() ? HoloKind.MAP : opening(STATUS) ? HoloKind.STATUS : opening(INVENTORY) ? HoloKind.INVENTORY

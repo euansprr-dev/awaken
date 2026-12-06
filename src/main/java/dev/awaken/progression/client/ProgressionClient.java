@@ -27,7 +27,7 @@ public final class ProgressionClient {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> onTick());
         // the band opened: its tip has done its job (SPEC §27.7)
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Opening.class, e -> {
-            if (e.getNewScreen() instanceof StatusScreen || e.getNewScreen() instanceof dev.awaken.holo.client.HoloStatusScreen) {
+            if (dev.awaken.holo.client.HoloClient.isBand(e.getNewScreen())) {
                 dev.awaken.core.api.TipHooks.client().done(Awaken.id("first/band"));
             }
         });

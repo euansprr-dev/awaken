@@ -324,7 +324,7 @@ final class CityEvents {
      * people share a spot or stand in a block or in water. A stage nobody renews lapses after {@link #STAGE_LAPSE}.
      */
     void stage(String who, net.minecraft.world.phys.@Nullable Vec3 at, float yaw, String act, String prop) {
-        stage(r.namedIndex(who), at, yaw, act, prop);
+        stage(r.castIndex(who), at, yaw, act, prop);
     }
 
     /** {@link #stage(String, net.minecraft.world.phys.Vec3, float, String, String)} by record (SPEC §28.7: a village's troubles). */

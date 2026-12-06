@@ -150,6 +150,29 @@ public final class Footing {
         return true;
     }
 
+    /** Nobody has a body appear (or vanish) this close, looking or not: they'd feel it at their elbow. */
+    public static final double ELBOW = 3;
+
+    /**
+     * True when no player is looking at (x, y, z): nobody within {@link #ELBOW} of it, and nobody looking its way with a
+     * clear line from their eyes to its head or middle, however near. Indoors everyone is within {@link #NEAR}, so
+     * {@link #unseen} never passes there; this is a staged citizen's last resort (CitizenBody, SPEC §16.4: put on the
+     * next point of the way only while the player isn't looking).
+     */
+    public static boolean outOfView(Level level, List<? extends ServerPlayer> players, double x, double y, double z) {
+        for (int k = 0; k < players.size(); k++) {
+            ServerPlayer p = players.get(k);
+            Vec3 eye = p.getEyePosition();
+            double dx = x - eye.x, dy = y + 1.0 - eye.y, dz = z - eye.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (dist > FAR) continue;
+            if (dist < ELBOW) return false;
+            Vec3 look = p.getViewVector(1f);
+            if ((dx * look.x + dy * look.y + dz * look.z) / dist < VIEW_COS) continue; // not looking that way
+            if (!blocked(level, p, eye, x, y + 1.6, z) || !blocked(level, p, eye, x, y + 0.9, z)) return false;
+        }
+        return true;
+    }
+
     private static boolean blocked(Level level, ServerPlayer p, Vec3 eye, double x, double y, double z) {
         return level.clip(new ClipContext(eye, new Vec3(x, y, z), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS;
     }

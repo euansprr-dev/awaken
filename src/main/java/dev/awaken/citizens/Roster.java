@@ -518,6 +518,24 @@ public final class Roster {
         return -1;
     }
 
+    /** A part in a scene (CitizenHooks.stage, where): the Association's clerk who keeps the Registry's desk (SPEC §16.4). */
+    public static final String REGISTRAR = "registrar";
+
+    /**
+     * Who plays a part in a scene: a named citizen ("bram"), or {@link #REGISTRAR}, the clerk at the Registry desk:
+     * Morwen Greave, a clerk of Bram's own Association (any clerk there if a roster has no Morwen). -1: nobody.
+     */
+    public int castIndex(String who) {
+        if (!who.equals(REGISTRAR)) return namedIndex(who);
+        int bram = namedIndex("bram"), at = bram >= 0 ? work[bram] : -1, first = -1;
+        for (int i = 0; i < citizens; i++) {
+            if (job[i] != CLERK || !named[i].isEmpty() || at >= 0 && work[i] != at) continue;
+            if (given[i].equals("Morwen")) return i;
+            if (first < 0) first = i;
+        }
+        return first;
+    }
+
     // ---- json helpers -------------------------------------------------------------------------------------------
 
     private static List<String> strings(JsonArray a) {

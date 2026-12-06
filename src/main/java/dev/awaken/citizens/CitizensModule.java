@@ -228,7 +228,7 @@ public final class CitizensModule {
         public @org.jspecify.annotations.Nullable Vec3 where(ServerLevel level, String who) {
             dev.awaken.citizens.Settlement c = Citizens.carillon();
             if (c == null || level != c.level) return null;
-            int i = c.roster.namedIndex(who);
+            int i = c.roster.castIndex(who);
             CitizenBody b = i < 0 ? null : c.ledger.body[i];
             return b == null || b.isRemoved() ? null : b.position();
         }

@@ -3410,23 +3410,73 @@ for sealing and shared rewards; `story` hands the Ritual's end to `opening` in C
 - **The Registry ceremony** (2026-10-26; Euan, playing: "they actually physically hand you the Holo band and the paper
   to sign. You sign first, and then they give you the Holo band. And then you actually have to open your inventory and
   put the Holo band on"). `OpeningRegistry` steps (schema 2 of `OpeningState`; an older save walks the Registry again):
-  WALK (Bram leads from the bed through the atrium to the Lens: `OpeningPlaces.walk()`, straight lines through the
-  doorways; he walks on when you're within 4.5 of him, waits and nudges past 9, says "Habit, I know" once if you run
-  ahead) → READ (as before) → SIGN (at the desk, the counter's free south end; use signs) → BAND (Bram holds it out over
-  the counter; use takes it) → WEAR (the band is in your hands, the Holo dark until you put it on the wrist slot) → BOOT
+  WALK (Bram leads from the bed through the atrium to the Lens: `OpeningPlaces.route()`, straight lines between its
+  points, walked in order; he walks on when you're within 4.5 of him, waits and nudges past 9; run on ahead and he
+  doesn't wait at his points, and says once "Go on ahead if you like. It's the room at the far end, and I'll catch you
+  up.") → READ (as before; Bram finishes his way to the Lens) → SIGN (at the desk, the counter's free south end; use
+  signs; the registrar has you sign) → BAND (the registrar holds it out over the counter; use takes it) → WEAR (the band is in your hands, the Holo dark until you put it on the wrist slot) → BOOT
   (the boot on the wrist; the inventory closes itself 0.7 s after it goes on) → BRIEF (his three lines, then the camp: "The bells hold the city. Hunters hold the wilds. Ilse at the camp
   keeps a fire for new licences.", whose Ember founds a Hearth, §28) → OPEN ("Go on,
   open it": the K prompt and `TipHooks` tip `awaken:holo/open` show only now) → STATUS → ATLAS → POWER → DIRECTIVE →
   YOURS. Waiting steps nudge every 30 s (at most three); without a client every step moves on by itself.
   - Bram is staged through `CitizenHooks.stage(level, "bram", at, yaw, act, prop)` (citizens role STAGED; lapses if not
     renewed for 30 s; a party follows the first player in the Registry) and found with `CitizenHooks.where`. He is the
-    infirmary's officer too (a Watch citizen only if he's busy). Props by item id: `holo_band`, `licence`.
+    infirmary's officer too (a Watch citizen only if he's busy). Props by item id: `holo_band`, `licence`, `letters`.
+  - **The registrar** (Euan, 2026-12-06: "I think just placing someone at the desk already there would be better"):
+    Morwen Greave, one of the Association's clerks (roster record 263, unnamed in the roster: `Roster.castIndex("registrar")`,
+    any clerk of Bram's work place if a roster has no Morwen), staged as `"registrar"` through the same hooks. She is put
+    behind the counter (`OpeningPlaces.clerkDesk()`, facing west) while you're still in bed (`OpeningRegistry.readyDesk`
+    from the infirmary's tick, when nobody is in the Registry yet: a body that isn't there yet is placed there, never
+    seen walking in), reading the register (`read`, `book`) through the walk and the Lens. The desk's steps are hers:
+    SIGN ("Morning. Your name goes in the register, just there on the desk, and then you're a hunter."; nudge "The
+    register's on the desk in front of you. The quill is in the pot next to it."; once stamped, "There. That's you on the
+    books."), her stamp (the seal reads "M. Greave"), BAND ("And this is for you. It's your Holo band."; nudge "Go on,
+    take it."), WEAR ("Open your inventory and put it on your wrist. It'll feel cold for a second, then it settles.";
+    nudge "There's a wrist slot next to you in your inventory. The band only works when you wear it there."), and the
+    letters ("Here you are. Give these to Ilse when you get there."; nudge "Go on, take them."); she nods at the end.
+    Bram introduces her at SIGN ("This is Morwen. She keeps the register, so she'll look after you from here.") and keeps
+    the brief, the band's pages, the power, the Directive, the story and the goodbye; his letters line is now "Take her
+    the letters Morwen has for you". The licence is still witnessed by Bram. Bram no longer goes behind the counter: from
+    the Lens he walks round the south of the mark to `OpeningPlaces.bramDesk()`, on your side of the desk, a step and a
+    half south of where you sign. Lines are spoken where each one stands ("Bram|…", "Morwen|…").
+  - **Never stuck** (Euan, 2026-12-06: "BRAM keeps getting stuck… not just here but also at the desk"). Cause: a staged
+    citizen walks a straight line at its spot (no pathing), and Bram was sent at spots that line couldn't reach: when you
+    ran ahead he skipped points to catch up and was sent from the atrium straight at the spot beside the Lens, which lies
+    north of the doorway's rows, so he slid along the wall into the door's north jamb and pushed there; and at the desk
+    he was sent straight from beside the Lens to behind the counter (when far from the Lens, as after a relog), into the
+    counter's front. The fix is the way itself: one route (`OpeningPlaces.route()`: the infirmary by its door, the atrium
+    inside both doors, the Registry inside its door, all on the doorways' middle row; beside the Lens; round the south of
+    the mark; his place at the desk), walked point by point in order and never skipped (`OpeningRegistry.escort`,
+    `walkOn`; a point counts as reached at 0.6 flat), so no leg runs at a jamb or the counter; a relog or a jump to a beat
+    seats him on the leg he's nearest. `opening_registry_walk` checks every leg against the stage's own blocks (a body's
+    0.6 footprint, feet and head) and that he walks every point in order with you ahead. The safety net
+    (`CitizenBody.unstickStaged`): a staged body that hasn't made a block of way in 1.5 s while more than 0.6 from its
+    spot takes a vanilla path to the spot round whatever is in the way; 3 s after it stuck (or 10 s of sticking on the
+    same way) it is put on the spot, but only when no player is looking at it where it stands or where it goes
+    (`Footing.outOfView`: nobody within 3 blocks, nobody looking its way, within 80 degrees of their view, with a clear
+    line to it; indoors everyone is inside the street's 24-block rule, so that rule would never let it go). That is
+    Carillon's staged people only; a village's (§28.11) get the same watch and path but keep the street's rule.
   - Signing (`opening.client.SigningScene`, world source `opening_sign` 250): the view leans over the paper (×0.7 FOV);
     the main hand takes the quill (a feather) from the ink pot, dips, writes the player's name across the signature
     line letter by letter (4 ticks each, glossy while wet, a slanted hand, the cartographer's quill scratch), a flourish,
-    a blot, the quill back in the pot; the off hand holds the paper's corner. Bram stamps it (the blue seal "E" lands in
-    the ring with a thump, his name under it); the paper folds toward you. The licence is a real item,
+    a blot, the quill back in the pot. The registrar stamps it (the blue seal "E" lands in the ring with a thump, "M.
+    Greave" under it); the sheet folds in half and rises toward you. The licence is a real item,
     `awaken:hunters_licence` ("Signed: <name>", witnessed by Bram); old paper licences still count.
+  - **The register on the desk** (Euan, 2026-12-06: "when you sign, the paper is invisible… when he hands you the paper
+    it stretches visually"). The sheet is drawn as vanilla draws a map: `RenderTypes.text(texture)` (position, colour,
+    texture, light: the same pipeline as the form's printed lines, which did show), its printed face and a plain back
+    (both windings, so no cull or mirrored basis can hide it), 0.008 above the counter's top. It was entity cutout
+    geometry, which didn't show in play while its printing did; the exact cause couldn't be seen without the game
+    (vanilla draws it), so the sheet now goes the way that showed. It lies on the desk, blank, with the ink pot and the
+    quill in it, from the moment you're in the Registry until you've signed it (client-side: `RegistryScene.desk()`,
+    `registerOnDesk()`); the pot stays after. The fold is rigid: the far half (above the crease at 22.4 of 48 texels,
+    between the printed lines) turns over the crease onto the near half, then the folded sheet rises and tips toward
+    you, one uniform scale throughout. The old fold squashed the sheet along one axis as it rose: that was the stretch.
+    Held props (the band, the licence, the letters, in a citizen's hand or yours) were already drawn at uniform scale.
+  - **The band K opens** (Euan, 2026-12-06: "Open your band" stayed up after he'd opened and closed K). Since the stage
+    (§57) K opens `BandStage`, but the OPEN and STATUS steps, the starter cards' swap and the `first/band` tip knew only
+    the old `StatusScreen` and `HoloStatusScreen`, so OPEN never ended. Each asks `HoloClient.isBand(screen)` now, which
+    knows all three; the ATLAS step also waits for the table to close when the band's Map page has already opened it.
   - Taking the band (`opening.client.HandOver`, `opening_take` 250): the hand goes to his, closes on the band, brings it
     up into view and turns it once, then settles; the server puts it in the selected slot (else anywhere) at the grasp.
   - **The wrist slot** (`holo.band`): the band is an item, `awaken:holo_band` (a 3D model, tools/art/specs/registry.py);
@@ -3452,8 +3502,8 @@ for sealing and shared rewards; `story` hands the Ritual's end to `opening` in C
     respawn (the worn one never leaves the wrist); a dropped band never despawns and doesn't burn. `/awaken band
     status|wear|dark|give`. GameTests: `holo_band_dark_until_worn`, `holo_band_wearing_toggles`, `holo_band_slot_saves`,
     and `opening_skip` / `opening_state_machine` check the band.
-  - From Euan's watch of the tours (2026-10-26): Bram reaches the desk round the counter's far (north) end, never across
-    its front where you stand, and is put straight behind it when he has no body near; a staged citizen can't be pushed
+  - From Euan's watch of the tours (2026-10-26; the desk is the registrar's since 2026-12-06, and Bram stays on your
+    side of it, clear of the way from the mark to where you sign): a staged citizen can't be pushed
     (so never shoves you); the opening's speech shows one line at a time (a new line replaces the old, no stacking); the
     key prompt sits just above the speech; the licence goes into the pack so the band lands in your hand.
   - One thing on screen at a time (Euan, 2026-10-26): the opening's lines and titles wait in one queue and each takes
@@ -10238,9 +10288,10 @@ A first draft of it is on `pack/progression-p3-wip` (48d09e19).
   never for a player who has it or did it). At the end of the Registry (its step `LETTERS`, after the Directive) Bram
   says what a hunter is for ("Oh, and one more thing. As a hunter, your job is to protect the city from whatever is out
   in the wilds, beyond the walls.") and where to go first ("Ilse runs a camp for new hunters up the north road. Take
-  these letters to her, and she'll explain the rest."; 2026-10-30: between them the bells and the gates, §43.15), and holds out **Letters for Ilse** (`awaken:ilse_letters`, an
-  errand item; Bram's prop "letters"), which you take from his hand the way you took the band ("Take the letters").
-  A player who skipped the Registry is given them at registration. The steps: take the letters from Bram (done the
+  these letters to her, and she'll explain the rest."; 2026-10-30: between them the bells and the gates, §43.15), and the
+  registrar (Morwen, at the desk since 2026-12-06, §16.4) holds out **Letters for Ilse** (`awaken:ilse_letters`, an
+  errand item; her prop "letters"), which you take from her hand the way you took the band ("Take the letters").
+  A player who skipped the Registry is given them at registration. The steps: take the letters from Morwen (done the
   moment they're in your pack; it keeps the old first step's place, so saves hold), out through the High Gate, to the
   Wayfarer camp up the north road, deliver them to Ilse by her fire ("Deliver the letters · 0/1"; she takes them from
   your pack), and take the ember she gives you (the Ember, §28.2). The thread lets go there: its Now line ends once
@@ -10468,7 +10519,7 @@ opening runs):
   home").
 - **Then the tracked chain** (`Checklist.register`; the living module's `FirstThread.task`): its title, its steps ticked
   as they're done (at most six: the last done, the current, what follows), a count on a step that has one or a `tally`.
-  The first thread reads: Take the letters from Bram, Leave the city through the High Gate, Take the letters to the
+  The first thread reads: Take the letters from Morwen at the Registry desk, Leave the city through the High Gate, Take the letters to the
   Wayfarer camp up the north road, Deliver the letters 0/1, Place your Ember where you want your home. Before it (it
   registers first) **Your first power** while the choice waits (`powers.Starter.task`): "Press [K] to choose your first
   power" (the Status key, drawn as a key; the cards come back on login, and K opens them instead of Status). After it a
