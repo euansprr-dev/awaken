@@ -315,6 +315,49 @@ tasks.register('benchClasspath') {
     }
 }
 
+// tools/play.sh: how runClient starts the game, so plain java can start it the same way once Gradle has built it and
+// exited (SPEC §14): no Gradle process, about 2 GB and the game's parent, stays in memory while Euan plays. Written to
+// build/play/launch.zsh for play.sh to source. It holds what ModDevGradle's RunGameTask hands JavaExec: the toolchain's
+// java, the JVM arguments as Gradle passes them (file.encoding and the locale; @clientRunVmArgs.txt, which
+// prepareClientRun writes with the client block's heap and ZGC flags; -Dfml.modFolders), the classpath, DevLaunch's main
+// class and its @clientRunProgramArgs.txt, the run's environment and the game folder (-PgameDir). Never up to date: play.sh
+// deletes the file before each build, so a build that failed can't leave an old one behind.
+tasks.register('playLaunch') {
+    def run = tasks.named('runClient', JavaExec).get()
+    dependsOn run.dependsOn // prepareClientRun (the argument files, Mojang's assets) and the run's tasks before
+    def runCp = run.classpathProvider // the plugin's task only hands its classpath to JavaExec as it starts
+    inputs.files(runCp) // compiles and processes the resources (merged JSON, mod metadata), as runClient's classpath does
+    def javaExe = run.javaLauncher.get().executablePath.asFile.absolutePath
+    def jvmArgs = new ArrayList<String>(run.allJvmArgs)
+    def mainClassName = run.mainClass.get()
+    def programArgs = new ArrayList<String>(run.args)
+    run.argumentProviders.each { p -> p.asArguments().each { a -> programArgs.add(a) } }
+    def runEnv = new LinkedHashMap<String, String>(run.environmentProperty.get())
+    def gameFolder = run.gameDirectory.get().asFile.absolutePath
+    def out = layout.buildDirectory.file('play/launch.zsh').get().asFile
+    outputs.file(out)
+    doNotTrackState('play.sh deletes the launch file before each build; writing it takes a moment')
+    doLast {
+        def q = { String s -> "'" + s.replace("'", "'\"'\"'") + "'" } // one zsh word, whatever it holds
+        def lines = [
+                '# How runClient starts the game, for tools/play.sh (written by gradle playLaunch; zsh, sourced)',
+                'PLAY_JAVA=' + q(javaExe),
+                'PLAY_DIR=' + q(gameFolder),
+                'PLAY_ENV=(' + runEnv.collect { k, v -> q(k + '=' + v) }.join(' ') + ')',
+                'PLAY_JVM=(' + jvmArgs.collect(q).join(' ') + ')',
+                'PLAY_CP=' + q(runCp.asPath),
+                'PLAY_MAIN=' + q(mainClassName),
+                'PLAY_ARGS=(' + programArgs.collect(q).join(' ') + ')',
+                'PLAY_LAUNCH_COMPLETE=1',
+        ]
+        out.parentFile.mkdirs()
+        def tmp = new File(out.parentFile, out.name + '.tmp')
+        tmp.setText(lines.join('\n') + '\n', 'UTF-8')
+        // one rename, so play.sh never reads half a file
+        if (!tmp.renameTo(out)) throw new GradleException("Could not write ${out}")
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
