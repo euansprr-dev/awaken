@@ -112,7 +112,7 @@ public final class WhereFrom {
     }
 
     /**
-     * A need's name: the server's words ("Six seats (stairs to sit on)" says more than the icon's "Oak Stairs"), unless
+     * A need's name: the server's words ("Six seats (chairs, benches, or stairs to sit on)" says more than the icon's "Oak Stairs"), unless
      * they came untranslated (a mod item's key on a server without the mod's language), then the item's own name here.
      */
     static String name(String item, String label) {

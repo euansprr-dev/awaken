@@ -1,0 +1,761 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "fantasyfurniture_bone_skeleton:desk_left",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_skeleton:desk_right",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_skeleton:table",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:desk_left",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:desk_right",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:table",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:desk_left",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:desk_right",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:table",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:desk_left",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:desk_right",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:table",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:desk_left",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:desk_right",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:table",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:desk_left",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:desk_right",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:table",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:desk_left",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:desk_right",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_table",
+      "required": false
+    }
+  ]
+}
