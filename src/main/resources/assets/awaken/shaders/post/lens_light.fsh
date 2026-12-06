@@ -130,6 +130,35 @@ float blockRay(vec3 o, vec3 l, out int status, out float tOut) {
     return 1.0;
 }
 
+// Eaves (SPEC §22 "Eaves"; frame texel 61 x, LensClient.eaves): what the block map says of a point w (in the world's
+// ring): 1 inside a block whose shadow the Sun Pass already casts (a solid block, a stair, a slab's lower half), 0 where
+// the map has nothing that casts there (air, a creature, a fence, a lantern, a door, glass, a plant; leaves too, whose
+// contact shade is kept as it was), -1 where it can't say (no map, the rule off, out of the map's box, not read yet).
+// The contact shadows and the ambient shade march the depth buffer, which has no thickness: open air hidden behind a
+// block's face counts as solid for half a block (the ambient shade's two). Under an eave seen from below, that is the
+// air behind the eave's lip, and the closer and lower the eye, the more of it there is: a band across the wall's top
+// that grew as the camera came near, speckled texel by texel where the march just caught it (Euan, playing, 6 Dec:
+// "some weird shadows going on here too where they get thicker the closer I am"). A block the map holds is answered by
+// the map: its shadow by the walk, its ambient shade by whether the sample lies in it.
+int mapHolds(vec3 w) {
+    vec4 f17 = F(17);
+    if (f17.z <= 0.0 || F(61).x < 0.5) return -1;
+    vec3 cam = F(12).xyz;
+    ivec3 c = ivec3(floor(w));
+    if (abs(float(c.x) + 0.5 - cam.x) > f17.z || abs(float(c.z) + 0.5 - cam.z) > f17.z || float(c.y) < f17.w || float(c.y) >= f17.w + 128.0) return -1;
+    vec4 raw = texelFetch(BlocksSampler, ivec2(c.x & 127, (c.z & 127) * 8 + ((c.y >> 4) & 7)), 0);
+    uint bits = uint(raw.r * 255.0 + 0.5) | (uint(raw.g * 255.0 + 0.5) << 8) | (uint(raw.b * 255.0 + 0.5) << 16) | (uint(raw.a * 255.0 + 0.5) << 24);
+    if (bits == 0xFFFFFFFFu) return -1;
+    uint k = (bits >> uint(2 * (c.y & 15))) & 3u;
+    // (a lower half holds only under half height, as the walk has it)
+    return k == 1u || (k == 3u && fract(w.y) < 0.52) ? 1 : 0;
+}
+
+// the block a depth texel shows (q: its surface point, camera-relative), a little behind its face from the eye
+int shownHolds(vec3 q, vec3 ring) {
+    return mapHolds(q + ring + normalize(q) * 0.05);
+}
+
 // the lit air (LensLit; SPEC §22 "Steady Light"): the camera's place in its volume, in blocks from the volume's corner,
 // and w whether the texture holds one (frame texels 15, 20 and 28; never 21, which the world's projection rewrites)
 vec4 litCam() { return vec4(F(20).zw, F(28).w, F(15).w); }
@@ -305,7 +334,8 @@ float heightRay(vec3 o, vec3 l, float noise, bool ultra, bool roof, out bool lea
     return vis;
 }
 
-// the depth buffer, a short way toward the light: what the heightfield can't hold (mobs, grass, slabs, block edges)
+// the depth buffer, a short way toward the light: what the heightfield and the block map can't hold (mobs, plants,
+// fences, lanterns, doors; block edges beyond the map's box, where only the heightfield has them)
 // known: how far the answer can be trusted. The march sees only what is on the screen: 0 where it ran off the screen
 // before it was through (what stands between here and the light from there on can't be seen), less than 1 for a hit
 // met within 4% of the screen's edge, 1 otherwise. What isn't known is the caller's to settle (the edge's hold).
@@ -353,11 +383,16 @@ float contactShadow(vec3 p, vec3 n, vec3 l, float dist, float noise, mat4 vp, ma
         // Toward the screen's edge a hit is known less, so contact shadows fade out there rather than end in a line
         // where the march runs off the screen (what's off it is the heightfield's, which never depends on the screen)
         if (zs > 1.25 && delta > 0.015 + zq * 0.003 && delta < 0.5 + zq * 0.02) {
-            // (what stands there, at the centre of the depth texel the ray met, in the heightfield's ring)
-            if (edge > 0.0 && plantHit(unproject(inv, (vec2(at) + 0.5) / InSize, sd, z01) + ring, edge)) {
+            // (what stands there: the centre of the depth texel the ray met)
+            vec3 q = unproject(inv, (vec2(at) + 0.5) / InSize, sd, z01);
+            if (edge > 0.0 && plantHit(q + ring, edge)) {
                 if (!plant) dapple = max(dapple, deep * (1.0 - along / reach));
                 continue;
             }
+            // a block the Sun Pass holds (SPEC §22 "Eaves"): whether it shades this point is the walk's, which ran
+            // before this and found the sun. What the depth shows behind its face may be open air (under an eave seen
+            // from below), and the march walks on to what else stands there
+            if (shownHolds(q, ring) == 1) continue;
             known = smoothstep(0.0, 0.04, min(min(s.x, s.y), min(1.0 - s.x, 1.0 - s.y)));
             return 0.0;
         }
@@ -366,12 +401,12 @@ float contactShadow(vec3 p, vec3 n, vec3 l, float dist, float noise, mat4 vp, ma
 }
 
 // how open the hemisphere above the surface is, about a block around it
-float ambient(vec3 p, vec3 n, float noise, float noise2, mat4 vp, bool z01, float zFar, bool ultra) {
+float ambient(vec3 p, vec3 n, float noise, float noise2, mat4 vp, mat4 inv, bool z01, float zFar, bool ultra) {
     int samples = ultra ? 10 : 6;
     const float radius = 0.9;
     vec3 t1 = normalize(abs(n.y) < 0.9 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0)));
     vec3 t2 = cross(n, t1);
-    vec3 o = p + n * 0.03;
+    vec3 o = p + n * 0.03, ring = F(12).xyz;
     float occ = 0.0;
     for (int i = 0; i < samples; i++) {
         float fi = (float(i) + noise) / float(samples);
@@ -379,12 +414,20 @@ float ambient(vec3 p, vec3 n, float noise, float noise2, mat4 vp, bool z01, floa
         float r = sqrt(fi);
         vec3 h = vec3(cos(a) * r, sin(a) * r, sqrt(max(0.0, 1.0 - fi)));
         float len = radius * mix(0.2, 1.0, fract(fi * 7.31 + noise2) );
-        vec3 s = project(vp, o + (t1 * h.x + t2 * h.y + n * h.z) * len, z01);
+        vec3 sp = o + (t1 * h.x + t2 * h.y + n * h.z) * len;
+        vec3 s = project(vp, sp, z01);
         if (s.x <= 0.0 || s.y <= 0.0 || s.x >= 1.0 || s.y >= 1.0) continue;
-        float sd = texelFetch(DepthSampler, ivec2(s.xy * InSize), 0).r;
+        ivec2 at = ivec2(s.xy * InSize);
+        float sd = texelFetch(DepthSampler, at, 0).r;
         float zs = linearDepth(sd, zFar, z01), zq = linearDepth(s.z, zFar, z01);
         float delta = zq - zs;
-        if (zs > 1.25 && delta > 0.02) occ += 1.0 - smoothstep(radius, radius * 2.5, delta);
+        if (zs > 1.25 && delta > 0.02) {
+            // (SPEC §22 "Eaves": a sample the map knows is in the open, behind the face of a block the map holds, is
+            // air the eye can't see, under an eave or behind a lintel, and shades nothing. One in a held block, or
+            // behind a creature, a fence or a plant, shades as before)
+            if (mapHolds(sp + ring) == 0 && shownHolds(unproject(inv, (vec2(at) + 0.5) / InSize, sd, z01), ring) == 1) continue;
+            occ += 1.0 - smoothstep(radius, radius * 2.5, delta);
+        }
     }
     return 1.0 - occ / float(samples);
 }
@@ -603,7 +646,7 @@ void main() {
             }
         }
         float keepAmbient = smallKeep(art, F(32).w, F(33).w);
-        if (dist < 96.0 && keepAmbient > 0.0) ao = mix(1.0, ambient(p, n, noise, noise2, vp, z01, zFar, ultra), keepAmbient * (plant ? P(27).b : 1.0));
+        if (dist < 96.0 && keepAmbient > 0.0) ao = mix(1.0, ambient(p, n, noise, noise2, vp, inv, z01, zFar, ultra), keepAmbient * (plant ? P(27).b : 1.0));
     }
     float strength = f14.w * P(6).a * P(19).r;
     if (strength > 0.0 && F(15).x > 0.0) vol = volume(normalize(p), sky ? (ultra ? 320.0 : 192.0) : min(dist, ultra ? 320.0 : 192.0), f14.xyz, strength, noise2, ultra);

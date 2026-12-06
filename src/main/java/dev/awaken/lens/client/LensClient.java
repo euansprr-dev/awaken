@@ -328,6 +328,7 @@ public final class LensClient {
                         .then(lensSwitch("paths", LensClient::paths))
                         .then(lensSwitch("edgehold", LensClient::edgeHold))
                         .then(lensSwitch("plants", LensClient::plants))
+                        .then(lensSwitch("eaves", LensClient::eaves))
                         .then(lensSwitch("accent", LensClient::accentSwitch))
                         .then(lensSwitch("haze", LensClient::hazeSwitch))
                         .then(net.minecraft.commands.Commands.literal("small")
@@ -412,6 +413,10 @@ public final class LensClient {
     private static final float PLANT_EDGE = 0.015f, PLANT_TURN = 0.03f;
     private static @org.jspecify.annotations.Nullable Boolean forcedPlants;
 
+    // Eaves (SPEC §22 "Eaves"; lens_light.fsh mapHolds): the contact shadows and the ambient shade leave a block the Sun
+    // Pass holds to it, so open air hidden behind an eave's lip from below is not taken for solid
+    private static @org.jspecify.annotations.Nullable Boolean forcedEaves;
+
     // Dust and fog as air (SPEC §22): the volumes handed over for the frame being drawn (haze), written with its values
     public static final int HAZES = 3;
     static final int HAZE_FLOATS = 12;
@@ -494,6 +499,20 @@ public final class LensClient {
             default -> null;
         };
         return "plants " + (forcedPlants != null ? (forcedPlants ? "on" : "off: every blade shades as a solid") : "on (built in)");
+    }
+
+    /**
+     * {@code /awaken lens eaves off|on|setting} (autopilot {@code lens eaves}): for A/B in play. Off, the contact shadows
+     * and the ambient shade take every face on the screen as half a block thick, as before: the band under an eave that
+     * grows as the eye comes near.
+     */
+    public static String eaves(String arg) {
+        forcedEaves = switch (arg.trim()) {
+            case "on" -> Boolean.TRUE;
+            case "off" -> Boolean.FALSE;
+            default -> null;
+        };
+        return "eaves " + (forcedEaves != null ? (forcedEaves ? "on" : "off: the old band under an eave") : "on (built in)");
     }
 
     /** One end of a reach in words: the texel width in art pixels and the blocks that is at this view, or "never". */
@@ -1014,6 +1033,7 @@ public final class LensClient {
         lensFrame.small(small[0], small[1], small[2], small[3]);
         lensFrame.edgeHold(forcedEdgeHold == Boolean.FALSE ? 0f : EDGE_HOLD);
         lensFrame.plants(forcedPlants == Boolean.FALSE ? 0f : PLANT_EDGE, PLANT_TURN);
+        lensFrame.eaves(forcedEaves != Boolean.FALSE);
         lensFrame.hazes(hazeAt, hazeIs, hazeN);
         hazeN = 0;
         lensFrame.write(state.cameraRenderState, state.playerRenderState, zeroToOne, lx, ly, lz, lightStrength, moonLight, rain,
