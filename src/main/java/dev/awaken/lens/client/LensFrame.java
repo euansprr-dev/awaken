@@ -32,6 +32,8 @@ final class LensFrame {
     static final int SUN = 21;
     /** The plants (lens_plant.glsl): where the heightfield's ring lies in the world, and the plant test's tolerances. */
     static final int PLANTS = 60;
+    /** Eaves (lens_light.fsh mapHolds): x 1 when a block the Sun Pass holds is left to it by the depth's marches. */
+    static final int EAVES = 61;
     final Texture texture = new Texture();
     private final ByteBuffer data = MemoryUtil.memAlloc(WIDTH * 16);
     private final Matrix4f proj = new Matrix4f(), bob = new Matrix4f(), viewProj = new Matrix4f(), inverse = new Matrix4f(),
@@ -135,6 +137,14 @@ final class LensFrame {
     void plants(float edge, float turn) {
         plantEdge = edge;
         plantTurn = turn;
+    }
+
+    // eaves (texel 61 x; SPEC §22 "Eaves"): whether the contact shadows and the ambient shade leave a block the Sun Pass
+    // holds to it (1), or count every face on the screen half a block thick, as before (0)
+    private boolean eaves = true;
+
+    void eaves(boolean on) {
+        eaves = on;
     }
 
     // dust and fog as air (SPEC §22): this frame's volumes, their centres in the world and the rest as the shader reads it
@@ -257,7 +267,8 @@ final class LensFrame {
                 put(t + j, on ? storms[o + j * 4] : 0f, on ? storms[o + j * 4 + 1] : 0f, on ? storms[o + j * 4 + 2] : 0f, on ? storms[o + j * 4 + 3] : 0f);
             }
         }
-        // 48-59: up to three volumes of dust or fog, four texels each (layout in lens_frame.glsl); 60 the plants; 61-63 spare
+        // 48-59: up to three volumes of dust or fog, four texels each (layout in lens_frame.glsl); 60 the plants;
+        // 61 eaves; 62-63 spare
         for (int k = 0; k < LensClient.HAZES; k++) {
             int o = k * LensClient.HAZE_FLOATS, t = HAZE + k * 4;
             boolean on = k < hazeCount;
@@ -275,6 +286,8 @@ final class LensFrame {
         // point's column in the world, where the game's random offset for a plant lives; y and w the plant test's
         // tolerances
         put(PLANTS, (float) (Math.floor(x / ring) * ring), plantEdge, (float) (Math.floor(z / ring) * ring), plantTurn);
+        // 61: x 1 when the depth's marches leave a block the Sun Pass holds to it (eaves)
+        put(EAVES, eaves ? 1f : 0f, 0f, 0f, 0f);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, WIDTH, 1);
 
         prevViewProj.set(viewProj);

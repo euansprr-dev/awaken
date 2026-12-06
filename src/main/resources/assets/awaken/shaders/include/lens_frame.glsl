@@ -30,7 +30,9 @@
 //   60   the plants (lens_plant.glsl): x, z the world's block x and z where the heightfield's ring starts (multiples of
 //        1024: a ring place plus these is the world's); y how far from a plant's quad a point may lie and still be on
 //        it, in blocks (0: no plants); w how far a surface's turn may be from the quad's (1 - cos)
-//   61-63 spare
+//   61   eaves (lens_light.fsh mapHolds): x 1 when the contact shadows and the ambient shade leave a block the Sun
+//        Pass holds to it (0: every face on the screen half a block thick, as before)
+//   62-63 spare
 
 #include <awaken:lens_block.glsl>
 

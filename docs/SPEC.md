@@ -6437,8 +6437,9 @@ magic.
     shadow's edge is a penumbra that widens away from what casts it and the frames smooth it below the light buffer's
     texels. A crisp edge at 960 × 540 would show as four-pixel stairs on a 4K screen.
   - **Contact shadows**: 6 / 12 steps through the depth buffer toward the light, 0.35 to 3 blocks (longer far off):
-    mobs, grass, slabs and block edges the heightfield can't hold (a plant's are its own: **Plants**, below). Within
-    96 blocks. A hit within 4% of the screen's
+    mobs, fences, lanterns and block edges the heightfield and the block map can't hold (a plant's are its own:
+    **Plants**; a block the map holds is the walk's: **Eaves**, both below). Within 96 blocks. A hit within 4% of the
+    screen's
     edge counts less, down to nothing at the edge, so they fade out there rather than end in a line where the march
     runs off the screen. Whatever is off the screen is the heightfield's, which never depends on the screen.
   - **The small shade's reach** (12 Nov; `lens_light.fsh` `texelArt`, `smallKeep`; frame texels 30 to 33 w). Euan,
@@ -6546,10 +6547,41 @@ magic.
     measured (code only, Euan playing on the Mac): how dark the dappled shade reads, mobs' shadows in a meadow and
     the frame time in thick grass are for play. `/awaken lens plants off|on|setting` for A/B: off is the old light
     exactly, every blade a solid.
+  - **Eaves** (6 Dec; `lens_light.fsh` `mapHolds`, `contactShadow`, `ambient`; frame texel 61 x; Cinematic and Ultra).
+    Euan, playing Cinematic at midday by a plank hut whose stair roof overhangs its front wall by a block: "some weird
+    shadows going on here too where they get thicker the closer I am". From ten blocks the wall was evenly lit; from
+    five a band one and a half to two blocks deep lay under the eave; at the wall, looking up, the top two or three
+    blocks went near black, speckled texel by texel. **What was wrong**: the contact shadows and the ambient shade
+    march the depth buffer, which has no thickness, so a point hidden behind a face counts as inside it (for half a
+    block, the ambient shade's for up to two and a quarter). Seen from below, an eave's lip hides the air under and in
+    front of it, and the wedge it hides grows the closer and lower the eye is: the march from the wall met that hidden
+    air and took it for the eave. From ten blocks the eye meets the eave almost level and it hides almost nothing. The
+    speckle is the same fault at its edge: the march only just caught the hidden wedge, and near the eye each texel
+    has one answer (the Air), so one texel caught it and the next did not. The walk's own shadow of the eave was right
+    and steady throughout. Not the 12 near steps (**Plants**): 16 meet the same hidden air.
+    **The rule**: the block map holds every solid block, stair and slab's lower half in its box, and the walk has
+    already said, exactly, whether one of them shades the point (the contact march runs only where it found the sun).
+    So a contact hit whose depth texel shows a block the map holds (the point 0.05 behind the shown face along the
+    eye's line lies in a solid or stair cell, or in a lower half's lower half) is no shadow, and the march walks on to
+    what else stands there. An ambient sample behind such a face shades only if the map has the sample itself in a
+    held block; one the map knows is in the open shades nothing. What the map doesn't hold casts as before: creatures
+    and the player, fences and walls, lanterns, doors, panes and glass, top slabs, carpets and plates, plants
+    (**Plants**), and leaves, whose contact shade is kept as it was. Outside the map's box, where it isn't read yet,
+    or without the Sun Pass, all is as before (the heightfield holds blocks there, and past about 37 blocks the small
+    shade's reach has let a block's contact shadow go anyway).
+    **So**: an eave's shadow is the walk's alone, the same from two blocks as from fifteen; under an overhang there is
+    the Air's shade where the walk finds one (as under a tree on open ground; `openAt` already counts an eave with sky
+    beside it as open) and the eave's own ambient shade, with no false shadow or false ambient shade stacked on it;
+    a shaded wall darkens evenly and keeps its texture. Each contact hit costs one unprojection and one map read (it
+    used to end the march); an ambient sample that meets something reads the map once, twice when it is in the open.
+    Not measured (code only, Euan playing on the Mac). **What it cannot do**: what the map doesn't hold keeps the
+    fault, so a lantern's or a fence's contact shadow is still a little fuller seen from below.
+    `/awaken lens eaves off|on|setting` for A/B: off is the old light exactly.
   - **Ambient occlusion**: 6 / 10 cosine-weighted samples in a 0.9-block hemisphere against the depth buffer. Within
     96 blocks. A sample off the screen counts as open, so the screen's edge is a little lighter. Averaging only the
     samples on screen was tried (2026-10-29) and made the edge darker than the middle instead (the samples left on
-    screen there lean toward the occluded side).
+    screen there lean toward the occluded side). Behind a block the block map holds, a sample the map knows is in
+    the open shades nothing (**Eaves**).
   - **Temporal accumulation**: each frame uses fresh noise (interleaved gradient noise stepped per frame) and blends
     into last frame's result reprojected by the frame matrices (0.14 new on Cinematic, 0.1 on Ultra); of the 2×2
     history texels only those that saw the same distance count (disocclusion), dithered into 8 bits so slow changes
