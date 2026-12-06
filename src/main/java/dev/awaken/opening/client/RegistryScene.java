@@ -113,7 +113,8 @@ final class RegistryScene {
             case OPEN -> tipHold(false);
             case ATLAS -> OpeningClient.later(12, () -> {
                 if (step != ATLAS) return;
-                if (dev.awaken.atlas.client.AtlasClient.openReveal()) sawScreen = true;
+                // the band's Map page may have opened the table already: then the step waits for it to close
+                if (dev.awaken.atlas.client.AtlasClient.openReveal() || dev.awaken.atlas.client.AtlasClient.isOpen()) sawScreen = true;
                 else ready(ATLAS);
             });
             case YOURS -> {
@@ -228,8 +229,9 @@ final class RegistryScene {
         OpeningClient.later(14, () -> OpeningHud.title("THE HOLO BAND", "on your wrist · starting up", 70));
     }
 
+    /** The band K opens, whichever it is (the stage since SPEC §57: it alone was missed, so OPEN never ended). */
     private static boolean isStatus(@Nullable Screen sc) {
-        return sc != null && (sc instanceof dev.awaken.progression.client.StatusScreen || sc.getClass().getSimpleName().equals("HoloStatusScreen"));
+        return dev.awaken.holo.client.HoloClient.isBand(sc);
     }
 
     /** Use at the desk signs; use at the registrar takes the band (and the letters). Nothing else happens with that click. */

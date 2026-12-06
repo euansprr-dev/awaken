@@ -3473,6 +3473,10 @@ for sealing and shared rewards; `story` hands the Ritual's end to `opening` in C
     between the printed lines) turns over the crease onto the near half, then the folded sheet rises and tips toward
     you, one uniform scale throughout. The old fold squashed the sheet along one axis as it rose: that was the stretch.
     Held props (the band, the licence, the letters, in a citizen's hand or yours) were already drawn at uniform scale.
+  - **The band K opens** (Euan, 2026-12-06: "Open your band" stayed up after he'd opened and closed K). Since the stage
+    (§57) K opens `BandStage`, but the OPEN and STATUS steps, the starter cards' swap and the `first/band` tip knew only
+    the old `StatusScreen` and `HoloStatusScreen`, so OPEN never ended. Each asks `HoloClient.isBand(screen)` now, which
+    knows all three; the ATLAS step also waits for the table to close when the band's Map page has already opened it.
   - Taking the band (`opening.client.HandOver`, `opening_take` 250): the hand goes to his, closes on the band, brings it
     up into view and turns it once, then settles; the server puts it in the selected slot (else anywhere) at the grasp.
   - **The wrist slot** (`holo.band`): the band is an item, `awaken:holo_band` (a 3D model, tools/art/specs/registry.py);
