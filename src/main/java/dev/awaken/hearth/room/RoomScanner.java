@@ -599,13 +599,16 @@ public final class RoomScanner {
         } else if (f != null) {
             t.furniture[f.ordinal()]++;
         }
+        // (SPEC 14.1) another mod's chair or table stands in an open cell, so it counts where it stands
+        if (s.is(HearthContent.SEATS)) t.seats++;
+        else if (s.is(HearthContent.TABLES)) t.tables++;
         if (s.is(BlockTags.WOOL_CARPETS) || b == Blocks.MOSS_CARPET || b == Blocks.PALE_MOSS_CARPET) t.detail(Tally.CARPET);
-        else if (s.is(BlockTags.BANNERS)) t.detail(Tally.BANNER);
+        else if (s.is(BlockTags.BANNERS) || s.is(HearthContent.CURTAINS)) t.detail(Tally.BANNER);
         else if (b instanceof FlowerPotBlock) t.detail(Tally.POT);
         else if (s.is(BlockTags.CANDLES)) {
             t.detail(Tally.CANDLE);
             if (lit(s)) t.warm(Tally.WARM_EMBER);
-        } else if (b instanceof LanternBlock) t.detail(Tally.LANTERN);
+        } else if (b instanceof LanternBlock || s.is(HearthContent.LIGHTS)) t.detail(Tally.LANTERN);
         else if (b instanceof ChainBlock) t.detail(Tally.CHAIN);
         else if (s.is(BlockTags.CAMPFIRES)) {
             if (lit(s)) t.warm(Tally.WARM_FIRE);
@@ -823,7 +826,8 @@ public final class RoomScanner {
     /** Lights a player places (the yard's lights at night count these). */
     static boolean givesLight(BlockState s) {
         Block b = s.getBlock();
-        return b instanceof BaseTorchBlock || b instanceof LanternBlock || s.is(BlockTags.CANDLES) || s.is(BlockTags.CAMPFIRES);
+        return b instanceof BaseTorchBlock || b instanceof LanternBlock || s.is(BlockTags.CANDLES) || s.is(BlockTags.CAMPFIRES)
+                || s.is(HearthContent.LIGHTS);
     }
 
     private static boolean interesting(BlockState s) {

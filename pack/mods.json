@@ -14,7 +14,8 @@
     "ultra": "Experimental: Iris shaders (OpenGL only; Iris lists Apple Silicon as unsupported).",
     "tools": "Profiling.",
     "world": "New terrain (Tectonic). Only ever installed into a fresh game folder (tools/play.sh --pack): it would seam existing worlds.",
-    "soundspike": "World sound spike only (docs/sound/PLAN.md §11): Tread Lightly and Immersive Thunder Reforged beside Sound Physics. Never installed by tools/play.sh."
+    "soundspike": "World sound spike only (docs/sound/PLAN.md §11): Tread Lightly and Immersive Thunder Reforged beside Sound Physics. Never installed by tools/play.sh.",
+    "chill": "Building, decorating and playing together: Euan's picks of 6 Dec 2026 (docs/chill-mods/index.html, SPEC 14.1). Immersive Melodies and Drink Beer Refill wait for a newer NeoForge."
   },
   "mods": [
     {
@@ -242,6 +243,316 @@
         "soundspike"
       ],
       "why": "Thunder delayed by distance; replaces our own thunder re-voicing if the spike is clean."
+    },
+    {
+      "slug": "puzzles-lib",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Library for the diagonal fences, walls, windows and Straw Statues. Pinned to 26.3.15 (14 Oct): 26.3.19 needs NeoForge 26.3.0.102, newer than ours.",
+      "pin": "~26.3.15"
+    },
+    {
+      "slug": "macaws-roofs",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Pitched roofs in every wood and stone (Euan's chill picks, 6 Dec 2026)."
+    },
+    {
+      "slug": "macaws-windows",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Windows that open, shutters, curtains, blinds, window boxes and mosaic glass."
+    },
+    {
+      "slug": "macaws-bridges",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Rope, stone and log bridges and piers that fit the gap."
+    },
+    {
+      "slug": "macaws-paths-and-pavings",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Cobbled paths, paving stones, brick and gravel paths."
+    },
+    {
+      "slug": "macaws-fences-and-walls",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Picket fences, railings, hedges, new walls and gates."
+    },
+    {
+      "slug": "macaws-doors",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Doors in every wood plus barn, stable, Japanese, glass and garage doors."
+    },
+    {
+      "slug": "macaws-trapdoors",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Trapdoors in every wood and new patterns."
+    },
+    {
+      "slug": "macaws-stairs",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Handrails, railings and balconies to finish stairs and upper floors."
+    },
+    {
+      "slug": "decorative-blocks-reborn",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Beams, supports, palisades, chandeliers, braziers, lattices and pillars."
+    },
+    {
+      "slug": "diagonal-fences",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Fences join on the diagonal."
+    },
+    {
+      "slug": "diagonal-walls",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Walls join on the diagonal."
+    },
+    {
+      "slug": "diagonal-windows",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Glass panes and bars join on the diagonal."
+    },
+    {
+      "slug": "connected-glass",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Glass that joins into one clear sheet."
+    },
+    {
+      "slug": "rechiseled",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Chiselled variants of vanilla blocks with joined patterns; their whole blocks become Mallet looks."
+    },
+    {
+      "slug": "macaws-lights-and-lamps",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Street lamps, wall lamps, paper lanterns and ceiling lights."
+    },
+    {
+      "slug": "additional-lanterns",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Lanterns in every stone, metal and colour."
+    },
+    {
+      "slug": "lanterns-bow",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Lanterns hung on walls on a bracket."
+    },
+    {
+      "slug": "swinging-lanterns",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Hanging lanterns sway in the wind (client only)."
+    },
+    {
+      "slug": "sooty-chimneys",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Chimney pots that smoke."
+    },
+    {
+      "slug": "chimes",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Wind chimes that ring in the wind. Listen before keeping (sound bar)."
+    },
+    {
+      "slug": "animated-doors",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Doors, trapdoors and gates swing open instead of snapping (the swing Hands at Work left out)."
+    },
+    {
+      "slug": "macaws-furniture",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Chairs, tables, desks, couches, cabinets and kitchens in every wood; Made by Hand's Stock shrinks to the Carillon kit and boss pieces (SPEC 52)."
+    },
+    {
+      "slug": "fantasy-furniture",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Furniture sets in bold fantasy styles."
+    },
+    {
+      "slug": "immersive-paintings",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Your own pictures as paintings."
+    },
+    {
+      "slug": "camera-mod",
+      "profiles": [
+        "chill"
+      ],
+      "why": "A camera whose photos hang in frames."
+    },
+    {
+      "slug": "banner-flags",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Banners as flags on poles."
+    },
+    {
+      "slug": "banner-bedsheets",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Banner patterns on beds."
+    },
+    {
+      "slug": "plushables",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Plush toys to collect and set out."
+    },
+    {
+      "slug": "straw-statues",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Statues you dress and pose, with a player's skin."
+    },
+    {
+      "slug": "macaws-holidays",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Christmas and Halloween decorations."
+    },
+    {
+      "slug": "macaws-paintings",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Hand-drawn paintings in Minecraft's style."
+    },
+    {
+      "slug": "gardeners-dream",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Far more plants fit a flower pot."
+    },
+    {
+      "slug": "kaffees_dual_ride",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Two players on one horse."
+    },
+    {
+      "slug": "room-for-two",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Two players share a bed. Pinned to 0.3.0 (18 Sep): 0.3.1 needs NeoForge 26.3.0.101, newer than ours.",
+      "pin": "~0.3.0"
+    },
+    {
+      "slug": "bl4cks-sit",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Sit on stairs and slabs: the Hearth's seats become real seats."
+    },
+    {
+      "slug": "3d-placeable-food",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Meals, cakes and pizzas set on tables as real food."
+    },
+    {
+      "slug": "fish-of-thieves",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Many new fish in the world's water."
+    },
+    {
+      "slug": "fantasys-furniture-nordic",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Fantasy's Furniture set: Nordic (the base mod does nothing without a set)."
+    },
+    {
+      "slug": "fantasys-furniture-royal",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Fantasy's Furniture set: Royal."
+    },
+    {
+      "slug": "fantasys-furniture-dunmer",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Fantasy's Furniture set: Dunmer."
+    },
+    {
+      "slug": "fantasys-furniture-venthyr",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Fantasy's Furniture set: Venthyr."
+    },
+    {
+      "slug": "fantasys-furniture-necrolord",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Fantasy's Furniture set: Necrolord."
+    },
+    {
+      "slug": "fantasys-furniture-bone",
+      "profiles": [
+        "chill"
+      ],
+      "why": "Fantasy's Furniture set: Bone."
     }
   ],
   "configs": [

@@ -1,0 +1,701 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "decorative_blocks:acacia_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:bamboo_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:birch_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:cherry_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:crimson_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:dark_oak_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:jungle_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:mangrove_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:oak_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:spruce_seat",
+      "required": false
+    },
+    {
+      "id": "decorative_blocks:warped_seat",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_skeleton:bench",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_skeleton:chair",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_skeleton:cushion",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_skeleton:sofa",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_skeleton:stool",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:bench",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:chair",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:cushion",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:sofa",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_bone_wither:stool",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:bench",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:chair",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:cushion",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:sofa",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_dunmer:stool",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:bench",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:chair",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:cushion",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:sofa",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_necrolord:stool",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:bench",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:chair",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:cushion",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:sofa",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_nordic:stool",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:bench",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:chair",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:cushion",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:sofa",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_royal:stool",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:bench",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:chair",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:cushion",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:sofa",
+      "required": false
+    },
+    {
+      "id": "fantasyfurniture_venthyr:stool",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:acacia_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:birch_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:black_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:black_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:blue_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:blue_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:brown_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:brown_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cherry_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:crimson_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cyan_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:cyan_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:dark_oak_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:gray_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:gray_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:green_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:green_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:jungle_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:light_blue_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:light_blue_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:light_gray_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:light_gray_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:lime_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:lime_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:magenta_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:magenta_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:mangrove_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:oak_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:orange_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:orange_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pale_oak_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pink_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:pink_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:poplar_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:purple_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:purple_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:red_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:red_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:spruce_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_acacia_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_birch_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_cherry_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_crimson_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_dark_oak_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_jungle_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_mangrove_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_oak_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_pale_oak_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_poplar_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_spruce_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:stripped_warped_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_modern_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_stool_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:warped_striped_chair",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:white_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:white_couch",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:yellow_chaise",
+      "required": false
+    },
+    {
+      "id": "mcwfurnitures:yellow_couch",
+      "required": false
+    }
+  ]
+}

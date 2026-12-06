@@ -1,0 +1,19 @@
+# Start-up check for the chill profile (SPEC 14.1): the game loads Euan's picks of 6 Dec 2026 beside the rest of the pack,
+# opens a world, lists the mods it loaded ([autopilot] info) and logs heap use after it settles ([autopilot] perf; frame
+# numbers from a CI runner mean nothing). No screenshots: Euan asked for none, so the report's "no screenshots" is expected.
+# Run it with and without chill to compare load time and memory:
+#   tools/tour-ci.sh tools/autopilot/chill-start.txt
+#   tools/tour-ci.sh tools/autopilot/chill-start.txt 1800 PACK=perf,feel,sound,comfort,together,world
+# ci knobs: PACK=perf,feel,sound,comfort,together,world,chill
+world chillstart creative 4242
+waitworld
+gui 0
+cmd awaken admin awaken
+wait 100
+cmd awaken powers starter 1
+wait 20
+screen close
+info
+wait 300
+perf idle 10
+quit

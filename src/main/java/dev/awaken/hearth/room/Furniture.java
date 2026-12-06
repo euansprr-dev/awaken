@@ -28,7 +28,8 @@ import org.jspecify.annotations.Nullable;
  * What makes a room something. {@link RoomType} lists which of these each room needs, the scanner counts them (in the
  * room's open cells and in its walls alike), and the Hearth guide shows them (label, icon, recipe), so the rule lives in
  * one place. {@link #SEAT} and {@link #TABLE} aren't single blocks: the scanner counts a stair with room to sit on it,
- * and a fence or wall post with a carpet, a pressure plate or a slab on top.
+ * and a fence or wall post with a carpet, a pressure plate or a slab on top, and other mods' chairs and tables by tag
+ * (`HearthContent.SEATS`, `TABLES`; SPEC 14.1).
  */
 public enum Furniture {
     BED("a bed", "bed", "the bed", null),
@@ -50,8 +51,8 @@ public enum Furniture {
     GATE("a fence gate", "gate", "the fence gate", null),
     BELL("a bell", "bell", "the bell", null),
     GROWING("farmland or a planted pot", "soil", "the soil", null),
-    SEAT("six seats (stairs to sit on)", "seats", "the seats", null),
-    TABLE("a table (a post with a carpet, plate or slab on it)", "table", "the table", null),
+    SEAT("six seats (chairs, benches, or stairs to sit on)", "seats", "the seats", null),
+    TABLE("a table (any table, or a post with a carpet, plate or slab on it)", "table", "the table", null),
     /** (SPEC §43.6) the Ore Shed's heart: a lode heart broken free and carried home. */
     LODE_HEART("a lode heart", "heart", "the lode heart", null),
     /** (SPEC §43.12) the works' hearts: each work's rare thing, set in its room. */

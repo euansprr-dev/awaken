@@ -2201,6 +2201,38 @@ Tours (autopilot screenshot runs, `dev.awaken.core.client.dev.Autopilot`, `tools
   place" in instanced dimensions). Tests: `compat_look_tiers`, `compat_look_dh_file`, `compat_look_ultra_gate`,
   `compat_look_frame_stats`; tour tools/autopilot/look.txt.
 
+
+### 14.1 The chill profile (building, decorating, together; picks page https://claude.ai/artifact/N4zYHBrjP8qu79QaSv9qFQ)
+
+Euan, 6 Dec 2026, on the picks page (source `docs/chill-mods/index.html`): "Okay go with all
+recommendations". Every mod was checked on Modrinth for 26.3 + NeoForge; no automation, storage or sorting mod.
+- **The profile** `chill` in `pack/mods.json`: Macaw's Roofs, Windows, Bridges, Paths and Pavings, Fences and Walls, Doors,
+  Trapdoors, Stairs, Lights and Lamps, Furniture, Holidays and Paintings; Decorative Blocks Reborn; Diagonal Fences, Walls
+  and Windows; Connected Glass; Rechiseled; Additional Lanterns; Lanterns Belong on Walls; Swinging Lanterns (client
+  only); Sooty Chimneys; Chimes; Animated Doors; Fantasy's Furniture with its six sets (Nordic, Royal, Dunmer, Venthyr,
+  Necrolord, Bone: the base mod does nothing without a set); Immersive Paintings; Camera Mod; Banner Flags; Banner
+  Bedsheets; Plushables; Straw Statues; Gardener's Dream; Kaffee's Dual Ride; Room for Two; Sit; 3D Placeable Food;
+  Fish of Thieves. Libraries come with them (Puzzles Lib, Fusion, SuperMartijn642's Core and Config Libs, ApexCore,
+  Fzzy Config with Kotlin for NeoForge, KhazodaCore, YACL).
+- **Our NeoForge (26.3.0.95) decides the builds.** Puzzles Lib is pinned to 26.3.15 (needs 26.3.0.76; 26.3.19 needs .102)
+  and Room for Two to 0.3.0 (0.3.1 needs .101). Immersive Melodies (only build needs .119) and Drink Beer Refill (both
+  26.3 builds need .113) were picked but wait for a NeoForge update, which is its own job: every Turbo mixin is locked to
+  the exact NeoForge and Sodium is pinned for a crash on .95. Read from each jar's `neoforge.mods.toml`.
+- **In Euan's play copy** (6 Dec: "add it to my play copy"): `tools/play.sh --pack` installs it; `--no-chill` leaves it out.
+- **The Hearth reads the new furniture** by tag (`HearthContent.SEATS`, `TABLES`, `LIGHTS`, `CURTAINS`, files under
+  `data/awaken/tags/block/hearth/`, every entry optional so the tags load with or without the mods; ids read from the
+  pinned jars): Macaw's chairs, couches and chaises, Decorative Blocks' seats and Fantasy's benches, chairs, cushions,
+  sofas and stools count as seats where they stand; Macaw's tables and desks and Fantasy's tables and desks as a table;
+  Macaw's lamps, lanterns, chandeliers and candle holders, wall lanterns, Additional Lanterns, Decorative Blocks' and
+  Fantasy's chandeliers and lights as a lantern and a placed light; Macaw's curtains as cloth (the banner detail).
+  Fantasy's beds don't count as beds (not in `#minecraft:beds`). Modded doors, trapdoors, gates and flower pots already
+  got our hand touches (§65 matches them by kind); modded whole blocks are Mallet looks by the usual rule (§52).
+- **Made by Hand's Stock** (§52, stage 2) shrinks to the Carillon kit and boss pieces: Macaw's Furniture is the furniture.
+- **Licences:** fine to play. Most are All Rights Reserved: a public .mrpack may point at them on Modrinth, never bundle
+  them. Room for Two (Sir Cow Protective License) and Fzzy Config (TDL-M) get a read before any public release.
+- **Checked:** a CI start-up tour with the profile (`tools/autopilot/chill-start.txt`). Not yet seen or heard by a person:
+  the look of any of it, Chimes' sounds, Animated Doors on Macaw's doors, our first-person hands with the camera, Room
+  for Two with Dreams, Fish of Thieves with the fishing perks.
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 15. Awakened Lands (terrain, biomes, trees, living foliage; plan in docs/plan-lands.html, approved 2026-10-24)
@@ -23189,6 +23221,8 @@ Every line under the panel fits inside its width, beside Undo too, so nothing re
 Euan, 9 Nov 2026: "go ahead with all recommendations, but the keybinds need to not interfere with the current power keybinds etc".
 Nothing here automates building, adds a chore or a task list. Stages, each with a switch: 0 Proof (built; stops for Euan to play),
 1 Mallet, 2 Stock, 3 Hang, 4 Lift and Raise, 5 Boss pieces and Kin, 6 Garden, A Riding Along. Package `dev.awaken.shaping`.
+Euan, 6 Dec 2026 ("go with all recommendations" on the mod picks page, §14.1): Macaw's Furniture is the furniture, so
+Stock shrinks to the Carillon kit and boss pieces.
 
 **52.1 The Mallet and its controls.** Two sticks and a cobblestone, stack of 1. Every control is on the mouse and only with the Mallet
 in the main hand; no key changes meaning, so powers stay on Z X C V and R with the Mallet out. Right click: what the Mallet is set

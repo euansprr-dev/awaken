@@ -12,6 +12,8 @@
 #           and steps aside while DH is installed; the flag stays one more release. Without it, install takes out a DH
 #           jar an earlier install put there.
 #   --gradle  starts the game through Gradle's runClient as before 2026-12-06 (the game a child of the Gradle daemon).
+#   --no-chill  leaves out the building, decorating and together mods Euan picked on 6 Dec 2026 (the chill profile,
+#           SPEC 14.1), which --pack installs since his "add it to my play copy" the same day.
 # Gradle only builds: `playLaunch --no-daemon` writes how runClient starts the game (build/play/launch.zsh) and exits,
 # then the game runs with plain java in its game folder, so no Gradle process (about 2 GB, and the game's parent) stays
 # in memory while you play (2026-12-06, SPEC §14). Its console goes to logs/play-<time>.log in the play copy; it still
@@ -26,8 +28,9 @@ ARGS=()
 TOGETHER=""
 HORIZON=""
 VIA_GRADLE=0
+CHILL=",chill"
 for a in "$@"; do
-  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--gradle" ]; then VIA_GRADLE=1; else ARGS+=("$a"); fi
+  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--gradle" ]; then VIA_GRADLE=1; elif [ "$a" = "--no-chill" ]; then CHILL=""; else ARGS+=("$a"); fi
 done
 REF=${ARGS[1]:-build/awaken-v1}
 if [ ! -e "$PLAY/.git" ]; then
@@ -46,7 +49,7 @@ if [ ! -f "$PLAY/run/options.txt" ] && [ -f "$REPO/run/options.txt" ]; then cp "
 if [ $PACK_MODE = 1 ]; then
   mkdir -p "$PLAY/run-pack"
   if [ ! -f "$PLAY/run-pack/options.txt" ] && [ -f "$PLAY/run/options.txt" ]; then cp "$PLAY/run/options.txt" "$PLAY/run-pack/options.txt"; fi
-  python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER},world
+  python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER}${CHILL},world
   echo "Playing the Awakened Pack: $(git -C "$PLAY" log --oneline -1) (game folder run-pack)"
   GAME_ARGS=(-PgameDir=run-pack)
 else

@@ -76,6 +76,13 @@ public final class HearthContent {
 
     /** Blocks the Above module (and anyone else) marks as machines; one is enough for a Workshop. */
     public static final TagKey<net.minecraft.world.level.block.Block> MACHINES = TagKey.create(Registries.BLOCK, Awaken.id("machines"));
+    /** (SPEC 14.1) Other mods' furniture the room reading counts: chairs, benches and sofas as seats, tables and desks as a
+     *  table, lamps and chandeliers as lanterns (and placed lights), curtains as cloth like a banner. Every entry is
+     *  optional, so a tag names blocks whose mod may be absent. */
+    public static final TagKey<net.minecraft.world.level.block.Block> SEATS = TagKey.create(Registries.BLOCK, Awaken.id("hearth/seats"));
+    public static final TagKey<net.minecraft.world.level.block.Block> TABLES = TagKey.create(Registries.BLOCK, Awaken.id("hearth/tables"));
+    public static final TagKey<net.minecraft.world.level.block.Block> LIGHTS = TagKey.create(Registries.BLOCK, Awaken.id("hearth/lights"));
+    public static final TagKey<net.minecraft.world.level.block.Block> CURTAINS = TagKey.create(Registries.BLOCK, Awaken.id("hearth/curtains"));
 
     // ---- blocks -----------------------------------------------------------------------------------------------------
 

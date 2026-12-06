@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chill Side Mods</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a decision page for one player: plain, warm, exact
+   IDEA a builder's merchant's sample board: every mod a swatch you tick yes or no
+   PICTURE the swatch wall, every candidate in its group, filling with your picks as you go
+   COLOUR white ground, oak-brown band, grass green for yes, brick for no, sky blue for links
+   TYPE Pixelify Sans for titles (Minecraft's own lettering), Inter for reading
+   LAYOUT oak band with title and four figures; the wall full width under it; cards two across, one on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15130f);--ink:light-dark(#201a14,#ede7dd);--mute:light-dark(#685e52,#a99f92);--line:light-dark(#e4ddd2,#332d26);--card:light-dark(#faf7f2,#1d1a15);--oak:light-dark(#4a3322,#2a1d13);--oakink:#f6eee3;--yes:light-dark(#3b8526,#79c35a);--yesbg:light-dark(#e4f3dc,#1f3317);--no:light-dark(#b2412c,#e2765f);--nobg:light-dark(#f8e2dc,#3a1d17);--sky:light-dark(#2a6fc9,#7fb2f0);--tile:light-dark(#f1ece4,#26211b);--warn:light-dark(#8a5a00,#f0c060);--warnbg:light-dark(#fdf1d6,#33280f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--sky)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,6vw,52px);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:700;margin-bottom:8px}
+h3{font-size:22px;font-weight:700}
+.top{background:var(--oak);color:var(--oakink)}
+.top p{max-width:68ch;font-size:17px;margin:14px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-top:26px}
+.fig1{border-top:2px solid color-mix(in srgb,var(--oakink) 40%,transparent);padding-top:10px}
+.fig1 b{display:block;font:700 clamp(30px,4vw,40px)/1 "Pixelify Sans",Inter,sans-serif}
+.fig1 span{font-size:14px;opacity:.85}
+.wallhead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.tally{font-size:17px;margin:6px 0 0}
+#status{font-size:14px;color:var(--mute);margin:4px 0 0;min-height:1.4em}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--mute)}
+.btn:focus-visible,.tl:focus-visible,.pk button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.wall{margin-top:18px;display:grid;gap:14px}
+.row{display:grid;grid-template-columns:11em minmax(0,1fr);gap:12px;align-items:start}
+.row>h4{margin:8px 0 0;font:600 15px Inter,sans-serif;color:var(--mute)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px}
+.tl{display:flex;flex-direction:column;justify-content:space-between;width:8.6em;min-height:64px;padding:7px 9px;border-radius:6px;background:var(--tile);color:var(--ink);text-decoration:none;font-size:13px;line-height:1.25;border:2px solid transparent;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--ink) 10%,transparent)}
+.tl:hover{border-color:var(--mute)}
+.tl b{font-weight:600}
+.tl i{font-style:normal;font-size:13px;color:var(--mute)}
+.tl[data-call=no],.tl[data-call=later]{background:transparent;border:2px dashed var(--line);box-shadow:none}
+.tl[data-pick=yes]{background:var(--yesbg);border:2px solid var(--yes)}
+.tl[data-pick=no]{background:var(--nobg);border:2px solid var(--no)}
+.tl[data-pick=yes] i{color:var(--yes)}.tl[data-pick=no] i{color:var(--no)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:14px}
+.key span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--tile)}
+.key .k2::before{background:transparent;border:2px dashed var(--line)}
+.key .k3::before{background:var(--yesbg);border:2px solid var(--yes)}
+.key .k4::before{background:var(--nobg);border:2px solid var(--no)}
+.alt{background:var(--card);border-block:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px;margin-top:16px}
+.cols h3{font-size:19px;margin-bottom:4px}
+.cols p{margin:0}
+.ten{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.ten a{display:inline-block;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);text-decoration:none;color:var(--ink);font-size:15px}
+.gp{max-width:68ch;margin:0 0 6px;color:var(--mute);font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:10px}
+.cd[data-pick=yes]{border-color:var(--yes);box-shadow:inset 0 0 0 1px var(--yes)}
+.cd[data-pick=no]{border-color:var(--no);box-shadow:inset 0 0 0 1px var(--no)}
+.ch{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:baseline}
+.call{font-size:14px;font-weight:600;white-space:nowrap}
+.call[data-c=yes]{color:var(--yes)}.call[data-c=no]{color:var(--no)}.call[data-c=later]{color:var(--warn)}
+.cd p{margin:0}
+.what{font-size:17px}
+.dl{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
+.dl dt{color:var(--mute)}
+.dl dd{margin:0}
+.facts{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.facts span{white-space:nowrap}
+.neo{font-size:14px;background:var(--warnbg);color:var(--ink);border-radius:6px;padding:8px 10px}
+.neo b{color:var(--warn)}
+.cf{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:auto;padding-top:4px}
+.pk{display:flex;gap:8px}
+.pk button{font:600 15px Inter,sans-serif;min-height:44px;min-width:76px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pk button[aria-pressed=true].y{background:var(--yes);border-color:var(--yes);color:#fff}
+.pk button[aria-pressed=true].n{background:var(--no);border-color:var(--no);color:#fff}
+.pk button:hover{border-color:var(--mute)}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 40px;margin:16px 0 0;padding:0;list-style:none}
+.list li{padding:8px 0;border-bottom:1px solid var(--line)}
+.list b{font-weight:600}
+.list .v{color:var(--mute);white-space:nowrap}
+.watch{color:var(--yes);font-weight:600;font-size:14px}
+ol.plan{margin:16px 0 0;padding-left:1.4em;max-width:76ch;display:grid;gap:12px}
+ol.plan li::marker{font:700 17px "Pixelify Sans",Inter,sans-serif;color:var(--mute)}
+ol.plan b{display:block}
+textarea{width:100%;max-width:76ch;min-height:120px;font:16px/1.5 Inter,sans-serif;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:10px}
+textarea:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
+.foot{font-size:14px;color:var(--mute)}
+@media(max-width:900px){.cards,.cols,.list{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr);gap:6px}.row>h4{margin:0}.tl{width:calc(50% - 3px)}.dl{grid-template-columns:minmax(0,1fr)}.dl dt{margin-top:4px}}
+@media(prefers-reduced-motion:no-preference){.tl,.cd{transition:background-color .2s,border-color .2s}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+<h1>Chill Side Mods</h1>
+<p>Mods for building, decorating and playing together, for you and your girlfriend. Every one has a working build for Minecraft 26.3 on NeoForge. I've said what I'd add and what I'd skip. You decide: tap yes or no on each card and it saves on this page. Nothing goes into the pack until you've picked.</p>
+<div class="figs">
+<div class="fig1"><b>51</b><span>looked at closely, out of nearly 3,000 with a 26.3 NeoForge build</span></div>
+<div class="fig1"><b>37</b><span>I'd add, about 83 MB of files</span></div>
+<div class="fig1"><b>5</b><span>of those need a newer NeoForge than ours</span></div>
+<div class="fig1"><b>0</b><span>seen in game: no tour, as you asked</span></div>
+</div>
+</div></header>
+
+<section class="band" aria-labelledby="pk-h"><div class="in">
+<div class="wallhead">
+<div><h2 id="pk-h">Your picks</h2>
+<p class="tally" id="tally">Nothing picked yet.</p>
+<p id="status" role="status">Loading saved picks…</p></div>
+<button class="btn" id="fill" type="button">Use my calls for the rest</button>
+</div>
+<div class="wall" id="wall"></div>
+<div class="key"><span class="k1">I'd add it</span><span class="k2">I'd skip it</span><span class="k3">You said yes</span><span class="k4">You said no</span></div>
+</div></section>
+
+<section class="band alt" aria-labelledby="bf-h"><div class="in">
+<h2 id="bf-h">Before you pick</h2>
+<div class="cols">
+<div><h3>Nothing was tried in game</h3><p>You asked for no tour, so none of these has been seen or started together. One fact did come out of a start I'd already set going before you said: our NeoForge (26.3.0.95) is too old for 5 of my picks. The plan below deals with it.</p></div>
+<div><h3>How they sit with Awaken</h3><p>Modded lamps count as light for the Hearth, and beds and paintings count too. Modded chairs, tables and curtains don't count yet; that's a small follow-up. Modded doors, gates and flower pots get our hand touches, because we match those by kind. New whole blocks become Mallet looks. No storage, sorting or automation mods, and none that touch the bag.</p></div>
+<div><h3>What they cost</h3><p>Building mods cost nothing while you play. They add blocks to load, so the first load takes longer and uses more memory. A few things draw every frame: swinging lanterns, chimes and chimney smoke. Block counts, load time and memory weren't measured; the start-up check in the plan measures them.</p></div>
+<div><h3>Licences</h3><p>All fine to play. Most of the best building mods are "All rights reserved": a public pack can point at them on Modrinth but must never bundle their files. Room for Two and Fzzy Config have licences of their own to read first. Every mod here is on Modrinth; none needs CurseForge.</p></div>
+</div>
+<h3 style="margin-top:28px">If you only take ten</h3>
+<ul class="ten" id="ten"></ul>
+</div></section>
+
+<div id="groups"></div>
+
+<section class="band alt" aria-labelledby="sk-h"><div class="in">
+<h2 id="sk-h">Looked at and skipped</h2>
+<p class="gp">These have a 26.3 NeoForge build but don't belong in Awaken.</p>
+<ul class="list" id="skip"></ul>
+</div></section>
+
+<section class="band" aria-labelledby="ny-h"><div class="in">
+<h2 id="ny-h">Not on 26.3 yet</h2>
+<p class="gp">Good mods with no NeoForge build for 26.3, with the newest version they do have. The ones marked are worth adding the day they arrive.</p>
+<ul class="list" id="later"></ul>
+</div></section>
+
+<section class="band alt" aria-labelledby="pl-h"><div class="in">
+<h2 id="pl-h">What happens after you pick</h2>
+<ol class="plan">
+<li><b>You pick here.</b>Each tap saves straight away. Leave anything you're unsure of open.</li>
+<li><b>Your yes picks go into the pack, on their own branch.</b>They become a new "chill" profile, each pinned to an exact file and checksum by tools/pack.py. The build and your play copy don't change until you say.</li>
+<li><b>The NeoForge question.</b>Five picks won't load on our NeoForge (26.3.0.95): the diagonal fences, walls and windows and Straw Statues (both through Puzzles Lib), Room for Two, Immersive Melodies and Drink Beer Refill. First we try an older build of each that runs on ours. Whatever's left waits for a NeoForge update to 26.3.0.119. That's a job of its own: every one of our renderer tweaks is locked to the exact NeoForge and has to be re-checked, and Sodium is pinned because of a crash on .95.</li>
+<li><b>One start-up check on GitHub's machines.</b>The game loads with your picks and opens a world. It measures load time and memory with all the new blocks. No screenshots unless you ask for them.</li>
+<li><b>Small Awaken follow-ups, so our systems know the new things.</b>The Hearth learns to count modded chairs, tables, curtains and lanterns. We check that the Mallet learns the new whole blocks, that our first-person hands sit right with instruments and the camera, that Room for Two works with Dreams, and that fishing perks still pay with Fish of Thieves. If you take Macaw's Furniture, Made by Hand's Stock shrinks to the Carillon kit and boss pieces.</li>
+<li><b>Licences before any public release.</b>Nothing to do while it's just the two of you.</li>
+<li><b>Then you play.</b>The pack reaches your play copy only when you say so.</li>
+</ol>
+<h3 style="margin-top:28px"><label for="note">Anything else?</label></h3>
+<textarea id="note" placeholder="A mod you want that isn't here, or something she asked for"></textarea>
+</div></section>
+
+<footer class="band"><div class="in foot">
+<p>Every version and date here was checked on Modrinth for Minecraft 26.3 with NeoForge on 6 December 2026. Sizes include the libraries each mod needs. Pictures open on Modrinth, since this page can't show outside images.</p>
+</div></footer>
+
+<script>
+{
+const D = {"mods": [{"g": "build", "slug": "macaws-roofs", "call": "yes", "name": "Macaw's Roofs", "what": "Proper pitched roofs: steep and shallow slopes, ridges, gutters, attic windows and roof lamps, in every wood and lots of stone and terracotta.", "alone": "The biggest single jump in how a house looks. Stair roofs look stepped; these look built.", "together": "One of you puts up the walls while the other does the roof.", "awaken": "Nothing of ours does roofs, so no overlap. Roof pieces are their own shapes, so the Mallet leaves them alone.", "cost": "No cost while you play; more blocks to load.", "ver": "2.3.2", "date": "2026-09-29", "lic": "All rights reserved", "sides": "Both sides", "mb": 1.9, "deps": [], "dl": 8490324, "neo": "", "pic": "https://modrinth.com/mod/macaws-roofs/gallery", "piclabel": "Pictures on Modrinth", "top": true}, {"g": "build", "slug": "macaws-windows", "call": "yes", "name": "Macaw's Windows", "what": "Windows that open, shutters, curtains, blinds, window boxes and mosaic glass.", "alone": "Windows are where vanilla houses look flattest, and this fixes that.", "together": "Curtains and window boxes are easy, no-pressure decorating.", "awaken": "The Hearth doesn't count curtains or windows yet. Teaching it is a small follow-up.", "cost": "No cost while you play; more blocks to load.", "ver": "2.4.3", "date": "2026-11-14", "lic": "All rights reserved", "sides": "Both sides", "mb": 1.4, "deps": [], "dl": 12009721, "neo": "", "pic": "https://modrinth.com/mod/macaws-windows/gallery", "piclabel": "Pictures on Modrinth", "top": true}, {"g": "build", "slug": "macaws-bridges", "call": "yes", "name": "Macaw's Bridges", "what": "Rope bridges, stone arches, log bridges and piers that shape themselves to the gap.", "alone": "Bridges over rivers and between city districts, without building every curve by hand.", "together": "A rope bridge between your two houses.", "awaken": "Sits beside Made by Hand's Hang (rope and bunting strung between two points, not built yet): Hang is for lines, these are bridges you walk on.", "cost": "No cost while you play.", "ver": "3.1.2", "date": "2026-09-29", "lic": "All rights reserved", "sides": "Both sides", "mb": 1.5, "deps": [], "dl": 10037673, "neo": "", "pic": "https://modrinth.com/mod/macaws-bridges/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "macaws-paths-and-pavings", "call": "yes", "name": "Macaw's Paths and Pavings", "what": "Cobbled paths, paving stones, brick and gravel paths, in many stones.", "alone": "Roads and garden paths that look laid by hand.", "together": "Paving a path from your door to hers is one of the calmest jobs in the game.", "awaken": "Its whole blocks should become Mallet looks you can learn.", "cost": "No cost while you play.", "ver": "1.1.1", "date": "2026-09-29", "lic": "MIT", "sides": "Both sides", "mb": 0.8, "deps": [], "dl": 5911709, "neo": "", "pic": "https://modrinth.com/mod/macaws-paths-and-pavings/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "macaws-fences-and-walls", "call": "yes", "name": "Macaw's Fences and Walls", "what": "Picket fences, railings, hedges, and new walls and gates in every wood and stone.", "alone": "Gardens and yards get proper edges.", "together": "Fencing in a garden together, then filling it.", "awaken": "Its gates are vanilla-kind gates, and we match gates by kind, so our push touch should play on them.", "cost": "No cost while you play.", "ver": "1.2.1", "date": "2026-09-29", "lic": "MIT", "sides": "Both sides", "mb": 0.7, "deps": [], "dl": 11795469, "neo": "", "pic": "https://modrinth.com/mod/macaws-fences-and-walls/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "macaws-doors", "call": "yes", "name": "Macaw's Doors", "what": "Doors in every wood, plus barn, stable, Japanese, glass and garage doors.", "alone": "Every house can have a front door that suits it.", "together": "Picking the front door is a small, fun decision to make together.", "awaken": "We match doors by kind, so our push touch should play on them. Animated Doors (further down) makes them swing.", "cost": "No cost while you play.", "ver": "1.1.5", "date": "2026-09-29", "lic": "MIT", "sides": "Both sides", "mb": 1.5, "deps": [], "dl": 8628282, "neo": "", "pic": "https://modrinth.com/mod/macaws-doors/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "macaws-trapdoors", "call": "yes", "name": "Macaw's Trapdoors", "what": "Trapdoors in every wood and new patterns: barn, cottage, ranch, glass and more.", "alone": "Trapdoors are half of good detailing: shutters, table tops, floor hatches.", "together": "Easy detail work that always looks good.", "awaken": "Same as the doors: our push touch should play on them.", "cost": "No cost while you play.", "ver": "1.1.5", "date": "2026-09-29", "lic": "MIT", "sides": "Both sides", "mb": 0.7, "deps": [], "dl": 5164135, "neo": "", "pic": "https://modrinth.com/mod/macaws-trapdoors/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "macaws-stairs", "call": "yes", "name": "Macaw's Stairs", "what": "Handrails, railings and balconies in every wood, to finish stairs and upper floors.", "alone": "Upper floors and city balconies stop looking unfinished.", "together": "A balcony to stand on together.", "awaken": "Its pieces aren't vanilla stairs, so the Hearth won't count them as seats.", "cost": "No cost while you play.", "ver": "1.0.2", "date": "2026-09-29", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.6, "deps": [], "dl": 7850240, "neo": "", "pic": "https://modrinth.com/mod/macaws-stairs/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "decorative-blocks-reborn", "call": "yes", "name": "Decorative Blocks Reborn", "what": "A small, very Minecraft set: wooden beams and supports, palisades, chandeliers, braziers, lattices and stone pillars.", "alone": "Timber framing and big halls look right with beams and chandeliers.", "together": "A chandelier over the dining table is a nice shared moment.", "awaken": "Chandeliers and braziers count as light for the Hearth. Its pieces aren't seats or tables to the Hearth.", "cost": "No cost while you play; braziers make a little smoke.", "ver": "8.0.0", "date": "2026-09-23", "lic": "MIT", "sides": "Both sides", "mb": 0.4, "deps": [], "dl": 134908, "neo": "", "pic": "https://modrinth.com/mod/decorative-blocks-reborn", "piclabel": "Its Modrinth page (pictures in the write-up)", "top": true}, {"g": "build", "slug": "diagonal-set", "call": "yes", "name": "Diagonal Fences, Walls and Windows", "what": "Fences, walls, glass panes and iron bars join on the diagonal, so angled fences and round walls look clean instead of jagged. Three small mods, one card.", "alone": "Round towers, curved city walls and angled gardens finally work.", "together": "Nothing to learn: you place fences as always and they just join.", "awaken": "No overlap with anything of ours.", "cost": "No cost while you play.", "ver": "26.3.0", "date": "2026-09-23", "lic": "MPL-2.0", "sides": "Both sides", "mb": 1.4, "deps": ["Puzzles Lib (MPL-2.0)"], "dl": 21029922, "neo": "26.3.0.102, through Puzzles Lib 26.3.19. Puzzles Lib has 18 older 26.3 builds; one of them should run on ours.", "pic": "https://modrinth.com/mod/diagonal-fences/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "connected-glass", "call": "yes", "name": "Connected Glass", "what": "Glass blocks and panes join into one clear sheet with no frame lines between them, in clear, tinted and borderless kinds.", "alone": "Big windows and greenhouses look like real glass.", "together": "A glass greenhouse for her garden.", "awaken": "Draws its joins through Fusion. It needs a check with Sodium and Lens in the start-up run.", "cost": "No cost while you play once the world is drawn.", "ver": "1.1.14a-neoforge-mc26.3", "date": "2026-10-06", "lic": "All rights reserved", "sides": "Both sides", "mb": 2.4, "deps": ["Fusion (ARR)", "SuperMartijn642's Core Lib (ARR)"], "dl": 3827340, "neo": "", "pic": "https://modrinth.com/mod/connected-glass", "piclabel": "Its Modrinth page (pictures in the write-up)", "top": true}, {"g": "build", "slug": "rechiseled", "call": "yes", "name": "Rechiseled", "what": "Hundreds of chiselled versions of vanilla blocks (stone bricks, planks, metals and more) with patterns that join across blocks.", "alone": "Floors, walls and pillars with real patterns, still in vanilla's palette.", "together": "More choice for the same calm building.", "awaken": "Its chisel does what the Mallet's Looks ring does. I'd keep its blocks and let the Mallet learn them as looks; if two tools feel like one too many, we hide its chisel later.", "cost": "12 MB, the biggest building mod here. No cost while you play.", "ver": "1.2.6a-neoforge-mc26.3", "date": "2026-10-06", "lic": "All rights reserved", "sides": "Both sides", "mb": 14.0, "deps": ["Fusion (ARR)", "SuperMartijn642's Config Lib (ARR)", "SuperMartijn642's Core Lib (ARR)"], "dl": 9397461, "neo": "", "pic": "https://modrinth.com/mod/rechiseled/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "build", "slug": "dawn-of-time", "call": "no", "name": "Dawn of Time", "what": "Over 400 blocks in historical styles: Japanese, Roman, Persian, Mayan, Georgian and more.", "alone": "Great for a themed district.", "together": "Lots to browse.", "awaken": "Why I'd skip it: strong themes that pull against Awaken's own look, and the most blocks for the least use. Pick it if you want themed districts.", "cost": "Many blocks to load.", "ver": "1.11.0", "date": "2026-10-20", "lic": "MIT", "sides": "Both sides", "mb": 4.5, "deps": ["Fusion (ARR)"], "dl": 919381, "neo": "", "pic": "https://modrinth.com/mod/dawn-of-time/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "life", "slug": "macaws-lights-and-lamps", "call": "yes", "name": "Macaw's Lights and Lamps", "what": "Street lamps, wall lamps, paper lanterns, ceiling lights and lamp posts.", "alone": "Streets and rooms lit the way you picture them.", "together": "Lighting the street outside your houses at dusk.", "awaken": "Every lamp counts as light for the Hearth. They aren't lantern blocks, so they don't add its lantern detail.", "cost": "No cost while you play.", "ver": "1.1.5", "date": "2026-09-29", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.5, "deps": [], "dl": 4386849, "neo": "", "pic": "https://modrinth.com/mod/macaws-lights-and-lamps/gallery", "piclabel": "Pictures on Modrinth", "top": true}, {"g": "life", "slug": "additional-lanterns", "call": "yes", "name": "Additional Lanterns", "what": "Lanterns in every stone, metal and colour.", "alone": "A lantern that matches every build.", "together": "Colourful lanterns are an easy way to make a place feel yours.", "awaken": "They count as light. If they're lantern blocks underneath, they count as the lantern detail too.", "cost": "No cost while you play.", "ver": "1.1.2-neoforge-mc26.3", "date": "2026-09-15", "lic": "All rights reserved", "sides": "Both sides", "mb": 4.2, "deps": ["SuperMartijn642's Core Lib (ARR)"], "dl": 577723, "neo": "", "pic": "https://modrinth.com/mod/additional-lanterns/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "life", "slug": "lanterns-bow", "call": "yes", "name": "Lanterns Belong on Walls", "what": "Hang a lantern on a wall, on a little iron bracket.", "alone": "Doorway and street lighting without a fence-post trick.", "together": "Nothing to learn.", "awaken": "No overlap.", "cost": "No cost while you play.", "ver": "3.5.1+26.3-neoforge", "date": "2026-11-14", "lic": "MIT", "sides": "Both sides", "mb": 0.1, "deps": [], "dl": 405283, "neo": "", "pic": "https://modrinth.com/mod/lanterns-bow/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "life", "slug": "swinging-lanterns", "call": "yes", "name": "Swinging Lanterns", "what": "Hanging lanterns sway in the wind and swing when you bump them.", "alone": "A street of hanging lanterns feels alive.", "together": "Walking under them together at night.", "awaken": "Client only: nothing to install on a shared world's host. Far Sight draws them still at a distance.", "cost": "Each swinging lantern in view is drawn every frame, so a lantern-heavy street costs a little.", "ver": "26.3-2.1.2", "date": "2026-12-03", "lic": "All rights reserved", "sides": "Client only", "mb": 2.1, "deps": [], "dl": 939334, "neo": "", "pic": "https://modrinth.com/mod/swinging-lanterns/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "life", "slug": "sooty-chimneys", "call": "yes", "name": "Sooty Chimneys", "what": "Chimney pots that send up smoke.", "alone": "A town reads as lived-in from far away.", "together": "Seeing smoke rise from both your chimneys.", "awaken": "Smoke is particles. Our bar says vanilla-looking particles can read as an add-on, so it's worth a look in game.", "cost": "A few particles per chimney.", "ver": "1.3.5", "date": "2026-11-21", "lic": "MIT", "sides": "Both sides", "mb": 0.3, "deps": [], "dl": 857445, "neo": "", "pic": "https://modrinth.com/mod/sooty-chimneys/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "life", "slug": "chimes", "call": "yes", "name": "Chimes", "what": "Wind chimes in bamboo, metal, glass and copper that ring when the wind blows.", "alone": "A porch with chimes is the calmest sound in the game.", "together": "A gift to hang at her door.", "awaken": "You've been strict about sounds that read fake, so listen to these before keeping them.", "cost": "11 MB, mostly sound; a little per chime in view.", "ver": "2.2.0", "date": "2026-11-22", "lic": "All rights reserved", "sides": "Both sides", "mb": 11.6, "deps": [], "dl": 567254, "neo": "", "pic": "https://modrinth.com/mod/chimes/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "life", "slug": "animated-doors", "call": "yes", "name": "Animated Doors", "what": "Doors, trapdoors and fence gates swing open smoothly instead of snapping.", "alone": "Every door feels heavier and more real.", "together": "Nothing to learn.", "awaken": "Fills a gap: Hands at Work left the door swing out because it needed a mixin of ours. Whether it swings Macaw's doors too is a check for the start-up run.", "cost": "Only while a door is moving.", "ver": "2.0.2", "date": "2026-09-16", "lic": "MIT", "sides": "Server, optional on client", "mb": 0.1, "deps": [], "dl": 1186711, "neo": "", "pic": "https://modrinth.com/mod/animated-doors/gallery", "piclabel": "Pictures on Modrinth", "top": true}, {"g": "life", "slug": "fancy-lanterns", "call": "no", "name": "Fancy Lanterns", "what": "A handful of new lantern designs.", "alone": "Pretty.", "together": "Pretty.", "awaken": "Why I'd skip it: brand new and barely used (376 downloads), and Additional Lanterns covers it.", "cost": "No cost while you play.", "ver": "1.2.0", "date": "2026-11-25", "lic": "MIT", "sides": "Both sides", "mb": 0.3, "deps": [], "dl": 376, "neo": "", "pic": "https://modrinth.com/mod/fancy-lanterns/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "life", "slug": "tinted-campfires", "call": "no", "name": "Tinted Campfires", "what": "Campfires in any colour, by dye.", "alone": "Colourful.", "together": "Colourful.", "awaken": "Why I'd skip it: coloured fire reads as a gimmick next to Awaken's lights.", "cost": "No cost while you play.", "ver": "1.1.1", "date": "2026-10-31", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.4, "deps": [], "dl": 195057, "neo": "", "pic": "https://modrinth.com/mod/tinted-campfires", "piclabel": "Its Modrinth page (pictures in the write-up)", "top": false}, {"g": "furn", "slug": "macaws-furniture", "call": "yes", "name": "Macaw's Furniture", "what": "Chairs, tables, desks, couches, cabinets, drawers, kitchen counters, shelves and lamps in every wood. You can sit on the chairs.", "alone": "Rooms finally have things in them.", "together": "Furnishing a home is the most natural thing to do together.", "awaken": "The big decision on this page. Made by Hand's Stock (one recipe, about 40 pieces knocked into shape, not built yet) was going to be our furniture. With this in, Stock shrinks to the Carillon kit and boss pieces. The Hearth won't count its chairs and tables until we teach it (a small follow-up). Its drawers and cabinets hold items like a chest, and Storage's Tidy keys won't know them.", "cost": "Some pieces are block entities; fine in a normal house.", "ver": "3.4.2", "date": "2026-09-29", "lic": "All rights reserved", "sides": "Both sides", "mb": 2.5, "deps": [], "dl": 7689316, "neo": "", "pic": "https://modrinth.com/mod/macaws-furniture/gallery", "piclabel": "Pictures on Modrinth", "top": true}, {"g": "furn", "slug": "fantasy-furniture", "call": "yes", "name": "Fantasy's Furniture", "what": "Whole furniture sets in bold fantasy styles (Nordic, Venthyr, bone and more): beds, chairs, tables, chandeliers and shelves.", "alone": "Grand rooms for the Hearth's hall or a lord's house in the city.", "together": "A second style to mix when Macaw's feels too plain.", "awaken": "Its chandeliers count as light; its chairs and tables need the same Hearth follow-up as Macaw's.", "cost": "No cost while you play.", "ver": "26.3.4", "date": "2026-11-02", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.5, "deps": ["ApexCore (ARR)"], "dl": 1372832, "neo": "", "pic": "https://modrinth.com/mod/fantasy-furniture/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "furn", "slug": "furnitury", "call": "no", "name": "Furnitury", "what": "Vanilla-styled furniture.", "alone": "Nice.", "together": "Nice.", "awaken": "Why I'd skip it: it overlaps Macaw's Furniture.", "cost": "No cost while you play.", "ver": "4.0.0-neoforge-26.3", "date": "2026-10-27", "lic": "All rights reserved", "sides": "Either side", "mb": 1.7, "deps": [], "dl": 193994, "neo": "26.3.0.97.", "pic": "https://modrinth.com/mod/furnitury/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "furn", "slug": "cobblefurnies", "call": "no", "name": "CobbleFurnies", "what": "Furniture for every room.", "alone": "Nice.", "together": "Nice.", "awaken": "Why I'd skip it: it overlaps Macaw's and pulls in two more libraries.", "cost": "No cost while you play.", "ver": "1.2.1-26.3", "date": "2026-11-21", "lic": "MIT", "sides": "Both sides", "mb": 3.2, "deps": ["Architectury (LGPL-3.0)", "Athena (MIT)"], "dl": 8379257, "neo": "a newer Architectury (22.0.6) than the one it would share.", "pic": "https://modrinth.com/mod/cobblefurnies/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "furn", "slug": "skniros-furniture", "call": "no", "name": "Skniro's Furniture", "what": "Vanilla-look furniture.", "alone": "Nice.", "together": "Nice.", "awaken": "Why I'd skip it: 9 MB and it overlaps Macaw's.", "cost": "No cost while you play.", "ver": "1.7.0-26.3-NeoForge", "date": "2026-12-05", "lic": "MIT", "sides": "Both sides", "mb": 9.4, "deps": [], "dl": 162304, "neo": "", "pic": "https://modrinth.com/mod/skniros-furniture/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "immersive-paintings", "call": "yes", "name": "Immersive Paintings", "what": "Load any picture from your computer and hang it as a painting of any size, with a frame.", "alone": "Your own art on your own walls.", "together": "Photos of the two of you hung in the house.", "awaken": "The Hearth counts hung pictures, so these should count. Pictures you load are shared with everyone on that world, nobody else.", "cost": "Each painting is a texture in memory.", "ver": "0.8.2+26.3", "date": "2026-12-04", "lic": "GPL-3.0", "sides": "Both sides", "mb": 16.3, "deps": ["Fzzy Config (own licence (TDL-M))", "Kotlin for NeoForge (GPL-3.0)"], "dl": 5591810, "neo": "", "pic": "https://modrinth.com/mod/immersive-paintings/gallery", "piclabel": "Pictures on Modrinth", "top": true}, {"g": "yours", "slug": "camera-mod", "call": "yes", "name": "Camera Mod", "what": "A camera you hold. Take a photo and it prints as an item you can hang in a frame or keep in an album.", "alone": "A way to keep the views you found.", "together": "Photos of moments together, on the wall where you live.", "awaken": "Made by the author of Simple Voice Chat, which we already ship. Check the camera's view with Lens and our first-person hands.", "cost": "Each photo is a small texture.", "ver": "neoforge-1.1.10+26.3", "date": "2026-10-01", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.3, "deps": [], "dl": 470701, "neo": "", "pic": "https://modrinth.com/mod/camera-mod", "piclabel": "Its Modrinth page (pictures in the write-up)", "top": false}, {"g": "yours", "slug": "banner-flags", "call": "yes", "name": "Banner Flags", "what": "Put any banner on a pole as a flag.", "alone": "Flags on towers, gates and the Carillon.", "together": "Design a flag for your home together.", "awaken": "No overlap.", "cost": "No cost while you play.", "ver": "3.2+mod", "date": "2026-09-16", "lic": "All rights reserved", "sides": "Server, optional on client", "mb": 0.1, "deps": [], "dl": 396206, "neo": "", "pic": "https://modrinth.com/mod/banner-flags/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "banner-bedsheets", "call": "yes", "name": "Banner Bedsheets", "what": "Put a banner's pattern on a bed, so beds get proper bedsheets.", "alone": "Beds that match the room.", "together": "Matching bedsheets.", "awaken": "Still beds, so the Hearth counts them.", "cost": "No cost while you play.", "ver": "1.10_26.3+mod", "date": "2026-09-16", "lic": "All rights reserved", "sides": "Server, optional on client", "mb": 0.0, "deps": [], "dl": 144354, "neo": "", "pic": "https://modrinth.com/mod/banner-bedsheets/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "plushables", "call": "yes", "name": "Plushables", "what": "Little plush toys of animals and creatures to collect and set out.", "alone": "Small, cute decoration.", "together": "Something sweet to give each other.", "awaken": "Sits nicely beside Aya and Dubu.", "cost": "No cost while you play.", "ver": "2.6.1+26.3", "date": "2026-10-05", "lic": "GPL-3.0", "sides": "Both sides", "mb": 0.6, "deps": ["KhazodaCore (GPL-3.0)"], "dl": 260409, "neo": "", "pic": "https://modrinth.com/mod/plushables/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "straw-statues", "call": "yes", "name": "Straw Statues", "what": "Life-size statues you dress and pose, like an armour stand with a body, wearing any player's skin.", "alone": "Show off armour sets, or set up a scene.", "together": "Statues of the two of you outside the house.", "awaken": "No overlap. Shares the NeoForge note with the diagonal fences.", "cost": "A statue is an entity, like an armour stand.", "ver": "26.3.0", "date": "2026-09-22", "lic": "MPL-2.0", "sides": "Both sides", "mb": 1.4, "deps": ["Puzzles Lib (MPL-2.0)"], "dl": 885361, "neo": "26.3.0.102, through Puzzles Lib 26.3.19. Same fix as the diagonal fences.", "pic": "https://modrinth.com/mod/straw-statues/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "macaws-holidays", "call": "yes", "name": "Macaw's Holidays", "what": "Christmas and Halloween decorations: trees, lights, wreaths, presents and pumpkins.", "alone": "It's December.", "together": "Decorating the house for Christmas together.", "awaken": "No overlap.", "cost": "No cost while you play.", "ver": "1.1.3", "date": "2026-10-05", "lic": "All rights reserved", "sides": "Both sides", "mb": 1.0, "deps": [], "dl": 4801345, "neo": "", "pic": "https://modrinth.com/mod/macaws-holidays/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "macaws-paintings", "call": "yes", "name": "Macaw's Paintings", "what": "Lots of new hand-drawn paintings in Minecraft's style.", "alone": "More choice on the walls.", "together": "Picking art for the house.", "awaken": "They're paintings, so the Hearth counts them.", "cost": "No cost while you play.", "ver": "1.1.0", "date": "2026-09-29", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.2, "deps": [], "dl": 5488773, "neo": "", "pic": "https://modrinth.com/mod/macaws-paintings/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "gardeners-dream", "call": "yes", "name": "Gardener's Dream", "what": "Far more plants fit a flower pot: tall flowers, saplings, crops and more.", "alone": "Potted plants everywhere, not just the few vanilla allows.", "together": "An easy way to make a room feel cared for.", "awaken": "Uses vanilla's flower pot, so our put-it-in-the-pot hand touch still plays. Sits beside the Garden (not built yet).", "cost": "No cost while you play.", "ver": "2.6+mod", "date": "2026-09-18", "lic": "All rights reserved", "sides": "Server, optional on client", "mb": 0.3, "deps": [], "dl": 1710668, "neo": "", "pic": "https://modrinth.com/mod/gardeners-dream/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "wilder-flowers", "call": "no", "name": "Wilder Flowers", "what": "Wildflowers, clover and garlands.", "alone": "Pretty.", "together": "Pretty.", "awaken": "Why I'd skip it: Made by Hand's Garden plans about 24 plants of our own, and this would crowd them.", "cost": "No cost while you play.", "ver": "1.3.1+26.3-neoforge", "date": "2026-12-05", "lic": "MIT", "sides": "Both sides", "mb": 3.6, "deps": ["Asphodel API (MIT)"], "dl": 251972, "neo": "", "pic": "https://modrinth.com/mod/wilder-flowers/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "ipla", "call": "no", "name": "Item Placer (IPLA)", "what": "Set any item down on any block.", "alone": "Handy.", "together": "Handy.", "awaken": "Why I'd skip it: Made by Hand's Set Anything Down does exactly this.", "cost": "No cost while you play.", "ver": "6.5.6", "date": "2026-12-05", "lic": "MIT", "sides": "Both sides", "mb": 0.8, "deps": ["AkiLib (LGPL-2.1)", "Architectury (LGPL-3.0)"], "dl": 226955, "neo": "26.3.0.119, and a newer Architectury.", "pic": "https://modrinth.com/mod/ipla/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "yours", "slug": "magic-vibe-decorations", "call": "no", "name": "Magic Vibe Decorations", "what": "Witchy decor, crystals and potion shelves.", "alone": "Atmospheric.", "together": "Atmospheric.", "awaken": "Why I'd skip it: a strong look of its own that clashes with Awaken's.", "cost": "No cost while you play.", "ver": "4.0.0", "date": "2026-10-19", "lic": "All rights reserved", "sides": "Both sides", "mb": 1.2, "deps": [], "dl": 1872013, "neo": "", "pic": "https://modrinth.com/mod/magic-vibe-decorations/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "together", "slug": "kaffees_dual_ride", "call": "yes", "name": "Kaffee's Dual Ride", "what": "Two players ride one horse, the second sitting behind the first.", "alone": "Nothing for you alone.", "together": "Ride out together without her needing her own horse or having to keep up.", "awaken": "Works with vanilla horses. Our Riding Along (the gate-fight rider) is a different thing and doesn't clash.", "cost": "No cost.", "ver": "1.2.0", "date": "2026-10-17", "lic": "GPL-3.0", "sides": "Both sides", "mb": 0.4, "deps": [], "dl": 835084, "neo": "", "pic": "https://modrinth.com/mod/kaffees_dual_ride/gallery", "piclabel": "Pictures on Modrinth", "top": true}, {"g": "together", "slug": "room-for-two", "call": "yes", "name": "Room for Two", "what": "Two players can sleep in the same bed.", "alone": "Nothing for you alone.", "together": "One bed, side by side.", "awaken": "Needs a check with Dreams, which start from sleep. It's in beta, and its own licence needs a read before any public release.", "cost": "No cost.", "ver": "0.3.1 (beta)", "date": "2026-11-07", "lic": "Own licence (Sir Cow)", "sides": "Both sides", "mb": 0.1, "deps": [], "dl": 156380, "neo": "26.3.0.101 (0.3.1). Its older 0.3.0 may run on ours.", "pic": "https://modrinth.com/mod/room-for-two/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "together", "slug": "immersive-melodies", "call": "yes", "name": "Immersive Melodies", "what": "Real instruments (lute, flute, piano and more) that play whole songs, and everyone nearby hears them.", "alone": "Music by the fire.", "together": "Play a song to her, or play together as a duo.", "awaken": "It holds instruments in its own poses, so check them with our first-person arms.", "cost": "5 MB; no cost when nobody's playing.", "ver": "0.8.6+26.3", "date": "2026-12-05", "lic": "GPL-3.0", "sides": "Both sides", "mb": 5.6, "deps": [], "dl": 9572203, "neo": "26.3.0.119, and it has no older 26.3 build.", "pic": "https://modrinth.com/mod/immersive-melodies/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "together", "slug": "bl4cks-sit", "call": "yes", "name": "Sit", "what": "Right click a stair or slab with an empty hand to sit on it.", "alone": "A rest with a view.", "together": "Sitting side by side on a bench at sunset.", "awaken": "Makes the Hearth's seats real: it already counts stairs as seats. Nothing of ours uses an empty-hand click on a stair.", "cost": "No cost.", "ver": "v1.5.3", "date": "2026-10-03", "lic": "MIT", "sides": "Both sides", "mb": 0.1, "deps": [], "dl": 7161944, "neo": "", "pic": "https://modrinth.com/mod/bl4cks-sit", "piclabel": "Its Modrinth page (pictures in the write-up)", "top": true}, {"g": "together", "slug": "aliens-postal-service", "call": "no", "name": "Alien's Postal Service", "what": "A mailbox to send items to another player.", "alone": "Nothing for you alone.", "together": "Sending each other gifts.", "awaken": "Why I'd skip it: barely used (519 downloads), and in a shared world a gift is better handed over.", "cost": "No cost.", "ver": "1.2.1", "date": "2026-10-03", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.1, "deps": [], "dl": 519, "neo": "", "pic": "https://modrinth.com/mod/aliens-postal-service/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "together", "slug": "emotecraft", "call": "later", "name": "Emotecraft", "what": "Emotes: wave, dance, hug and more, picked from a wheel.", "alone": "Little.", "together": "Waving, dancing and hugging each other.", "awaken": "Not yet: it's in beta, and its full-body animations ride the same library as our casts, so our first-person arms would need a real check. Worth another look when it leaves beta.", "cost": "No cost.", "ver": "3.5.0-b.build.179 (beta)", "date": "2026-11-04", "lic": "GPL-3.0", "sides": "Client, optional on server", "mb": 2.2, "deps": ["Player Animation Library (already in the pack) (MIT)"], "dl": 8215862, "neo": "", "pic": "https://modrinth.com/mod/emotecraft", "piclabel": "Its Modrinth page (pictures in the write-up)", "top": false}, {"g": "food", "slug": "3d-placeable-food", "call": "yes", "name": "3D Placeable Food", "what": "Set cakes, pies, pizzas, meals and bowls on a table as real 3D food, and eat from there.", "alone": "Kitchens and tables that look used.", "together": "Cooking and setting the table for each other.", "awaken": "A little overlap with Set Anything Down (not built yet), but this is food you eat from the table. It's in beta.", "cost": "No cost while you play.", "ver": "3.1.0 (beta)", "date": "2026-10-24", "lic": "All rights reserved", "sides": "Both sides", "mb": 2.6, "deps": [], "dl": 2256898, "neo": "", "pic": "https://modrinth.com/mod/3d-placeable-food/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "food", "slug": "drink-beer-refill", "call": "yes", "name": "Drink Beer Refill", "what": "Brew drinks in a barrel and serve them in mugs: a tavern for the city.", "alone": "A reason to build a pub.", "together": "Running a little tavern together.", "awaken": "You brew by hand, so nothing automates.", "cost": "No cost while you play.", "ver": "1.4.2+neoforge", "date": "2026-11-21", "lic": "All rights reserved", "sides": "Both sides", "mb": 1.7, "deps": [], "dl": 1544517, "neo": "26.3.0.113 (1.4.2). Its older 1.4.1 may run on ours.", "pic": "https://modrinth.com/mod/drink-beer-refill/gallery", "piclabel": "Pictures on Modrinth", "top": false}, {"g": "food", "slug": "fish-of-thieves", "call": "yes", "name": "Fish of Thieves", "what": "Lots of new fish with colour variants that swim in the world, caught with a rod or a bucket.", "alone": "Rivers and seas feel fuller.", "together": "Fishing side by side is classic chill co-op.", "awaken": "Its fish join fishing's catch, so check our fishing perks still pay out.", "cost": "More fish in the water; a small cost near water.", "ver": "26.3.1.2-neoforge", "date": "2026-11-28", "lic": "MIT", "sides": "Both sides", "mb": 3.2, "deps": ["YACL (LGPL-3.0)"], "dl": 1802151, "neo": "", "pic": "https://modrinth.com/mod/fish-of-thieves", "piclabel": "Its Modrinth page (pictures in the write-up)", "top": false}, {"g": "food", "slug": "aquaculture", "call": "no", "name": "Aquaculture 2", "what": "Biome fish, new rods, hooks and baits, and fish you mount on the wall.", "alone": "Deep fishing.", "together": "Fishing together.", "awaken": "Why I'd skip it: it's a whole fishing system that changes vanilla's catch and clashes with our fishing perks.", "cost": "No cost while you play.", "ver": "2.11.3", "date": "2026-11-15", "lic": "All rights reserved", "sides": "Both sides", "mb": 0.7, "deps": [], "dl": 1373468, "neo": "", "pic": "https://modrinth.com/mod/aquaculture/gallery", "piclabel": "Pictures on Modrinth", "top": false}], "groups": [{"id": "build", "t": "More to build with", "p": "Macaw's set and a few friends give every house real roofs, windows, doors, bridges and paths. These change your builds the most."}, {"id": "life", "t": "Light, smoke and small life", "p": "Lamps, lanterns, chimney smoke, chimes and doors that swing make a finished town feel lived in."}, {"id": "furn", "t": "Furniture", "p": "One furniture mod now, or wait for Made by Hand's Stock. I'd take Macaw's now."}, {"id": "yours", "t": "Make it yours", "p": "Your own pictures, photos, flags and keepsakes. This is the part she'll probably love most."}, {"id": "together", "t": "Together", "p": "Small things that only matter with two of you: riding, sleeping, sitting and playing music side by side."}, {"id": "food", "t": "Kitchen, tavern and water", "p": "Food on the table, a pub and more fish."}], "yesmb": 83.0};
+const SKIP = [
+ ["Effortless Building","Mirrors, arrays and fill shapes for building. It's a planning tool, the kind of complexity the chill side stays away from."],
+ ["Jake's Build Tools","Wands that fill and copy blocks for you: the automation you asked to keep out."],
+ ["Stoneworks, Chisel Reborn","New block looks through a chisel. The Mallet already does this."],
+ ["Carry On","Pick up chests and animals. It fights our hands, and Made by Hand's Lift covers moving things."],
+ ["Waystones","Teleport stones. Awaken has its own travel."],
+ ["Cooking for Blockheads","A kitchen that cooks from your chests: storage and automation."],
+ ["Storage Delight, Crate Delight","Storage blocks. A Place for Everything is ours."],
+ ["Hardcore Revival","Downed, then revived by a friend. Together, All the Way already does this."],
+ ["Paragliders, Hang Glider, Ziplines Rezipped","Rope and Wings already does gliding and lines."],
+ ["Shippy Ships","Sailing ships. The skiff and the Far Landing are ours."],
+ ["Naturalist, Wilder Wild","New animals and nature. The Wild Lands and our creatures would be crowded."],
+ ["Starcatcher, Stardew Fishing","Fishing minigames. The chill side keeps minigames out."],
+ ["Visual Workbench","Items shown on the crafting table. Our crafting scene does this by hand."],
+ ["Paladin's Furniture","Modern kitchens and TVs: out of place in Awaken."],
+ ["Homeostatic","Temperature and thirst: chores."],
+ ["Comfortable Campfires, Sit Anywhere, StairSit","More sitting mods. Sit is enough."],
+ ["Biomes O' Plenty, TofuCraft","New biomes and worlds. Awaken's own lands decide the world."],
+ ["Minecraft Comes Alive","Villagers who marry and talk. Awaken's world has kin, not villages of people."],
+ ["Prefab, auto-replant mods","Ready-made houses and farms that replant themselves: automation."]
+];
+const LATER = [
+ ["Supplementaries and Amendments","26.1.2",1],["Handcrafted","1.21.1",1],["Farmer's Delight","1.21.1",1],["Another Furniture","1.21.1",1],
+ ["Exposure (film cameras)","1.21.1",1],["Refurbished Furniture","26.2",1],["Comforts (sleeping bags, hammocks)","26.2",1],["Joy of Painting","26.2",1],
+ ["Fairy Lights","1.21.1",1],["Chipped","1.21.1",1],["FramedBlocks","26.1.2",0],["Twigs","1.21.1",0],["Quark","no 26.3 build",0],
+ ["Etched (music discs)","1.21.1",0],["Nature's Spirit","26.1.2",0],["Regions Unexplored","26.1.2",0],["Clayworks","1.21.1",0],["Dramatic Doors","1.21.1",0],
+ ["Every Compat","26.1.2",0],["Let's Do (Vinery, Meadow, Farm & Charm, HerbalBrews, BeachParty, Furniture)","1.21.1",0],["Let's Do Bakery, Candlelight","1.20.1",0],
+ ["Immersive Aircraft","26.2",0],["Small Ships","1.21.4",0],["Tide (fishing)","1.21.5",0],["Bibliocraft","26.1.2",0],["LittleTiles","1.21.1",0],
+ ["Copycats+","1.21.1",0],["Create and Create Deco","1.21.1",0],["Decorative Blocks (the original)","1.20.4",0],["Hearth & Home","1.20.1",0],
+ ["Bountiful Fares, Brewin' and Chewin', Ocean's Delight","1.21.1",0],["Genshin Instruments","1.21.1",0],["Music Maker","26.2",0],["Gift Wrap","1.21.11",0],
+ ["Cozy Home","1.21.1",0],["Woodworks, Autumnity and the other Abnormals mods","1.21.1",0],
+ ["Beautify, Friends & Foes, Lovely Snails, Continuity, Better Lanterns, Blockus, Chef's Delight, Mailbox","26.3 on Fabric only",0],
+ ["Camerapture","its NeoForge build needs Fabric API, which 26.3 NeoForge lacks",0]
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CALL = {yes:"I'd add it", no:"I'd skip it", later:"Not yet"};
+const by = {}; D.mods.forEach(m => by[m.slug] = m);
+const picks = {}; let note = "";
+const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"});
+const card = m => `<article class="cd" id="m-${esc(m.slug)}" data-slug="${esc(m.slug)}">
+<div class="ch"><h3>${esc(m.name)}</h3><span class="call" data-c="${m.call}">${CALL[m.call]}</span></div>
+<p class="what">${esc(m.what)}</p>
+<dl class="dl"><dt>On your own</dt><dd>${esc(m.alone)}</dd><dt>Together</dt><dd>${esc(m.together)}</dd><dt>With Awaken</dt><dd>${esc(m.awaken)}</dd><dt>Cost</dt><dd>${esc(m.cost)}</dd></dl>
+${m.neo ? `<p class="neo"><b>Won't load on our NeoForge yet.</b> It needs ${esc(m.neo)}</p>` : ""}
+<p class="facts"><span>${esc(m.ver)}</span>, <span>${fmtDate(m.date)}</span>. ${esc(m.lic)}. ${esc(m.sides)}. <span>${m.mb} MB</span>. <span>${m.dl.toLocaleString("en-GB")} downloads</span>.${m.deps.length ? " Needs " + m.deps.map(esc).join(", ") + "." : ""}</p>
+<div class="cf"><a href="${esc(m.pic)}" target="_blank" rel="noopener">${esc(m.piclabel)}</a>
+<div class="pk" role="group" aria-label="Pick ${esc(m.name)}"><button type="button" class="y" data-v="yes" aria-pressed="false">Yes</button><button type="button" class="n" data-v="no" aria-pressed="false">No</button></div></div>
+</article>`;
+document.getElementById("groups").innerHTML = D.groups.map((g, i) => `<section class="band${i % 2 ? " alt" : ""}" aria-labelledby="g-${g.id}"><div class="in">
+<h2 id="g-${g.id}">${esc(g.t)}</h2><p class="gp">${esc(g.p)}</p>
+<div class="cards">${D.mods.filter(m => m.g === g.id).map(card).join("")}</div></div></section>`).join("");
+document.getElementById("wall").innerHTML = D.groups.map(g => `<div class="row"><h4>${esc(g.t)}</h4><div class="tiles">${D.mods.filter(m => m.g === g.id).map(m => `<a class="tl" href="#m-${esc(m.slug)}" data-slug="${esc(m.slug)}" data-call="${m.call}"><b>${esc(m.name)}</b><i>${CALL[m.call]}</i></a>`).join("")}</div></div>`).join("");
+document.getElementById("ten").innerHTML = D.mods.filter(m => m.top).map(m => `<li><a href="#m-${esc(m.slug)}">${esc(m.name)}</a></li>`).join("");
+document.getElementById("skip").innerHTML = SKIP.map(s => `<li><b>${esc(s[0])}.</b> ${esc(s[1])}</li>`).join("");
+document.getElementById("later").innerHTML = LATER.map(s => `<li><b>${esc(s[0])}</b> <span class="v">(${esc(s[1])})</span>${s[2] ? ' <span class="watch">Worth adding</span>' : ""}</li>`).join("");
+
+const statusEl = document.getElementById("status"), noteEl = document.getElementById("note");
+const say = t => { statusEl.textContent = t; };
+function paint() {
+  let y = 0, n = 0;
+  for (const m of D.mods) {
+    const p = picks[m.slug] || "";
+    if (p === "yes") y++; else if (p === "no") n++;
+    for (const el of document.querySelectorAll(`[data-slug="${m.slug}"]`)) {
+      if (p) el.dataset.pick = p; else delete el.dataset.pick;
+      if (el.classList.contains("tl")) el.querySelector("i").textContent = p === "yes" ? "You said yes" : p === "no" ? "You said no" : CALL[m.call];
+      for (const b of el.querySelectorAll(".pk button")) b.setAttribute("aria-pressed", String(b.dataset.v === p));
+    }
+  }
+  const open = D.mods.length - y - n;
+  document.getElementById("tally").textContent = y + n === 0 ? `Nothing picked yet. ${D.mods.length} cards to go.`
+    : `You've said yes to ${y} and no to ${n}. ${open ? open + " still open." : "All picked."}`;
+}
+
+let db = null, saving = false, again = false, timer = 0, pending = false, loaded = false, told = false;
+async function save() {
+  if (!db) { say("Picks can't be saved in this view. Open the page on claude.ai to save them."); return; }
+  if (saving) { again = true; return; }
+  saving = true; say("Saving…");
+  try {
+    await db.doc("picks/euan").set({schemaVersion: 1, picks: {...picks}, note, savedAt: new Date().toLocaleString("en-GB")});
+    say("Saved.");
+  } catch (e) {
+    say(e && e.code === "invalid_argument" ? "This view can read the picks but not change them." : "Couldn't save just now. Your last tap will go with the next one.");
+  }
+  saving = false;
+  if (again) { again = false; save(); }
+}
+const later = () => { pending = true; clearTimeout(timer); timer = setTimeout(() => { pending = false; save(); }, 400); };
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".pk button");
+  if (b) {
+    const slug = b.closest(".cd").dataset.slug;
+    if (picks[slug] === b.dataset.v) delete picks[slug]; else picks[slug] = b.dataset.v;
+    paint(); later();
+  }
+});
+document.getElementById("fill").addEventListener("click", () => {
+  for (const m of D.mods) if (!picks[m.slug]) picks[m.slug] = m.call === "yes" ? "yes" : "no";
+  paint(); later();
+});
+noteEl.addEventListener("input", () => { note = noteEl.value.slice(0, 4000); later(); });
+
+paint();
+const cl = window.claude;
+if (!cl || !cl.use) say("Picks can't be saved in this view. Open the page on claude.ai to save them.");
+else {
+  const wait = setTimeout(() => { if (!loaded) say("Saved picks can't be reached yet. Your taps still count on this screen."); }, 10000);
+  cl.use("db").then(d => {
+    if (!d) { clearTimeout(wait); say("Picks can't be saved in this view. Open the page on claude.ai to save them."); return; }
+    db = d;
+    db.doc("picks/euan").onSnapshot(s => {
+      if (!s.metadata.fromCache && !loaded) { loaded = true; clearTimeout(wait); }
+      if (saving || pending) return;
+      const v = s.exists ? s.data() : null;
+      if (v && v.picks && typeof v.picks === "object") {
+        for (const k of Object.keys(picks)) delete picks[k];
+        for (const [k, p] of Object.entries(v.picks)) if (by[k] && (p === "yes" || p === "no")) picks[k] = p;
+      }
+      if (v && typeof v.note === "string" && document.activeElement !== noteEl) { note = v.note; noteEl.value = v.note; }
+      paint();
+      if (loaded && !told) { told = true; say(v ? "Saved picks loaded. Tap to change any." : "No picks saved yet."); }
+    }, () => { clearTimeout(wait); say("Saved picks can't be reached. Your taps still count on this screen."); });
+  });
+}
+}
+</script>
+</body>
+</html>
