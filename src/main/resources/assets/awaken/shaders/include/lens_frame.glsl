@@ -27,7 +27,10 @@
 //        49 + 4k  its half-extents: along its track, across it, up
 //        50 + 4k  xy the track's direction on the ground (unit x, z); z its clock in seconds; w 1 / its billows' size
 //        51 + 4k  its colour in full light; w how much of the sun's or the moon's light it takes
-//   60-63 spare
+//   60   the plants (lens_plant.glsl): x, z the world's block x and z where the heightfield's ring starts (multiples of
+//        1024: a ring place plus these is the world's); y how far from a plant's quad a point may lie and still be on
+//        it, in blocks (0: no plants); w how far a surface's turn may be from the quad's (1 - cos)
+//   61-63 spare
 
 #include <awaken:lens_block.glsl>
 

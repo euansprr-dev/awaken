@@ -47,6 +47,7 @@ layout(location = 0) out vec4 fragColor;
 #ifdef LENS_LIGHT
 #include <awaken:lens_frame.glsl>
 #include <awaken:lens_height.glsl>
+#include <awaken:lens_plant.glsl>
 #include <awaken:lens_normal.glsl>
 #include <awaken:lens_storm_frame.glsl>
 #include <awaken:lens_air.glsl>
@@ -57,7 +58,8 @@ layout(location = 0) out vec4 fragColor;
 
 // The parameter texture (LensParams, 32x1): 0 flags and debug, 1-2 far plane and sun, 3-8 the look, 9 sunset, 10-11 fog,
 // 12 sun glow, 13 the story's moments, 14 holo focus, 15 far terrain's planes, 16 motion, 17-20 Lens 2's light, mist
-// and magic, 21 the camera under cover (LensParams); 22-31 free.
+// and magic, 21 the camera under cover, 22-24 the player's grade, 25 Lite, 26 the hand, 27-28 plants and the small shade
+// in the sun (LensParams); 29-31 free.
 #include <awaken:lens_block.glsl>
 
 #ifdef LENS_UNIFORMS
@@ -419,6 +421,8 @@ vec3 lensLight(vec3 c, vec3 p, vec3 quickNormal, float depth, float rdEnd, float
     }
     lrKept = lr;
     lrHave = true;
+    // how much lighter the ambient shade is here: open land in the sun, by day (below)
+    float aoLift = 0.0;
     if (sun > 0.0) {
         // solid blocks above this point in its own column (openAt)
         float open = 1.0;
@@ -435,10 +439,20 @@ vec3 lensLight(vec3 c, vec3 p, vec3 quickNormal, float depth, float rdEnd, float
         // one-pixel sides of path plates and block lips while the ground beside them lay in shade: bright rims round
         // every small edge at dusk, Euan 10 Nov.)
         float inMap = F(17).z > 0.0 ? 1.0 - smoothstep(F(17).z - 6.0, F(17).z - 1.0, max(abs(p.x), abs(p.z))) : 0.0;
-        float direct = lr.r * mix(1.0, smoothstep(-0.08, 0.3, dot(n, f14.xyz)), lowSun * (1.0 - inMap));
+        float turned = lowSun * (1.0 - inMap), face = smoothstep(-0.08, 0.3, dot(n, f14.xyz));
+        // a plant's blade lets the sun through (SPEC §22 "Plants"; parameter texel 28 r, plantSun): the side of a lit
+        // tuft turned from the sun keeps plantSun of it, green and gold, not the shade's near-black. (Inside the block
+        // map no face is shaded by its turn, and the light pass gives a plant no shade from its own tuft)
+        float through = P(28).r;
+        if (turned > 0.0 && face < through && lr.r > 0.0 && plantPixel(p, n)) face = through;
+        float direct = lr.r * mix(1.0, face, turned);
         // the Air: a low sun gives the ground little. Its light fades into the shade as it sinks, so dusk is one soft
         // light and not a floor of long streaks (each a gap between two far trees, stretched thirty blocks)
         direct *= mix(1.0, smoothstep(0.05, 0.55, f14.y), airOn() * (1.0 - f16.y));
+        // the small shade lifts a touch on open land in the sun, by day (SPEC §22 "Plants"; parameter texel 27 a,
+        // openLift): the ambient shade between the tufts of a sunlit meadow. Where the sun doesn't reach (a tree's
+        // shadow, a building's, a cave, under a roof) and by moonlight it is as deep as it was
+        aoLift = P(27).a * open * direct * f14.w * (1.0 - f16.y);
         // golden hour: the key warms and the shade deepens as the sun lowers (by its height, or the sunrise colour's
         // strength, texel 1 a, whichever is more), never by moonlight
         float golden = max(p1.a, 1.0 - smoothstep(0.1, 0.5, f14.y)) * (1.0 - f16.y);
@@ -470,7 +484,7 @@ vec3 lensLight(vec3 c, vec3 p, vec3 quickNormal, float depth, float rdEnd, float
         dbg = vec4(n * 0.5 + 0.5, direct);
     }
     // ambient occlusion everywhere, day or night (it only darkens), less of it far away
-    m *= mix(1.0, lr.g, l17.b * near * (1.0 - smoothstep(48.0, 96.0, dist)));
+    m *= mix(1.0, lr.g, l17.b * (1.0 - aoLift) * near * (1.0 - smoothstep(48.0, 96.0, dist)));
     c *= sqrt(m);
     c = max(mix(vec3(luma(c)), c, 1.0 + rich), 0.0);
     // rain wets what it falls on (open to the sky in its column; under leaves, a little): darker and a touch richer, and

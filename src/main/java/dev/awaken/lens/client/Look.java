@@ -21,7 +21,12 @@ final class Look {
             // and water and magic: reflections on water, heat shimmer, frost at the frame's edge, emissive glow
             WATER = 37, HEAT = 38, FROST = 39, GLOW = 40,
             // and the sky: how much of it Lens's own volumetric clouds cover (0: none, vanilla's stay)
-            CLOUDS = 41, SIZE = 42;
+            CLOUDS = 41,
+            // and plants (SPEC §22 "Plants"): how dark a plant's contact shadow is where it leaves the ground (a solid's
+            // is 1), how far along the sun's ray it reaches (blocks, up to 4), how much of the ambient shade a plant
+            // takes, how much sun a lit blade lets through to its shaded side, and how much the ambient shade lifts on
+            // open land in the sun by day
+            PLANT_SHADE = 42, PLANT_REACH = 43, PLANT_AO = 44, PLANT_SUN = 45, OPEN_LIFT = 46, SIZE = 47;
 
     /** The neutral look: the frame exactly as the game drew it, apart from the dither. */
     static float[] neutral() {
@@ -31,6 +36,10 @@ final class Look {
         v[BLOOM_THRESHOLD] = 1.0f;
         v[HAZE_START] = 0.4f;
         for (int i = 0; i < 3; i++) v[SHADE_TINT + i] = 1.0f;
+        // (a plant's shade as near a solid's as the numbers go: whole where it leaves the ground, over the longest reach,
+        // and the whole ambient shade; /awaken lens plants off is the old light exactly)
+        v[PLANT_SHADE] = v[PLANT_AO] = 1.0f;
+        v[PLANT_REACH] = 4.0f;
         return v;
     }
 
@@ -79,6 +88,11 @@ final class Look {
         num(o, "frost", v, FROST);
         num(o, "glow", v, GLOW);
         num(o, "clouds", v, CLOUDS);
+        num(o, "plantShade", v, PLANT_SHADE);
+        num(o, "plantReach", v, PLANT_REACH);
+        num(o, "plantAo", v, PLANT_AO);
+        num(o, "plantSun", v, PLANT_SUN);
+        num(o, "openLift", v, OPEN_LIFT);
         return v;
     }
 
@@ -115,6 +129,11 @@ final class Look {
             case "skyGlow" -> SKY_GLOW;
             case "water" -> WATER;
             case "glow" -> GLOW;
+            case "plantShade" -> PLANT_SHADE;
+            case "plantReach" -> PLANT_REACH;
+            case "plantAo" -> PLANT_AO;
+            case "plantSun" -> PLANT_SUN;
+            case "openLift" -> OPEN_LIFT;
             default -> -1;
         };
     }
