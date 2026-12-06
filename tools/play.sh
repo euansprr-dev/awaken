@@ -14,6 +14,9 @@
 #   --gradle  starts the game through Gradle's runClient as before 2026-12-06 (the game a child of the Gradle daemon).
 #   --no-chill  leaves out the building, decorating and together mods Euan picked on 6 Dec 2026 (the chill profile,
 #           SPEC 14.1), which --pack installs since his "add it to my play copy" the same day.
+#   --normal  runs the game at normal priority. By default it runs at high priority (nice -10, Euan 6 Dec: "When I'm
+#           playing that's the priority"): only an admin may raise a priority, so sudo asks for the Mac password once as
+#           play.sh starts (nothing asked when sudo needs none), and without it the game runs at normal priority.
 # Gradle only builds: `playLaunch --no-daemon` writes how runClient starts the game (build/play/launch.zsh) and exits,
 # then the game runs with plain java in its game folder, so no Gradle process (about 2 GB, and the game's parent) stays
 # in memory while you play (2026-12-06, SPEC §14). Its console goes to logs/play-<time>.log in the play copy; it still
@@ -29,9 +32,22 @@ TOGETHER=""
 HORIZON=""
 VIA_GRADLE=0
 CHILL=",chill"
+HIGH=1
+PRIORITY=-10
+KEEP=""
 for a in "$@"; do
-  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--gradle" ]; then VIA_GRADLE=1; elif [ "$a" = "--no-chill" ]; then CHILL=""; else ARGS+=("$a"); fi
+  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--gradle" ]; then VIA_GRADLE=1; elif [ "$a" = "--no-chill" ]; then CHILL=""; elif [ "$a" = "--normal" ]; then HIGH=0; else ARGS+=("$a"); fi
 done
+# High priority needs an admin: ask once now, before the install and the build, then keep sudo's ticket fresh until the
+# game is up (a first build can outlast its five minutes)
+if [ $HIGH = 1 ] && ! sudo -n true 2>/dev/null; then
+  echo "The game runs at high priority while you play. macOS asks for your Mac password once for that (--normal skips it)."
+  sudo -v -p "Mac password: " || { echo "No password given: the game runs at normal priority."; HIGH=0; }
+fi
+if [ $HIGH = 1 ]; then
+  ( while kill -0 $$ 2>/dev/null; do sudo -n -v 2>/dev/null; sleep 60; done ) &
+  KEEP=$!
+fi
 REF=${ARGS[1]:-build/awaken-v1}
 if [ ! -e "$PLAY/.git" ]; then
   git -C "$REPO" worktree add --detach "$PLAY" "$REF"
@@ -59,6 +75,7 @@ fi
 CEILING=43200
 # the way before 2026-12-06, and the fallback: Gradle builds and runs the game as its child, under gradle.sh's watchdog
 through_gradle() {
+  [ -n "$KEEP" ] && kill $KEEP 2>/dev/null
   exec "$PLAY/tools/gradle.sh" $CEILING runClient "${GAME_ARGS[@]}"
 }
 [ $VIA_GRADLE = 0 ] || through_gradle
@@ -102,6 +119,12 @@ echo "Starting the game without Gradle (console: $LOG)"
   exec "$PLAY_JAVA" "${PLAY_JVM[@]}" -cp "$PLAY_CP" "$PLAY_MAIN" "${PLAY_ARGS[@]}"
 ) >> "$LOG" 2>&1 & # appended, so the watchdog's lines below never land under the game's
 GAME=$!
+# high priority (--normal: as started); the game's threads all start after this, so they all take it
+if [ $HIGH = 1 ]; then
+  if sudo -n renice -n $PRIORITY -p $GAME >/dev/null 2>&1; then echo "The game runs at high priority (nice $PRIORITY)."
+  else echo "Couldn't raise the game's priority (sudo's ticket ran out): it runs at normal priority."; fi
+fi
+[ -n "$KEEP" ] && kill $KEEP 2>/dev/null
 OPENED=$SECONDS
 # a launch that can't start (a bad argument, a missing class) stops within seconds: then Gradle starts the game instead
 while kill -0 $GAME 2>/dev/null && [ $((SECONDS - OPENED)) -lt 10 ]; do sleep 0.5; done
