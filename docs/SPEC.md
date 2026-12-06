@@ -2210,7 +2210,7 @@ recommendations". Every mod was checked on Modrinth for 26.3 + NeoForge; no auto
   and Room for Two to 0.3.0 (0.3.1 needs .101). Immersive Melodies (only build needs .119) and Drink Beer Refill (both
   26.3 builds need .113) were picked but wait for a NeoForge update, which is its own job: every Turbo mixin is locked to
   the exact NeoForge and Sodium is pinned for a crash on .95. Read from each jar's `neoforge.mods.toml`.
-- **Not in Euan's play copy yet:** `tools/play.sh --pack --chill` adds it; the default leaves it out until he asks.
+- **In Euan's play copy** (6 Dec: "add it to my play copy"): `tools/play.sh --pack` installs it; `--no-chill` leaves it out.
 - **The Hearth reads the new furniture** by tag (`HearthContent.SEATS`, `TABLES`, `LIGHTS`, `CURTAINS`, files under
   `data/awaken/tags/block/hearth/`, every entry optional so the tags load with or without the mods; ids read from the
   pinned jars): Macaw's chairs, couches and chaises, Decorative Blocks' seats and Fantasy's benches, chairs, cushions,
