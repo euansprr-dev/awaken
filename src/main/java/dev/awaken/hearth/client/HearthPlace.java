@@ -59,6 +59,8 @@ final class HearthPlace implements BandPlaces.Place {
     private boolean anchor;
     private boolean showing, holdKey, holdMouse;
     private float leftScroll, leftTall, panelScroll, panelTall, hold;
+    /** The real pointer this frame, on the sheet, for a body to turn to: hover's "nowhere" (-10000) would turn it right round. */
+    private float lookX;
     private String panelFor = "";
     private @Nullable String tipTitle;
     private List<String> tipMore = List.of();
@@ -101,6 +103,7 @@ final class HearthPlace implements BandPlaces.Place {
     @Override
     public void draw(Sheet s, Hot hot, float mx, float my, float dt) {
         showing = true;
+        lookX = mx;
         KinStrip.ask();
         tipTitle = null;
         HearthView v = HomePage.view();
@@ -554,7 +557,7 @@ final class HearthPlace implements BandPlaces.Place {
             if (!b.name().isEmpty()) y = s.lines(b.title(), x, y, PW, Sheet.LABEL, Glass.a(s.label, 1F)) + 2;
             EntityType<?> body = KinStrip.body(b.kind());
             Kit.floor(s, x + PW / 2F, y + 176, 150);
-            if (body != null) Kit.creature(s, body, x + 60, y + 6, x + PW - 60, y + 190, (x + PW / 2F - mx) / 400F, 0F);
+            if (body != null) Kit.creature(s, body, x + 60, y + 6, x + PW - 60, y + 190, (x + PW / 2F - lookX) / 400F, 0F);
             y += 206;
             y = s.lines("Now: " + b.doing() + ".", x, y, PW, Sheet.BODY, Glass.a(Glass.TEXT, 1F)) + 6;
             y = s.lines(cap(b.feeling()) + ".", x, y, PW, Sheet.BODY, Glass.a(s.label, 1F)) + 6;
@@ -581,7 +584,7 @@ final class HearthPlace implements BandPlaces.Place {
                 y = s.lines(k.title(), x, y, PW, Sheet.TITLE, Glass.a(Glass.TITLE, 1F)) + 2;
                 EntityType<?> body = KinStrip.body(k.id());
                 Kit.floor(s, x + PW / 2F, y + 156, 150);
-                if (body != null) Kit.creature(s, body, x + 70, y + 6, x + PW - 70, y + 170, (x + PW / 2F - mx) / 400F, 0F);
+                if (body != null) Kit.creature(s, body, x + 70, y + 6, x + PW - 70, y + 170, (x + PW / 2F - lookX) / 400F, 0F);
                 y += 186;
             }
             y = s.lines(k.where(), x, y, PW, Sheet.BODY, Glass.a(s.label, 1F)) + 6;

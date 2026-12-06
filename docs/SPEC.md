@@ -24371,6 +24371,16 @@ correct and the names are actually correct").
   - **Seen from in front.** While a figure is read or drawn, `Figure.drawing()` is true: a weapon takes it as seen from outside
     whatever the camera (no first-person part: a gauntlet's sleeve stayed on the figure, two blocks up out of its arm, when the
     menu was opened in first person) and a gem's glow faces the picture, not the world's camera.
+  - **Turns, never tips** (`FigureLook`, 6 Dec 2026). Vanilla's turn (each angle `atan(offset / 40)` read as twenty degrees,
+    added on body and head) reaches a head 63 degrees round and 63 up with the whole body leant 31 back; fed a far pointer, the
+    Tasks armour picks stood thrown back and twisted (Euan: "if I go too far they glitch and look up"). A figure now looks at
+    the pointer as at a point on a plane 2.5 blocks in front of its eyes (pitch from the eyes, so a pointer on the face is looked
+    at straight; in blocks, so the same move turns it the same at every GUI scale), and every angle is exact up to 60% of its
+    limit, then eases into it: the head turns at most 50 degrees from facing you, the body follows with 45% of the turn up to
+    24, the head looks at most 30 up and 25 down, and the whole body tilts at most 4 (15% of the pitch). Nothing rolls and
+    nothing pivots round the feet. `followsAngle` (vanilla's angles, as `Kit.creature` passes them) keeps vanilla's small turns
+    exactly and holds a big or runaway one to the same limits. A caller passes the real pointer: hover's "nowhere" (-10000) is
+    for hover only (Tasks and the Hearth panel fed it to their bodies, which turned to a point far up and left).
 
 ### 57.2 The band's stage (`holo.client.BandStage`, geometry `holo.ui.StageLayout`)
 - K opens the stage: the band's glass as one plate (152,40 to 1680,884) with you (level, rank, XP) and the six places down the wrist
