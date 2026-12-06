@@ -6637,6 +6637,54 @@ magic.
   the held light's, not Lens's (a torch pressed to a block flooded from inside it, so the face looking at you kept the
   game's light 0; §28.3); Lens's shade and ambient occlusion take a face to about 45% at most, never to black. Tour
   `tools/autopilot/held-light-faces-look.txt` (a block row at arm's length, a cave mouth at sunset and a sealed room).
+- **Torches in the shade** (6 Dec; `lens_composite.glsl` `torchShare` and `lensLight`, `lens.client.LensBlockLight`;
+  frame texels 61 yzw, 62 xy and 63; Cinematic and Ultra). With "Light by day" (§28.3) a torch or a lantern leaves a
+  warm pool by day, and Swift shows it; Cinematic and Ultra darkened it with everything else under the shade above, so
+  a torch on a hut's floor at noon, or a lantern under a tree, sat in the same grey, cool shade as the rest. **The
+  rule**: the shade takes the sun's light, never a placed light's. A surface's block light comes from the game's own
+  light data near the camera, through the lightmap's own curve for block light alone (`level / (4 − 3 level)` × the
+  block factor, then the Brightness setting's step, as `day_lightmap.fsh` has them); under a lit sky the game's sum is
+  near 1, so that is block light's share of what the game drew. By the day's share (the lightmap's sky factor, 0.28 to
+  0.5 smoothstepped, as `day_lightmap.fsh`; 0 at night's 0.24): the sun model's darkening (the shade, its cool tint and
+  the Air's depth of it; a key above 1 is the sun's own and stays) gives that share back, √m + max(1 − √m, 0) × share,
+  and the ambient shade gives it back only where the sky lights the place (× `openAt`'s open, which fades to nothing
+  under 1 to 7 blocks of cover), so a cave's corners and a deep room's keep their ambient shade, where the torch's is
+  the only light. Brightness 0.5: block light 14 by a torch gives a share of 1 (the pool as on Swift), 11 about 0.77,
+  8 about 0.54, 5 about 0.32, 3 about 0.19, so the shade comes back along the pool's own falloff, and the torch's
+  flicker (the block factor) moves it as it moves the game's. Night (share 0), any pixel without block light, outside
+  the window and with the switch off take the old line unchanged. Lite runs no Lens shade (its composite skips
+  `lensLight`), so its pool was already Swift's.
+  **The block light** (`LensBlockLight`, `awaken:lens_block_light`, RGBA8 1032 × 644, 2.7 MB): the Sun Pass map's window
+  (8 × 8 chunks and 8 sections round the camera, a ring by world block mod 128), each section's block light copied from
+  the client light engine's own 4-bit layer (`getLayerListener(LightLayer.BLOCK).getDataLayerData`), kept as a mirror
+  and uploaded only when it changes. A texel holds four levels of one column (y mod 4 in r, g, b, a; each level × 17, so
+  the texel reads the level over 15); a 129 × 129 cell holds those levels for the whole ring, its last column and row
+  repeating its first so the GPU's own bilinear filter blends ring position 127 with 0; 32 cells, 8 across and 4 down,
+  below a copy of the cloud cells. **No seventeenth texture**: the lit composite already reads sixteen, all one shader
+  stage may have on Apple's GPUs without argument buffers (as **Light over the Air** found), so the block light comes in
+  through the composite's `CloudCell` input. `LensBlockLight` copies `lens_cloud_cells.png` (128 × 128, byte for byte)
+  into its texture's top left corner at creation and lays its cells below it; every lit composite's chain
+  (`tools/lens/block.py`, run after any chain change) binds `awaken:lens_block_light` there, filtered, and the composite
+  reads the cloud cells as before (`texelFetch` at their own texel, which no filter touches) and the block light from
+  row 128 down. Lite's composite and every other pass keep the cloud cells' own texture. The plain lit composite still
+  reads sixteen, the Tiles twins fourteen. A section entering the window is read nearest first (24 reads a tick, within
+  Lens's tick budget); the 27 round the camera are read again nine a tick (each about every 150 ms) and the rest of the
+  window in turn (all of it about every second), so a torch placed or broken shows within a few ticks. Eight sections
+  are uploaded a tick, a write per cell (four a section) and the repeated column and row where a section touches the
+  ring's edge; a slot that comes to hold another section is cleared first. The composite reads it half a block off the
+  surface (where the game's smooth light reads a face), filtered between the eight blocks round that point as smooth
+  light blends a face's corners: one filtered fetch, two where the two levels lie in two cells (one time in four).
+  Trusted within 46 blocks of the camera on x and z, eased out over the last six.
+  **Cost**: nothing per frame on the CPU; a tick's reading is a 2 KB compare a section (`lens cost` reports it as
+  "block light"). On the GPU only by day, within 46 blocks, where something is darkened (any channel of the sun
+  model's multiplier under 0.999, or the ambient shade under some open sky), and only in a chunk column that holds any
+  block light (texel 63, a bit a column: the open wild costs nothing); with no block light anywhere in the window the
+  frame's share is 0 and no pixel reads it. Where it runs: about 1.25 filtered fetches from a 2.7 MB texture whose
+  neighbouring pixels read the same texels, and some twenty instructions. Not measured (code only, Euan playing on the
+  Mac): the frame time in a torch-lit village at 4K, and how the pools read. **What it cannot do**: a light's own hue
+  is the game's (the lightmap's dimension tint; Lens only stops darkening it); the held light (§28.3 *By day*) is not
+  in the game's light data, so Lens's shade still darkens a held torch's glow by day.
+  `/awaken lens blocklight off|on|setting` for A/B: off is the old light exactly.
 - **Look fields** (looks*.json, inherited from `default`; texels 17-19): `light` 1.0, `shade` 0.32, `shadeTint`
   [0.86, 0.93, 1.14], `keyWarmth` 0.8, `ao` 0.65, `filmic` 1.0; L2: `mist` 0.5, `mistHeight` 48 (blocks), `fogGlow`
   0.15, `skyGlow` 0.3. Texel 19: r mist, g mistHeight/256, b fogGlow/2, a skyGlow.
@@ -11447,11 +11495,10 @@ same inputs (the same uniform block, the game's full-screen triangle) and marks 
 own draw is skipped. Sodium's terrain reads that texture (`u_LightTex` is `GameRenderer.lightmap()`), as do entities,
 items and particles, so all of them change together. Nothing of this runs, and the game draws its own lightmap from the
 next tick, when the setting is off, when an Iris shaderpack is on (it has its own light), when the pipeline didn't
-compile (it is optional), or after a draw throws once (logged). The held light follows it (*By day* above). Lens (Lite,
-Cinematic, Ultra) still darkens a torch's pool that lies inside a sun shadow: its shadows know the sky, not block
-light. Fixing that would take a block light volume beside `LensBlocks` (4 bits a block, its own 128-cube ring texture,
-re-read when light changes), sampled in `lens_light` at each pixel's block, and the shadow's darkening scaled by block
-light's share of the lightmap there in every composite variant, Mac-only to check; not built.
+compile (it is optional), or after a draw throws once (logged). The held light follows it (*By day* above). Lens's
+shade (Cinematic and Ultra; Lite has none) leaves a placed light's share of the light to it by day: §22 **Torches in
+the shade** (built 6 Dec: the game's block light near the camera in a ring texture, read in the composite where the
+shade is laid, through its cloud cells' input; the held light's glow is not in it).
 
 **Sounds and art.** 25 events `delve.*` synthesised by `tools/art/specs/audio_delve.py`; textures, models, loot,
 recipes, tags, worldgen and the star's loot by `tools/art/specs/delve.py` (`build_all.py delve`, `delve.py content`,

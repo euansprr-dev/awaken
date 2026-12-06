@@ -87,6 +87,9 @@ public final class LensClient {
     // the Sun Pass's block map (SPEC §22 "Steady Light"): which blocks near the camera stop the sun
     private static LensBlocks blocks;
     static final Identifier BLOCKS = Awaken.id("textures/effect/lens_blocks.png");
+    // the torches in the shade (SPEC §22 "Torches in the shade"): the block light near the camera
+    private static LensBlockLight blockLight;
+    static final Identifier BLOCK_LIGHT = Awaken.id("textures/effect/lens_block_light.png");
     // the lit air (SPEC §22 "Steady Light"): which air near the camera the sun reaches, for its rays
     private static LensLit litAir;
     // the sun map (SPEC §22): the height the sun reaches in each column, swept on a worker in place of a pass
@@ -120,7 +123,7 @@ public final class LensClient {
 
     // what Lens's own tick work costs the render thread (the heightfield, the block map, the lit air's hand-over): the
     // sum, the worst and the count since the last report
-    private static final long[] costSum = new long[3], costMax = new long[3];
+    private static final long[] costSum = new long[4], costMax = new long[4];
     private static int costTicks;
 
     private static void cost(int what, long nanos) {
@@ -133,8 +136,9 @@ public final class LensClient {
     public static String cost() {
         int n = Math.max(1, costTicks);
         String out = String.format(java.util.Locale.ROOT,
-                "tick cost over %d ticks, mean/worst ms: heightfield %.3f/%.2f, block map %.3f/%.2f, lit air %.3f/%.2f%s", costTicks,
-                costSum[0] / 1.0e6 / n, costMax[0] / 1.0e6, costSum[1] / 1.0e6 / n, costMax[1] / 1.0e6, costSum[2] / 1.0e6 / n, costMax[2] / 1.0e6,
+                "tick cost over %d ticks, mean/worst ms: heightfield %.3f/%.2f, block map %.3f/%.2f, lit air %.3f/%.2f, block light %.3f/%.2f%s",
+                costTicks, costSum[0] / 1.0e6 / n, costMax[0] / 1.0e6, costSum[1] / 1.0e6 / n, costMax[1] / 1.0e6, costSum[2] / 1.0e6 / n,
+                costMax[2] / 1.0e6, costSum[3] / 1.0e6 / n, costMax[3] / 1.0e6,
                 (litAir != null ? "; " + litAir.report() : "") + (sunMap != null ? "; " + sunMap.report() : ""));
         java.util.Arrays.fill(costSum, 0L);
         java.util.Arrays.fill(costMax, 0L);
@@ -329,6 +333,7 @@ public final class LensClient {
                         .then(lensSwitch("edgehold", LensClient::edgeHold))
                         .then(lensSwitch("plants", LensClient::plants))
                         .then(lensSwitch("eaves", LensClient::eaves))
+                        .then(lensSwitch("blocklight", LensClient::torches))
                         .then(lensSwitch("accent", LensClient::accentSwitch))
                         .then(lensSwitch("haze", LensClient::hazeSwitch))
                         .then(net.minecraft.commands.Commands.literal("small")
@@ -416,6 +421,13 @@ public final class LensClient {
     // Eaves (SPEC §22 "Eaves"; lens_light.fsh mapHolds): the contact shadows and the ambient shade leave a block the Sun
     // Pass holds to it, so open air hidden behind an eave's lip from below is not taken for solid
     private static @org.jspecify.annotations.Nullable Boolean forcedEaves;
+
+    // Torches in the shade (SPEC §22 "Torches in the shade"; lens_composite.glsl torchShare): by day the sun's shadow and
+    // the ambient shade leave a placed light's share of a surface's light to it
+    private static @org.jspecify.annotations.Nullable Boolean forcedTorches;
+    // the day's share, as the game's lightmap and day_lightmap.fsh take it: none at the night's sky factor (0.24), all of
+    // it from 0.5 (the same numbers as delve.client.DayLight's DAY_FROM and DAY_FULL)
+    private static final float TORCH_DAY_FROM = 0.28f, TORCH_DAY_FULL = 0.5f;
 
     // Dust and fog as air (SPEC §22): the volumes handed over for the frame being drawn (haze), written with its values
     public static final int HAZES = 3;
@@ -513,6 +525,21 @@ public final class LensClient {
             default -> null;
         };
         return "eaves " + (forcedEaves != null ? (forcedEaves ? "on" : "off: the old band under an eave") : "on (built in)");
+    }
+
+    /**
+     * {@code /awaken lens blocklight off|on|setting} (autopilot {@code lens blocklight}): for A/B in play. Off, the sun's
+     * shadow and the ambient shade darken a torch's pool as they darken anything else, as before (the light exactly as
+     * it was); on, by day they leave a placed light's share of the light to it.
+     */
+    public static String torches(String arg) {
+        forcedTorches = switch (arg.trim()) {
+            case "on" -> Boolean.TRUE;
+            case "off" -> Boolean.FALSE;
+            default -> null;
+        };
+        return "torches in the shade " + (forcedTorches != null ? (forcedTorches ? "on" : "off: the shade darkens a torch's pool, as before") : "on (built in)")
+                + (blockLight != null ? ", " + blockLight.report() : "");
     }
 
     /** One end of a reach in words: the texel width in art pixels and the blocks that is at this view, or "never". */
@@ -673,8 +700,11 @@ public final class LensClient {
             if (sunPass && blocks != null) blocks.tick(mc.level, at.getX(), at.getY(), at.getZ());
             if (sunMap != null) sunMap.tick(heightfield, moonLight ? -sunDir.x : sunDir.x, moonLight ? -sunDir.y : sunDir.y,
                     moonLight ? -sunDir.z : sunDir.z, at.getX(), at.getZ());
+            long t2 = System.nanoTime();
+            if (forcedTorches != Boolean.FALSE && blockLight != null) blockLight.tick(mc.level, at.getX(), at.getY(), at.getZ());
             cost(0, t1 - t0);
-            cost(1, System.nanoTime() - t1);
+            cost(1, t2 - t1);
+            cost(3, System.nanoTime() - t2);
         }
         rays = lit && sunHere && sunPass && air && (forcedRays != null ? forcedRays : true) && blocks != null && litAir != null;
         if (rays) {
@@ -929,11 +959,13 @@ public final class LensClient {
         // registered before the chain that reads them first loads: a post pass keeps the texture it found then
         heightfield = new LensHeightfield();
         blocks = new LensBlocks();
+        blockLight = new LensBlockLight();
         Minecraft.getInstance().getTextureManager().register(HEIGHT, heightfield.texture);
         litAir = new LensLit();
         sunMap = new LensSunMap();
         Minecraft.getInstance().getTextureManager().register(SUNMAP, sunMap.texture);
         Minecraft.getInstance().getTextureManager().register(BLOCKS, blocks.texture);
+        Minecraft.getInstance().getTextureManager().register(BLOCK_LIGHT, blockLight.texture);
         Minecraft.getInstance().getTextureManager().register(LIT, litAir.texture);
         Awaken.LOG.info("[lens] light ready (heightfield {}x{}, {} mips)", LensHeightfield.SIZE, LensHeightfield.SIZE, LensHeightfield.LEVELS);
     }
@@ -1034,6 +1066,15 @@ public final class LensClient {
         lensFrame.edgeHold(forcedEdgeHold == Boolean.FALSE ? 0f : EDGE_HOLD);
         lensFrame.plants(forcedPlants == Boolean.FALSE ? 0f : PLANT_EDGE, PLANT_TURN);
         lensFrame.eaves(forcedEaves != Boolean.FALSE);
+        // the torches in the shade: the day's share by the game's own lightmap inputs (its sky factor, as the lightmap
+        // takes it), so night is as it was; and the window only where it is kept (a lit chain under the overworld's sky)
+        var lightmap = Minecraft.getInstance().gameRenderer.gameRenderState().lightmapRenderState;
+        // (none at all where no block light is in the window: the composite then skips it for every pixel)
+        long columns = blockLight != null ? blockLight.columns() : 0L;
+        boolean torchesOn = forcedTorches != Boolean.FALSE && lit && sunHere && columns != 0L;
+        float day = Mth.clamp((lightmap.skyFactor - TORCH_DAY_FROM) / (TORCH_DAY_FULL - TORCH_DAY_FROM), 0f, 1f);
+        lensFrame.torches(torchesOn ? day * day * (3f - 2f * day) : 0f, blockLight != null ? blockLight.minY() : 0f,
+                torchesOn ? LensBlockLight.TRUSTED : 0f, lightmap.blockFactor, lightmap.brightness, columns);
         lensFrame.hazes(hazeAt, hazeIs, hazeN);
         hazeN = 0;
         lensFrame.write(state.cameraRenderState, state.playerRenderState, zeroToOne, lx, ly, lz, lightStrength, moonLight, rain,

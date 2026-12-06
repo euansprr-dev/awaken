@@ -32,7 +32,8 @@ final class LensFrame {
     static final int SUN = 21;
     /** The plants (lens_plant.glsl): where the heightfield's ring lies in the world, and the plant test's tolerances. */
     static final int PLANTS = 60;
-    /** Eaves (lens_light.fsh mapHolds): x 1 when a block the Sun Pass holds is left to it by the depth's marches. */
+    /** Eaves (lens_light.fsh mapHolds): x 1 when a block the Sun Pass holds is left to it by the depth's marches; yzw and
+     *  the next texel's xy the torches in the shade (lens_composite.glsl torchShare). */
     static final int EAVES = 61;
     final Texture texture = new Texture();
     private final ByteBuffer data = MemoryUtil.memAlloc(WIDTH * 16);
@@ -145,6 +146,22 @@ final class LensFrame {
 
     void eaves(boolean on) {
         eaves = on;
+    }
+
+    // torches in the shade (texels 61 yzw, 62 xy and 63; SPEC §22 "Torches in the shade", LensBlockLight): how much of a
+    // placed light's share the sun's shadow and the ambient shade leave it (0: none, the light as it was), the block
+    // light window's lowest y and trusted reach (0: no window), the game's lightmap inputs for block light alone (its
+    // block factor and the Brightness setting), and which of the window's chunk columns hold any block light
+    private float torch, torchMinY, torchReach, torchFactor, torchBrightness;
+    private long torchColumns;
+
+    void torches(float share, float minY, float reach, float blockFactor, float brightness, long columns) {
+        torch = share;
+        torchMinY = minY;
+        torchReach = reach;
+        torchFactor = blockFactor;
+        torchBrightness = brightness;
+        torchColumns = columns;
     }
 
     // dust and fog as air (SPEC §22): this frame's volumes, their centres in the world and the rest as the shader reads it
@@ -268,7 +285,7 @@ final class LensFrame {
             }
         }
         // 48-59: up to three volumes of dust or fog, four texels each (layout in lens_frame.glsl); 60 the plants;
-        // 61 eaves; 62-63 spare
+        // 61 eaves and the torches in the shade; 62-63 the torches in the shade
         for (int k = 0; k < LensClient.HAZES; k++) {
             int o = k * LensClient.HAZE_FLOATS, t = HAZE + k * 4;
             boolean on = k < hazeCount;
@@ -286,8 +303,13 @@ final class LensFrame {
         // point's column in the world, where the game's random offset for a plant lives; y and w the plant test's
         // tolerances
         put(PLANTS, (float) (Math.floor(x / ring) * ring), plantEdge, (float) (Math.floor(z / ring) * ring), plantTurn);
-        // 61: x 1 when the depth's marches leave a block the Sun Pass holds to it (eaves)
-        put(EAVES, eaves ? 1f : 0f, 0f, 0f, 0f);
+        // 61: x 1 when the depth's marches leave a block the Sun Pass holds to it (eaves); y how much of a placed light's
+        // share the shade leaves it, z the block light window's lowest y, w its trusted reach (0: none). 62: x the
+        // lightmap's block factor, y the Brightness setting. 63: the window's chunk columns that hold any block light,
+        // sixteen bits a component as whole numbers (exact in a float), chunk slot (z & 7) * 8 + (x & 7) from x's bit 0
+        put(EAVES, eaves ? 1f : 0f, torch, torchMinY, torchReach);
+        put(EAVES + 1, torchFactor, torchBrightness, 0f, 0f);
+        put(EAVES + 2, torchColumns & 0xFFFF, (torchColumns >>> 16) & 0xFFFF, (torchColumns >>> 32) & 0xFFFF, (torchColumns >>> 48) & 0xFFFF);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, WIDTH, 1);
 
         prevViewProj.set(viewProj);
