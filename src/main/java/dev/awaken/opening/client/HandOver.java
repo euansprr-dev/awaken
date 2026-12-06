@@ -19,10 +19,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Taking the band (SPEC §16.4, "The Registry ceremony"): Bram holds the Holo band out over the counter; you reach, your
- * hand closes on it (the band now in your fist, his hand empty), and you bring it back up into view, turning it once to
+ * Taking the band (SPEC §16.4, "The Registry ceremony"): the registrar holds the Holo band out over the counter; you
+ * reach, your hand closes on it (the band now in your fist, her hand empty), and you bring it back up into view, turning it once to
  * look at it, before it settles where your hand holds things (the server has put it in your selected slot by then, so
- * vanilla's hand takes over holding it). The view turns a little to him while the hand is out. Your feet never move.
+ * vanilla's hand takes over holding it). The view turns a little to the giver while the hand is out. Your feet never move.
  * Ilse's coal at the Wayfarers' fire is handed over the same way (SPEC §27.6, through {@link Cinema}).
  */
 final class HandOver {
@@ -47,12 +47,12 @@ final class HandOver {
         return active;
     }
 
-    /** Whoever near you holds a Holo band out (Bram behind the desk), or null. */
+    /** Whoever near you holds a Holo band out (the registrar behind the desk), or null. */
     static @Nullable LivingEntity holder(double within) {
         return holder(within, BandModule::isBand);
     }
 
-    /** Whoever near you holds out what {@code what} matches (Bram with the band, then the letters), or null. */
+    /** Whoever near you holds out what {@code what} matches (the registrar with the band, then the letters), or null. */
     static @Nullable LivingEntity holder(double within, java.util.function.Predicate<ItemStack> what) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null) return null;
@@ -145,7 +145,7 @@ final class HandOver {
         rig.fx = fx;
         rig.fz = fz;
         rig.handDistance = 0.75;
-        // rest under the frame, out to his hand, back up before your eyes (turning it to look), then down to holding
+        // rest under the frame, out to the giver's hand, back up before your eyes (turning it to look), then down to holding
         double restX = eye.x + fx * 0.4 + rx * side * 0.3, restY = eye.y - 0.9, restZ = eye.z + fz * 0.4 + rz * side * 0.3;
         double showX = eye.x + fx * 0.5 + rx * side * 0.08, showY = eye.y - 0.2, showZ = eye.z + fz * 0.5 + rz * side * 0.08;
         double x, y, z;

@@ -75,6 +75,11 @@ final class CitizensTests {
     private static void stations(GameTestHelper h) {
         Roster r = Roster.get();
         h.assertTrue(r != null, "the roster is in the jar");
+        // the Registry's desk (SPEC §16.4): "registrar" is Morwen Greave, a clerk of Bram's Association; names still find their own
+        int reg = r.castIndex(Roster.REGISTRAR), bram = r.namedIndex("bram");
+        h.assertTrue(reg >= 0 && r.job[reg] == Roster.CLERK && r.work[reg] == r.work[bram] && r.named[reg].isEmpty() && r.name(reg).equals("Morwen Greave"),
+                "the registrar is the Association's clerk Morwen Greave, got " + reg + " " + (reg >= 0 ? r.name(reg) : ""));
+        h.assertTrue(r.castIndex("bram") == bram, "a named citizen casts as themself");
         StreetNet g = net(r);
         CityPlan plan = CityPlan.get();
         // one home's column reaches everything the city uses, and every home

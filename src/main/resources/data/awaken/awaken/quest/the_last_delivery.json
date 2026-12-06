@@ -18,7 +18,7 @@
         "type": "collect",
         "target": "awaken:ilse_letters"
       },
-      "text": "Take the letters from Bram"
+      "text": "Take the letters from Morwen at the Registry desk"
     },
     {
       "id": "gate",

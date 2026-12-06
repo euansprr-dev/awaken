@@ -383,7 +383,7 @@ public final class OpeningModule {
                 p.teleportTo(server.overworld(), to.x, to.y, to.z, java.util.Set.of(), -90F, 30F, true);
             }
             case "letters" -> {
-                // the Registry's last beat (tours): Bram says what a hunter is for, then holds out the letters for Ilse
+                // the Registry's last beat (tours): Bram says what a hunter is for, then Morwen holds out the letters for Ilse
                 Progression.awaken(p);
                 OpeningStage.ensure(server.overworld(), at);
                 if (Story.prologue(p) != Prologue.REGISTRY) OpeningDirector.toRegistry(p);
