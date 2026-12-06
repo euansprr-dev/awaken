@@ -11328,10 +11328,33 @@ the feet.
   tinted as the world tints it, so grass and leaves come up green), additively in the light's colour, by how much the
   game's light curve (`v / (4 - 3v)`) at the flame's level less the distance would brighten it over the light already
   there (block light, or sky light less the sky's darkening): nothing in daylight, the most in a pitch-black cave, a
-  torch's floor at your feet about 0.58 of full. Gain ×1.15; turned to the flame (0.4 + 0.6 of the face's cosine, the
-  better of its corner's and its middle's, so a flame held right in front of a face lights all of it rather than its
-  corners' grazing angle; 0.8 for a plant's crossed quads); eased to nothing over the last 30% of the reach; light that went round a wall is at
-  least 0.55 a flood step away (less 1.2), so it is dim beyond a corner. At most 2,600 quads a frame for all lights.
+  torch's floor at your feet about 0.58 of full. Gain ×1.15; turned to the flame (0.4 + 0.6 of the cosine to the quad's
+  own normal, taken across its diagonals, so a plant's blade by the way it really stands and not the nearest axis the
+  game files it under, which read a blade facing the flame as edge-on; for a face the better of its corner's and its
+  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle); eased to
+  nothing over the last 30% of the reach; light that went round a wall is at least 0.55 a flood step away (less 1.2), so
+  it is dim beyond a corner. Only the faces the terrain draws, by the game's own face culling (`Block.shouldRenderFace`):
+  with leaves drawn opaque (cutout leaves off) a leaf's face against the next leaf was lit as a ghost of a leaf that
+  isn't there. Texels drop where the terrain's layer drops them: a solid quad, and leaves drawn opaque, keep every texel
+  (the copy once dropped a leaf's see-through texels and left them dark among lit ones), a cutout quad drops what is
+  under half, a translucent one is weighted by its own alpha.
+- *In the wind* (Euan 2026-12-06, at night in a meadow: "The shadows from light on grass and leaf blocks is broken too.
+  Looks dark and glitchy, and the light makes waves of weird shadows. And it doesn't light up the places facing you
+  sometimes"): with waving leaves and plants on (SPEC 15) the lit copies move exactly as the terrain under them.
+  Pipeline `awaken:pipeline/delve_lamp_sway` (`DelveRender.LIT_SWAY`) runs a copy of the waving terrain shader's sway:
+  the same wind texels in the block atlas's corner, the same marker, the same sums, each vertex carrying in UV2 the
+  marker its quad's baked colour has, the face its copy is nudged off (0.0015, taken off again before the sway) and the
+  layer. Drawn still, the light slid off swaying blades and leaves in bright ghosts, and a face that swayed toward you
+  hid its own light behind it. Sodium's shader can't include a file of ours, so the code is copied:
+  `assets/awaken/shaders/core/delve_lamp_sway.vsh`, the waving pack's `block_layer_opaque.vsh` and `terrain.SwayMath`
+  change together. Waving off (or not offered) no marker is baked and the copies sit still as before; if the pipeline
+  doesn't compile, the still `delve_lamp_lit` pass draws them.
+- *The quad budget*: 3,400 quads a frame for all lights (yours first), counted as the faces the terrain shows. It is
+  shared out by distance from the flame (`TorchGlow.plan`): each surface's quads as last drawn (kept across a flood's
+  swap; a new face counts 1, a new whole block 4) go into 0.25-block bands, nearest first, and where they run out the
+  light eases out over 1.5 blocks, a ring round the flame. It used to stop in the flood's own order, so in a dense
+  meadow or wood the last blades and leaves blinked off along a diamond. A hard stop at 1.25 × the share catches a frame
+  whose counts were short. The flood's caps (1,024 and 240 surfaces) are unchanged.
 - *In the open* it reads like the Ember: a soft pool at the feet under the flame (the city lanterns' profile, radius
   0.55 of the reach, 0.15 strength at level 15 in the dark, scaled by how dark it is there) and a halo at the hand
   (0.6 × √(level/15), half strength in daylight to full in the dark, a near-white core), hidden in your own first person.
@@ -11342,10 +11365,11 @@ the feet.
   and block (Euan, playing, 2026-11-11: "it stays exactly at your level ... weird cut off light effect in caves
   when you jump"). Tour: `tools/autopilot/heldlight-aloft-ci.txt`.
 - *Mods that already light held items* (LambDynamicLights, Sodium Dynamic Lights, Ryoamic Lights, Dynamic Lights): only
-  the pool and the halo are drawn. If the lit pipeline doesn't compile, the surfaces are skipped as the lamp's are.
+  the pool and the halo are drawn. If neither lit pipeline compiles, the surfaces are skipped as the lamp's are.
 - *Cost* (reasoned, not measured): the flood is at most 900 cells × 6 block lookups a frame while it runs (a few frames
   each time the flame enters a new block or a lit block changes; none while standing still between refreshes); drawing
-  is at most 1,024 + 7 × 240 surfaces' quads, 3,400 quads at most, with one model lookup each; the entity light is a
+  is at most 1,024 + 7 × 240 surfaces' quads, 3,400 quads at most, with one model lookup each, a neighbour lookup per
+  face for the culling and a distance per surface for the budget's plan; the sway runs on the GPU; the entity light is a
   distance to each live light per entity gathered; no allocation per frame. GameTests: `delve_held_light` holds the
   rules (which items, their level, reach and colour, the brighter hand), `delve_held_light_faces` the flood.
 

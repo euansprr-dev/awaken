@@ -57,8 +57,10 @@ vec3 _get_draw_translation(uint pos) {
 }
 
 // AWAKEN: waving leaves and swaying plants ----------------------------------------------------------------------
+// The held light runs a copy of this block too, to move its lit leaves and blades with these (SPEC 28.3,
+// assets/awaken/shaders/core/delve_lamp_sway.vsh: Sodium's shader can't include a file of ours, so it is copied).
 // A line-by-line mirror of dev.awaken.terrain.SwayMath (the GameTests and the client's probe run that copy): change one,
-// change the other. Smooth by construction: every sine takes a phase in turns reduced with fract first (a GPU's sine is
+// change the others. Smooth by construction: every sine takes a phase in turns reduced with fract first (a GPU's sine is
 // imprecise far from zero); time phases are whole turns in 2048 s (the clock's period, so its wrap is seamless);
 // spatial phases are whole turns in 4096 blocks (the period of the world positions rebuilt here: the camera is written
 // modulo 4096 and wraps at x = 0 and z = 0); wind direction, steady strength and gusts are 16-bit; the gust profile is
