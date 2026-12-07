@@ -7,6 +7,8 @@ import dev.awaken.gates.realms.kit.crawl.CrawlLand.Cave;
 import dev.awaken.gates.realms.kit.crawl.CrawlLand.Part;
 import dev.awaken.gates.realms.kit.crawl.Sculpt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
@@ -29,7 +31,10 @@ final class SporewellGrowth {
     /** One thing grown: its cells, and which of the three blocks each is. */
     private record Growth(int x0, int z0, int x1, int z1, List<int[]> cells) {}
 
-    private static final int STEM = 0, CAP = 1, GILLS = 2, LIGHT = 3;
+    private static final int STEM = 0, CAP = 1, GILLS = 2, LIGHT = 3, DIM = 4;
+    /** The light between the pools: unseen, and low enough that a pool still reads as one, so the rock's shape is seen everywhere. */
+    private static final BlockState FILL = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 8);
+    private static final double FILL_APART = 7;
 
     private final Sporewell land;
     private final List<Growth> grown = new ArrayList<>();
@@ -47,6 +52,8 @@ final class SporewellGrowth {
             if (size >= 6) standing(room, r, arena ? 5 : Math.max(2, (int) Math.round(room.rl * room.rw / 45)), arena);
             hanging(room, r);
         }
+        // last, so it is only ever in air that nothing else wanted
+        for (Part p : land.parts) if (p instanceof Cave || p instanceof Sculpt) fill(p);
     }
 
     void draw(V v, Sporewell.M m) {
@@ -57,7 +64,8 @@ final class SporewellGrowth {
                     case STEM -> m.stem;
                     case CAP -> m.cap;
                     case GILLS -> m.gills;
-                    default -> m.light;
+                    case LIGHT -> m.light;
+                    default -> FILL;
                 };
                 v.add(c[0], c[1], c[2], s);
             }
@@ -66,7 +74,7 @@ final class SporewellGrowth {
 
     /** Puts it in, if every one of its cells is the room's own air and nothing's there yet. */
     private boolean grow(List<int[]> cells) {
-        for (int[] c : cells) if (c[3] != LIGHT && used.contains(BlockPos.asLong(c[0], c[1], c[2]))) return false;
+        for (int[] c : cells) if (c[3] < LIGHT && used.contains(BlockPos.asLong(c[0], c[1], c[2]))) return false;
         int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
         for (int[] c : cells) {
             used.add(BlockPos.asLong(c[0], c[1], c[2]));
@@ -83,6 +91,23 @@ final class SporewellGrowth {
     private boolean over(Cave room, int x, int y, int z) {
         int f = room.feet2(x, z);
         return f != Sporewell.NONE && room.open(x, y, z) && y >= Part.airFrom(f) + 3 && land.hangs(room, x, y, z);
+    }
+
+    /** Dim lights through a place's air, three over its floor and about seven apart. */
+    private void fill(Part p) {
+        List<int[]> made = new ArrayList<>();
+        for (int x = p.x0; x <= p.x1; x++) for (int z = p.z0; z <= p.z1; z++) {
+            List<int[]> floors = p instanceof Sculpt lane ? lane.floors(x, z) : p.feet2(x, z) == Sporewell.NONE ? List.of() : List.of(new int[]{p.feet2(x, z)});
+            for (int[] f : floors) {
+                int y = Part.airFrom(f[0]) + 3;
+                while (y > Part.airFrom(f[0]) && !p.open(x, y, z)) y--;
+                if (!p.open(x, y, z) || used.contains(BlockPos.asLong(x, y, z))) continue;
+                boolean near = false;
+                for (int[] o : made) near |= sq(o[0] - x) + sq(o[1] - y) + sq(o[2] - z) < FILL_APART * FILL_APART;
+                if (!near) made.add(new int[]{x, y, z, DIM});
+            }
+        }
+        if (!made.isEmpty()) grow(made);
     }
 
     // ---- shelves ----------------------------------------------------------------------------------------------------
@@ -283,14 +308,14 @@ final class SporewellGrowth {
         List<int[]> cells = new ArrayList<>();
         for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
             double far = Math.hypot(dx, dz);
-            // only where the roof is this one's: a step in it would leave the rim in the air
-            if (far > size || room.roof(x + dx, z + dz) != roof || land.open(x + dx, roof, z + dz) || !over(room, x + dx, roof - 1, z + dz)) continue;
+            if (far > size || !over(room, x + dx, roof - 1, z + dz)) continue;
             cells.add(new int[]{x + dx, roof - 1, z + dz, CAP});
             if (far <= size - 0.9 && over(room, x + dx, roof - 2, z + dz)) cells.add(new int[]{x + dx, roof - 2, z + dz, GILLS});
         }
         boolean lit = false;
         for (int[] c : cells) lit |= c[3] == GILLS;
-        if (lit && cells.size() >= 5) grow(cells);
+        // its middle is under rock; a roof with a step in it may have cut a piece of the rim off from that
+        if (lit && cells.size() >= 5 && joined(cells)) grow(cells);
     }
 
     /** Whether every cell can be reached from the first by faces: no brim cut off by a lump of rock is left in the air. */
