@@ -1089,6 +1089,20 @@ of `AwakenConfig.Client`.
   (`gateBeats`, default on) switches the beats; `BeatSkin.named(id)` looks up our own `rope`, `anchor_ring`, `drainpipe`,
   `trellis`, `wall_ivy` and `hanging_ladder` blocks by name (a ladder when one is missing); a perch's marksman is the
   realm country's theme lookout (`RealmCountry.marksman`); `core.api.FightsHooks.gentle(player)` halves a caught fall.
+- `dev.awaken.core.api.Trees` — **nothing leaves part of a tree in the air** (7 Dec 2026, Euan: "there's still a lot of
+  floating tree issues in like villages or monuments or just all the different things like this"). One rule for every
+  cause. A piece is the logs and leaves that touch each other (faces, edges, corners); it stands if any block of it has,
+  on one of its faces, something that can hold it: solid ground or anything built (a wall, fence, chain, lantern, a block
+  entity). Plants, bamboo, cocoa, hanging moss, bracket fungus and snow hold nothing; a fallen trunk may lie on water.
+  A piece that nothing holds goes, with what grew on it; whether its leaves are persistent or its logs stripped makes no
+  difference (the village sweep skipped both, which left Hazelford's Wild Lands crowns and dead trunks hanging).
+  `settle(level, chunk)` judges a chunk; `cut(level, cleared)` only what touched blocks just cleared, for whoever clears
+  land during play (`Cottage.fell`, `Growth`'s new plot, `SkyRig`'s openings); `keep(Keeper)` leaves a piece with a
+  block a module hangs on purpose (hero trees, a monument's scene). `core.TreeTidy` settles every **new** overworld chunk
+  once, when it and the eight round it are whole (after every structure and feature, whatever their order, ours, the
+  game's or a mod's), 1.5 ms a tick at most, marked in the chunk so an unloaded one is judged when it returns. Nothing
+  under sea level less 8 is looked at. Other dimensions hang things on purpose and are left alone; off under GameTests
+  (test `trees_nothing_hangs`). The gates' own felling (§7) stays: it also takes a crown that only leans on a neighbour.
 
 ---------------------------------------------------------------------------------------------------------------------
 

@@ -358,6 +358,7 @@ public final class Cottage {
     static void fell(ServerLevel level, BlockPos base) {
         List<BlockPos> todo = new ArrayList<>(List.of(base));
         java.util.Set<BlockPos> seen = new java.util.HashSet<>(todo);
+        var cleared = new it.unimi.dsi.fastutil.longs.LongArrayList();
         int removed = 0;
         while (!todo.isEmpty() && removed < 600) {
             BlockPos p = todo.remove(todo.size() - 1);
@@ -369,11 +370,14 @@ public final class Cottage {
             if (Math.abs(p.getX() - base.getX()) > reach + 2 || Math.abs(p.getZ() - base.getZ()) > reach + 2) continue;
             level.setBlock(p, Blocks.AIR.defaultBlockState(), log ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS);
             removed++;
+            cleared.add(p.asLong());
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 BlockPos n = p.offset(dx, dy, dz);
                 if (n.getY() >= base.getY() && seen.add(n)) todo.add(n);
             }
         }
+        // a bough past the reach, or a crown of leaves that never fall, would hang (SPEC §12, "Trees")
+        dev.awaken.core.api.Trees.cut(level, cleared);
     }
 
     // ---- the search (runtime: a restart mid-search just leaves the offer open) ------------------------------------
