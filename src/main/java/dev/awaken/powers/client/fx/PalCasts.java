@@ -7,6 +7,7 @@ import com.zigythebird.playeranim.api.PlayerAnimationFactory;
 import com.zigythebird.playeranimcore.animation.layered.IAnimation;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.MirrorModifier;
+import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
 import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.enums.PlayState;
 import com.zigythebird.playeranimcore.enums.State;
@@ -34,6 +35,7 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * A second layer above the casts plays other modules' clips (the Awakened Body's moves) through
  * {@link PlayerClips}, which this class installs; a move's pose then wins over a cast's for as long as it runs.
+ * A third, above both, is worked out as it is drawn ({@link PlayerClips.Live}: the Arms' weapon moves).
  */
 final class PalCasts {
     private PalCasts() {}
@@ -44,6 +46,9 @@ final class PalCasts {
     /** Other modules' clips (body moves): above the casts, so a slide or a roll keeps its whole body. */
     private static final Identifier MOVES = Awaken.id("player_clips");
     private static final int MOVES_PRIORITY = 1600;
+    /** Bodies posed as they are drawn (weapon moves): above both, and only the parts they pose. */
+    private static final Identifier LIVE = Awaken.id("player_live");
+    private static final int LIVE_PRIORITY = 1700;
     /** Bendable Cuboids draws bends: play each clip's bent twin. */
     private static final boolean BENT = ModList.get().isLoaded("bendable_cuboids");
     private static boolean broken;
@@ -59,12 +64,40 @@ final class PalCasts {
         }
     }
 
+    /** Asks {@link PlayerClips#live()} for this avatar's bones. */
+    private static final class LiveLayer implements IAnimation {
+        private final Avatar avatar;
+
+        LiveLayer(Avatar avatar) {
+            this.avatar = avatar;
+        }
+
+        @Override
+        public boolean isActive() {
+            PlayerClips.Live l = broken ? null : PlayerClips.live();
+            return l != null && l.active(avatar.getId());
+        }
+
+        @Override
+        public void get3DTransform(PlayerAnimBone bone) {
+            PlayerClips.Live l = broken ? null : PlayerClips.live();
+            if (l == null) return;
+            try {
+                bone.bend = l.bone(avatar.getId(), bone.getName(), bone.position, bone.rotation, bone.bend);
+            } catch (RuntimeException ex) {
+                fail(ex);
+            }
+        }
+    }
+
     static void init() {
         // every Avatar (players, mannequins) gets our layers on the client; server-side avatars get none
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, PRIORITY,
                 avatar -> avatar.level().isClientSide() ? new Layer(avatar) : null);
         PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(MOVES, MOVES_PRIORITY,
                 avatar -> avatar.level().isClientSide() ? new Layer(avatar) : null);
+        PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LIVE, LIVE_PRIORITY,
+                avatar -> avatar.level().isClientSide() ? new LiveLayer(avatar) : null);
         PlayerClips.install(new PlayerClips.Player() {
             @Override public boolean play(int entityId, String clip, int fadeIn) {
                 return PalCasts.play(MOVES, entityId, clip, fadeIn);
@@ -155,6 +188,7 @@ final class PalCasts {
     private static void fail(Throwable ex) {
         if (broken) return;
         broken = true;
+        PlayerClips.install(null); // nothing can play: whoever asks keeps its own vanilla pose
         Awaken.LOG.warn("Player Animation Library clips failed; using the vanilla poses from now on", ex);
     }
 }

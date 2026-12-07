@@ -171,7 +171,7 @@ final class ArmsHands {
      * {@code j}: the style's own (Swing Studio round 8: across the body in view, its tip up to the left; Euan 2026-10-29:
      * "blocking with most weapons hides the weapon under your view"), else vanilla 1.8's block turn.
      */
-    private static void guardMove(FpSwings.@Nullable Style st, boolean ours, float g, float j, int inv, org.joml.Vector3f d,
+    static void guardMove(FpSwings.@Nullable Style st, boolean ours, float g, float j, int inv, org.joml.Vector3f d,
                                   org.joml.Quaternionf q, boolean off) {
         if (off && FpSwings.offGuard(st, d, GQ2) || FpSwings.guard(st, ours, d, GQ2)) {
             d.mul(g);

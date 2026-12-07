@@ -8578,7 +8578,8 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
     chips fly off where the blade struck, and the first-person view kicks a little; the drive's whoosh as it leaves
     the set. Vanilla's own hit sound (every 4 ticks, out of step with the blows) is hushed on a block a chop is
     showing (NeoForge's `PlaySoundEvent`).
-  - Third person: the body plays `arms_chop` / `arms_hack` (loops with `_end` settles, `ArmsClips`; posed for
+  - Third person (since 2026-12-07 the body follows these same keys, §25 "Third person is first person, seen from
+    outside"; the clips here are for a weapon with none): the body plays `arms_chop` / `arms_hack` (loops with `_end` settles, `ArmsClips`; posed for
     vanilla's hold, the item square to the forearm: the axe cocked high beside the head and driven down until its
     head points into the wood, the blade set out at the side clear of the head and cut down across the front), each
     clip's tick 0 where the hands enter the loop, so the body's blow lands with the sound; it starts again on the hands' next
@@ -8647,7 +8648,7 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
   ticks after the charge's mark. In third person nobody near sees a waiting strike (`ArmsServer.shown`): no swing, no
   swish, no clip. The fighter's own body starts its held draw with the hands, over the same ticks, and a tap's strike clip
   takes it over; everyone else's copy of it starts on the server's word at the mark, over 5 ticks (`ArmsBodies.SEEN_DRAW`,
-  was 2), and the weapon's wrist comes round with the clip (`ArmsWrist`; it snapped on at once). A riposte, Slipcut,
+  was 2), and the weapon comes round with the arm (`ArmsThird`). A riposte, Slipcut,
   Undercut or Plunge starts as it always did, and a press held on through one draws after its blow.
   Tests `arms_tap_or_hold`, `arms_dagger_click` and `arms_draw_smooth` (every style, from rest and from each chain strike's
   recovery: no frame steps further than the curve or the motion it came in on). A block under the
@@ -8916,7 +8917,45 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
   as they stand, and bake, splice, rerig and the rig's inject run it; the audit counts a one-sided head's own side
   only. GameTest `arms_fp_swings` holds the Toll's mouth away from the eye in both first-person hands, names the four
   in faced3 and holds every turn home by its move's end.
-- **Third person, the wrist** (Euan 2026-10-26: "hold third person to the same working parts"; then "it's
+- **Third person is first person, seen from outside** (Euan 2026-12-07: "all third person animations are completely
+  broken compared to first person... he's just like spinning it around his body", "literally just make them one to one
+  to the path that first person makes"). The bodies played clips and wrist keys baked from what first person was in
+  October; first person was re-keyed many times after and most of them never were. Measured on the shipped data with no
+  game running: the Longsword's first strike turns the blade 300 degrees in first person and turned it 921 in third,
+  travelling the other way at the hit; the Chainblade 228 and 928, the Precursor 202 and 1004; the Twinblades 120-150
+  degrees off at the hit. Now nothing is baked for third person: each frame a fighter is drawn `ArmsThird` reads the keys
+  first person plays (`FpSwings`) at the same point of the same move and `ThirdPose` (plain maths, common) puts them on
+  the body, so the views can't part again and a new weapon with first-person keys needs nothing more.
+  - **The weapon** keeps first person's turn exactly, at every moment (a one-faced head's turn in the fist too). Its grip
+    goes to the same place before the figure's eye as it has before yours, its distance from the shoulder eased onto an
+    arm's length (first person's hands are further out than an arm is long). The fist's middle closes on the grip (a haft
+    at `grip3`). **The arm** is solved onto it: with Bendable Cuboids an elbow (never past 126 degrees, down and out),
+    without it a straight arm that hangs lower when the hand is drawn in. No stretching. **The chest** turns with the
+    weapon (43 degrees at most, 0.75 rad), and standing still the leading foot steps in. **Two-handed** weapons are held
+    nearer the middle and side-on, the off hand closed below the grip, or on a haft wherever its arm reaches. **Pairs and
+    the shield** play each hand's own keys; the Gauntlets are worn, so they go as the arm goes.
+  - **Out of the body**: pushed forward only as far as it must be, at most 4-5 px, then tipped about the fist by at most
+    half a radian. That tip is the only thing that ever turns a weapon away from first person's, and it is 0 at the hit
+    of every Gatewrought move measured.
+  - **The same clock**: your own body reads the hands' (`ArmsPredict`: the launch, the draw, the plunge, the hit's freeze
+    and bite). Anyone else's runs from the server's word of the move and stops in a landed blow as long as what it struck.
+    A change of source is carried by `SwingBlend` like the hands; after a move the body keeps its last pose 4 ticks (the
+    chain's next press) and lowers to vanilla's hold over 7, at once for a dodge, a slide or a cast. The guard, its jolt
+    (a deflect throws the weapon at the blow, a block is knocked back), the heavy's draw and the chop are the same. The
+    swing follows 0.6 of the look up and down, and the feet come round to where you look.
+  - **How it is drawn**: `PlayerClips.Live`, a layer above every clip of ours (`PalCasts`, priority 1700), poses the arms,
+    the chest, the legs a little and a vanilla item's turn; our own weapons are set in the fist by `WeaponRenderer`. A left
+    main arm and vanilla swords, axes and the mace get all of it (they had no wrist before). Without the Player Animation
+    Library a fighter keeps vanilla's arm swing. The dodge keeps its clips.
+  - Superseded, and kept only as the fallback for a style with no keys: the move, guard, charge and chop clips in
+    `arms_moves.json` and everything the two entries below and "One-faced heads" say of third person's wrist (`wrist3`,
+    `wrist3s`, `wrist3t`, `flipped3`, `ArmsWrist`, which is gone). Re-baking them is no longer part of a weapon's work.
+  - Checked offline through vanilla's own hold, all 16 styles' 179 moves, both kinds of arm, a left hand, looking up,
+    down and aside: the weapon's turn is first person's but for the tip above, the grip in the fist; a weapon goes
+    2 px or less into the body on most styles and about 3 on some Axes and Greatblades, for a moment (the worst of the
+    104 held weapons, the Sovereign Axe's slide cut, 3.9). GameTest
+    `arms_third_person` holds the turn and the elbow for every move.
+- **Third person, the wrist** (superseded 2026-12-07, above; Euan 2026-10-26: "hold third person to the same working parts"; then "it's
   literally going through his body"): vanilla's third-person hold sets a weapon across the fist, square to the
   forearm, and a vanilla arm has no wrist, so the forearm's roll swings the blade round rather than turning its edge,
   and the shared poses swept long blades through the head, the body and the legs (a chop led with the other side of
@@ -8952,7 +8991,7 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
   poses for the longest and widest weapons (the Greatblade's, the Twinblades' far blade, some Longswords): those need
   their own third-person poses and two-handed grips, not a wrist. The scythe leads point first in third person; its haul back through
   the target is first person's.
-- **Third person from first person's blade** (the Katana, Greatblade, Maul, Spear, Glaive, Scythe, War-staff and
+- **Third person from first person's blade** (superseded 2026-12-07, above; the Katana, Greatblade, Maul, Spear, Glaive, Scythe, War-staff and
   Twinblades; the Scythe since 2026-11-03 from its own keys, "Hand-keyed moves" below; Euan 2026-10-26: "how are we gonna get that exactly the same as first person... so that it genuinely
   looks really, really good", then "roll the blade-first third-person rig out to the maul, spear, glaive, scythe,
   war-staff and twinblades"; tools/art/specs/arms_rig4.py). First person is designed from the blade (its path, the edge

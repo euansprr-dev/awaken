@@ -382,7 +382,7 @@ public final class FpSwings {
 
     /**
      * Third person: the wrist's turn of the weapon in the right or the left arm at {@code t} ticks of a move's clip, into
-     * {@code out} (about the weapon's grip, in its item frame; ArmsWrist): its working side laid into the blow and the
+     * {@code out} (about the weapon's grip, in its item frame; the clips' own, not read by the game since {@link ThirdPose}): its working side laid into the blow and the
      * weapon kept out of the body. {@code straight}: the straight clip plays (no Bendable Cuboids), its own keys where it
      * has them. False (out left alone) when it doesn't turn.
      */

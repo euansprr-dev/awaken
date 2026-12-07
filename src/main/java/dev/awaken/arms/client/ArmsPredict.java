@@ -452,6 +452,11 @@ public final class ArmsPredict {
         return launchRate > 0 ? launchRate : 1F;
     }
 
+    /** The same ticks for the body (ArmsThird), which leaves them for the hands; 0 when this isn't a launch. */
+    static float launch() {
+        return launchBlend;
+    }
+
     /** The ticks a launch gives the hands to reach its strike, once; 0 when this isn't a launch. */
     static float takeLaunch() {
         float b = launchBlend;
@@ -1146,7 +1151,7 @@ public final class ArmsPredict {
                 ArmsAudio.clash(p, by, size);
                 int yaw = yawTo(p, by);
                 ArmsHands.parry(Mth.sin(Mth.wrapDegrees(yaw - p.getYRot()) * Mth.DEG_TO_RAD));
-                ArmsBodies.jolt(p);
+                ArmsBodies.jolt(p, true);
                 ArmsFx.clash(p, yaw, c.light());
             }
             case ArmsPayloads.BLOCK -> {
@@ -1159,7 +1164,7 @@ public final class ArmsPredict {
                 CombatFeedback.kick(side * 1.2F, 2.2F, side * 0.8F, 6);
                 ArmsAudio.block(p);
                 ArmsHands.jolt(side, 0.85F);
-                ArmsBodies.jolt(p);
+                ArmsBodies.jolt(p, false);
                 ArmsFx.guardSpark(p, yaw, false);
             }
             case ArmsPayloads.SHOT -> {
@@ -1169,7 +1174,7 @@ public final class ArmsPredict {
                 boolean deflected = r.aux() == ArmsPayloads.DEFLECT;
                 float side = Mth.sin(Mth.wrapDegrees(r.aux2() - p.getYRot()) * Mth.DEG_TO_RAD);
                 ArmsHands.jolt(side, deflected ? 1F : 0.7F);
-                ArmsBodies.jolt(p);
+                ArmsBodies.jolt(p, false);
                 ArmsFx.guardSpark(p, r.aux2(), deflected);
                 if (deflected) {
                     CombatFeedback.kick(-side * 0.6F, -1.1F, 0.7F, 6);
@@ -1314,21 +1319,24 @@ public final class ArmsPredict {
                 Archetypes.Loaded st = by instanceof net.minecraft.world.entity.LivingEntity l ? Arms.styleOf(l.getMainHandItem()) : null;
                 Blow b = Blow.unpack(s.aux2());
                 int ms = b.kill() && ArmsComfort.killMoment() ? ArmsRules.killHitstop(s.aux()) : s.aux();
-                if (by != null) hitFx(by, s.entity(), st, b, ms);
+                if (by != null) {
+                    hitFx(by, s.entity(), st, b, ms);
+                    ArmsThird.held(by, ms); // their swing stops in it too
+                }
                 CombatFeedback.hitstop(s.entity(), ms);
             }
             case ArmsPayloads.BREAK -> BROKEN.put(s.entity(), ticks + s.aux());
             case ArmsPayloads.DEFLECT -> {
                 Entity e = mc.level.getEntity(s.entity());
                 if (e != null) {
-                    ArmsBodies.jolt(e);
+                    ArmsBodies.jolt(e, true);
                     ArmsFx.clash(e, yawTo(e, mc.level.getEntity(s.other())), ArmsComfort.clash() ? ArmsRules.clash(s.aux()).light() : 0F);
                 }
             }
             case ArmsPayloads.SHOT -> {
                 Entity e = mc.level.getEntity(s.entity());
                 if (e != null) {
-                    ArmsBodies.jolt(e);
+                    ArmsBodies.jolt(e, false);
                     ArmsFx.guardSpark(e, s.aux2(), s.aux() == ArmsPayloads.DEFLECT);
                 }
             }
