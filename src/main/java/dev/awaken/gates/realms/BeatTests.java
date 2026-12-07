@@ -26,7 +26,7 @@ import java.util.Random;
 /**
  * Gates in Motion's checks (SPEC §72): every beat alone at its smallest and largest, facing each way, proved with the
  * body's own rules on plain stone; every rolled kind's crawl on today's plan, walked, routed, float-checked and with no
- * move it doesn't need; a gate opened before the beats keeps its layout; every kind's skin keeps the shapes the beats
+ * move it doesn't need and a run-up to everything you slide into; a gate opened before the beats keeps its layout; every kind's skin keeps the shapes the beats
  * were proved on; the Broodwarren's slide; a fall on a line; what a player has been shown, saved.
  */
 public final class BeatTests {
@@ -57,24 +57,25 @@ public final class BeatTests {
     }
 
     public static void register() {
-        // a beat alone, at its smallest and its largest, at its own rank and at S, both sides, facing each of the four ways:
+        // a beat alone, at its smallest and its largest, at its own rank and at S, both sides, as a gate from before the
+        // run-ups has it and as a new one does, facing each of the four ways:
         // every move it asks for holds with the body's rules on plain stone, the slow way and the fast way
         AwakenTests.register("beats_each_holds_alone", 2400, h -> {
             List<String> bad = new ArrayList<>(), never = new ArrayList<>();
             int built = 0, proved = 0;
             for (Beat b : Beat.values()) {
                 boolean any = false;
-                for (Rank rank : new Rank[]{b.rank, Rank.S}) for (double t : new double[]{0, 1}) for (int side : new int[]{1, -1}) for (int[] f : FACINGS) {
+                for (Rank rank : new Rank[]{b.rank, Rank.S}) for (double t : new double[]{0, 1}) for (int side : new int[]{1, -1}) for (int plan : new int[]{RealmPlan.RUN_UPS - 1, RealmPlan.CURRENT_VERSION}) for (int[] f : FACINGS) {
                     BeatLine L = new BeatLine("t", 0, 64, 0, f[0], f[1]);
                     Beats.pad(L, 4);
-                    if (!Beats.build(b, L, t, side, rank, new Random(72L + b.ordinal() * 31L + rank.ordinal()))) continue;
+                    if (!Beats.build(b, L, t, side, rank, plan, new Random(72L + b.ordinal() * 31L + rank.ordinal()))) continue;
                     any = true;
                     built++;
                     Beats.pad(L, 4);
                     L.s.done();
                     List<String> fails = MoveProof.failures(L.s.view(Sculpt.PLAIN), L.moves, rank);
                     proved += L.moves.size();
-                    String at = b.name() + " at " + rank + " size " + t + " side " + side + " facing " + f[0] + "," + f[1] + ": ";
+                    String at = b.name() + " at " + rank + " size " + t + " side " + side + " plan " + plan + " facing " + f[0] + "," + f[1] + ": ";
                     if (!fails.isEmpty()) bad.add(at + fails.getFirst());
                     if (b.onTheWay() && b.asks() && L.moves.stream().noneMatch(Land.Move::needed)) bad.add(at + "asks for nothing");
                 }
@@ -96,7 +97,7 @@ public final class BeatTests {
         AwakenTests.register("beats_crawls_play", 9600, h -> {
             List<String> bad = new ArrayList<>();
             EnumMap<Land.Family, Integer> fams = new EnumMap<>(Land.Family.class);
-            int lines = 0, fell = 0, holds = 0, lessons = 0, runs = 0;
+            int lines = 0, fell = 0, holds = 0, lessons = 0, runs = 0, slides = 0;
             Map<String, Integer> shafts = new java.util.TreeMap<>();
             for (int k = 0; k < CRAWLS.length + 6; k++) {
                 String program = CRAWLS[k % CRAWLS.length];
@@ -115,6 +116,10 @@ public final class BeatTests {
                 FloatCheck.Report r = FloatCheck.scan(land, -half, -half, half, half);
                 if (!r.clean()) bad.add(at + r.summary());
                 for (String n : WalkCheck.needlessMoves(land)) bad.add(at + "needless " + n);
+                for (WalkCheck.RunUp u : WalkCheck.runUps(land)) {
+                    slides++;
+                    if (u.tooShort()) bad.add(at + "only " + u.cells() + " to run up" + (u.drop() ? " from the foot of a drop" : "") + ": " + MoveProof.describe(u.move()));
+                }
                 if (land.lines().isEmpty()) bad.add(at + "no lines at all");
                 // the families each line has a move of: asked for (wall, ledge, grip, low) or the way's flow, which anyone can take
                 Map<String, java.util.Set<Land.Family>> byLine = new java.util.HashMap<>();
@@ -130,7 +135,7 @@ public final class BeatTests {
                 if (land instanceof GeneratedCrawl<?> g) for (String n : g.beatRun().log()) Awaken.LOG.info("[beats] {}fallback {}", at, n);
             }
             for (String line : bad) Awaken.LOG.error("[beats] crawl: {}", line);
-            Awaken.LOG.info("[beats] crawls: {} runs, {} lines, {} fell back, {} holds, {} lessons, families {}, shafts that are wells {}", runs, lines, fell, holds, lessons, fams, shafts);
+            Awaken.LOG.info("[beats] crawls: {} runs, {} lines, {} fell back, {} holds, {} lessons, {} slides, families {}, shafts that are wells {}", runs, lines, fell, holds, lessons, slides, fams, shafts);
             if (!bad.isEmpty()) h.fail(bad.size() + " crawls are wrong, the first: " + bad.getFirst());
             for (Land.Family f : List.of(Land.Family.LOW, Land.Family.WALL, Land.Family.LEDGE, Land.Family.GRIP, Land.Family.FLOW)) {
                 if (!fams.containsKey(f)) h.fail("no line asked for anything of the " + f + " family");
@@ -138,6 +143,7 @@ public final class BeatTests {
             // the sweep's bar is 3% of legs; a sample this small is let off to a tenth
             if (lines > 0 && fell * 10 > lines) h.fail(fell + " of " + lines + " lines fell back to the old crossing");
             if (holds == 0) h.fail("no line has a fight on it");
+            if (slides == 0) h.fail("no line has anything to slide into");
             if (lessons == 0) h.fail("no line teaches anything");
             h.succeed();
         });
@@ -151,8 +157,8 @@ public final class BeatTests {
                 if (!two.lines().isEmpty() || !two.holds().isEmpty() || !two.lessons().isEmpty()) h.fail(at + "plan 2 has lines, holds or lessons");
                 if (!legs(one).equals(legs(two))) h.fail(at + "plan 2's route isn't plan 1's");
                 if (one.moves().size() != two.moves().size() || one.courses().size() != two.courses().size()) h.fail(at + "plan 2's moves or courses aren't plan 1's");
-                Land three = crawl(program, Rank.C, seed, RealmPlan.CURRENT_VERSION);
-                if (three.lines().isEmpty()) h.fail(at + "today's plan has no lines");
+                Land now = crawl(program, Rank.C, seed, RealmPlan.CURRENT_VERSION);
+                if (now.lines().isEmpty()) h.fail(at + "today's plan has no lines");
             }
             h.succeed();
         });
@@ -188,6 +194,8 @@ public final class BeatTests {
             if (land.lessons().stream().noneMatch(l -> l.family() == Land.Family.LOW)) h.fail("the slide teaches nothing");
             List<String> needless = WalkCheck.needlessMoves(land);
             if (!needless.isEmpty()) h.fail("a walk gets round the slide: " + needless.getFirst());
+            // it is laid with two cells before it: the root's own floor and the lead from it are the rest of its run-up
+            for (WalkCheck.RunUp u : WalkCheck.runUps(land)) if (u.tooShort()) h.fail("only " + u.cells() + " to run up to the throat's slide");
             if (!brood(1).lines().isEmpty()) h.fail("the Broodwarren before plan 3 has a line");
             h.succeed();
         });

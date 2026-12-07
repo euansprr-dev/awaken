@@ -2,6 +2,7 @@ package dev.awaken.gates.realms.kit.crawl;
 
 import dev.awaken.Awaken;
 import dev.awaken.gates.realms.Land.Family;
+import dev.awaken.gates.realms.RealmPlan;
 import dev.awaken.gates.realms.check.MoveProof;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.progression.Rank;
@@ -43,8 +44,8 @@ public final class Composer {
         }
     }
 
-    /** One beat of a line: which, its size (0 an E gate's, 1 an S gate's), the side it's on, the seed of its small rolls. */
-    public record Step(Beat beat, double t, int side, long seed) {}
+    /** One beat of a line: which, its size (0 an E gate's, 1 an S gate's), the side it's on, the seed of its small rolls, the gate's plan. */
+    public record Step(Beat beat, double t, int side, long seed, int plan) {}
 
     /** How a run's lines are going so far: the families met, the last beat, the signature, the fallbacks. */
     public static final class Run {
@@ -54,8 +55,16 @@ public final class Composer {
         /** Whether the run has had its chase (from B) and its first perch (from C) yet (SPEC §72.5). */
         boolean chased, perched;
         @Nullable Beat last;
+        /** How many landing slides the run's lines have so far (since the run-ups a run has few of them). */
+        int dropSlides;
         int fallbacks;
         final List<String> log = new ArrayList<>();
+        /** The gate's plan version: what its beats are laid as. */
+        final int plan;
+
+        public Run(int plan) {
+            this.plan = plan;
+        }
 
         public int fallbacks() {
             return fallbacks;
@@ -126,7 +135,7 @@ public final class Composer {
             if (fights.chase()) L.hold(dev.awaken.gates.realms.Land.HoldKind.CHASE, 1, 0, L.feet, 1, 3 + (ord >= Rank.S.ordinal() ? 1 : 0));
             for (int i = 0; i < steps.size(); i++) {
                 Step st = steps.get(i);
-                if (!Beats.build(st.beat(), L, st.t(), st.side(), rank, new Random(st.seed()))) return false;
+                if (!Beats.build(st.beat(), L, st.t(), st.side(), rank, st.plan(), new Random(st.seed()))) return false;
                 if (i == fights.perch()) L.hold(dev.awaken.gates.realms.Land.HoldKind.PERCH, L.a - 2, 0, L.feet, 1, ord >= Rank.A.ordinal() ? 2 : 1);
                 Beats.stairs(L, stairs[i]);
                 Beats.pad(L, 2);
@@ -191,9 +200,12 @@ public final class Composer {
         return Math.clamp(base + (r.nextDouble() - 0.6) * 0.25, 0, 1);
     }
 
-    /** The longest a line may be at a rank (cells along): long lines across whole rooms only at the top. */
-    public static int longestAt(Rank rank) {
-        return 40 + 6 * Math.min(5, rank.ordinal());
+    /**
+     * The longest a line may be at a rank (cells along): long lines across whole rooms only at the top. Ten more since the
+     * run-ups, or a line with a slide in it would have lost a beat for them.
+     */
+    public static int longestAt(Rank rank, int plan) {
+        return (plan >= RealmPlan.RUN_UPS ? 50 : 40) + 6 * Math.min(5, rank.ordinal());
     }
 
     // ---- composing ------------------------------------------------------------------------------------------------------
@@ -212,10 +224,10 @@ public final class Composer {
                 && allowed.contains(acc.signature().family) && r.nextInt(3) == 0;
         int signAt = sign ? r.nextInt(n) : -1;
         for (int i = 0; i < n; i++) {
-            Beat b = i == signAt && acc.signature() != last ? acc.signature() : pick(run, rank, acc, allowed, last, wantDy - dySoFar, fams, steps.size(), r);
+            Beat b = i == signAt && acc.signature() != last ? acc.signature() : pick(run, rank, acc, allowed, last, wantDy - dySoFar, fams, steps, steps.size(), r);
             if (b == null) break;
             double t = b == acc.signature() && i == signAt ? Math.min(1, sizeAt(rank, r) + 0.35) : sizeAt(rank, r);
-            steps.add(new Step(b, t, r.nextBoolean() ? 1 : -1, r.nextLong()));
+            steps.add(new Step(b, t, r.nextBoolean() ? 1 : -1, r.nextLong(), run.plan));
             if (b.asks()) fams.add(b.family);
             dySoFar += b.dy;
             last = b;
@@ -227,21 +239,22 @@ public final class Composer {
             Beat prev = k > 0 ? steps.get(k - 1).beat() : run.last;
             EnumSet<Family> others = EnumSet.copyOf(allowed);
             others.removeAll(fams);
-            Beat b = others.isEmpty() ? null : pick(run, rank, acc, others, prev, wantDy, EnumSet.noneOf(Family.class), k, r);
-            if (b != null && (k + 1 >= steps.size() || steps.get(k + 1).beat() != b)) steps.set(k, new Step(b, sizeAt(rank, r), r.nextBoolean() ? 1 : -1, r.nextLong()));
+            Beat b = others.isEmpty() ? null : pick(run, rank, acc, others, prev, wantDy, EnumSet.noneOf(Family.class), steps, k, r);
+            if (b != null && (k + 1 >= steps.size() || steps.get(k + 1).beat() != b)) steps.set(k, new Step(b, sizeAt(rank, r), r.nextBoolean() ? 1 : -1, r.nextLong(), run.plan));
         }
         // a side route now and then, never on the way (from D: more often)
         if (sideRoutes && r.nextDouble() < (rank.ordinal() >= Rank.D.ordinal() ? 0.35 : 0.2)) {
             List<Beat> sides = new ArrayList<>();
             for (Beat b : Beat.values()) if (!b.onTheWay() && b.rank.ordinal() <= rank.ordinal()) sides.add(b);
-            if (!sides.isEmpty()) steps.add(r.nextInt(steps.size() + 1), new Step(sides.get(r.nextInt(sides.size())), 0.5, r.nextBoolean() ? 1 : -1, r.nextLong()));
+            if (!sides.isEmpty()) steps.add(r.nextInt(steps.size() + 1), new Step(sides.get(r.nextInt(sides.size())), 0.5, r.nextBoolean() ? 1 : -1, r.nextLong(), run.plan));
         }
 
         // every step proved on its own on this kind's blocks: rolled again, then something simpler, then left out
         List<Step> kept = new ArrayList<>();
         for (Step st : steps) {
             Step ok = prove(run, st, rank, paint, r, kept.isEmpty() ? run.last : kept.getLast().beat());
-            if (ok != null) kept.add(ok);
+            // one turn to a line: two bring it back on itself, and whatever comes after it has to go through it
+            if (ok != null && !(run.plan >= RealmPlan.RUN_UPS && ok.beat() == Beat.CORNER && has(kept, Beat.CORNER))) kept.add(ok);
         }
         boolean asks = false;
         for (Step st : kept) asks |= st.beat().asks();
@@ -283,6 +296,7 @@ public final class Composer {
                 if (st.beat().onTheWay()) run.count.merge(st.beat().family, 1, Integer::sum);
                 if (st.beat().onTheWay()) run.total++;
                 if (st.beat() == acc.signature()) run.signed = true;
+                if (st.beat() == Beat.DROPSLIDE) run.dropSlides++;
             }
             for (int i = kept.size() - 1; i >= 0; i--) if (kept.get(i).beat().onTheWay()) {
                 run.last = kept.get(i).beat();
@@ -295,7 +309,7 @@ public final class Composer {
     }
 
     /** The next beat: the kind's lean, the height still to make, no family past 40% of the run, never the last again. */
-    static @Nullable Beat pick(Run run, Rank rank, Accents acc, Set<Family> allowed, @Nullable Beat last, int remaining, Set<Family> inLine, int index, Random r) {
+    static @Nullable Beat pick(Run run, Rank rank, Accents acc, Set<Family> allowed, @Nullable Beat last, int remaining, Set<Family> inLine, List<Step> line, int index, Random r) {
         List<Beat> pool = new ArrayList<>();
         List<Double> w = new ArrayList<>();
         double sum = 0;
@@ -307,6 +321,13 @@ public final class Composer {
             if (b.dy != 0 && Integer.signum(remaining) == b.dy) x *= 2;
             else if (b.dy != 0 && Integer.signum(remaining) == -b.dy && Math.abs(remaining) >= 4) x *= 0.35;
             if (run.count.getOrDefault(b.family, 0) + 1 > cap) x *= 0.05;
+            // the one beat that is both a drop and a slide was in half the lines of a run that goes down: never twice in a line,
+            // and rarer each time the run has had one
+            if (b == Beat.DROPSLIDE && run.plan >= RealmPlan.RUN_UPS) {
+                if (has(line, b)) continue;
+                x *= Math.pow(0.3, run.dropSlides);
+            }
+            if (b == Beat.CORNER && run.plan >= RealmPlan.RUN_UPS && has(line, b)) continue;
             // a line's own families: from C a second one is wanted
             if (rank.ordinal() >= Rank.C.ordinal() && inLine.size() == 1 && inLine.contains(b.family)) x *= 0.5;
             // the newest beats of a rank come up more at it (what this rank is the first to have)
@@ -325,6 +346,11 @@ public final class Composer {
         return pool.getLast();
     }
 
+    private static boolean has(List<Step> line, Beat b) {
+        for (Step st : line) if (st.beat() == b) return true;
+        return false;
+    }
+
     /** What a beat that won't hold becomes: one of its family a rank lower, else the plainest beat of the family. */
     static @Nullable Beat simpler(Beat b, Rank rank, @Nullable Beat last) {
         Beat best = null;
@@ -341,7 +367,7 @@ public final class Composer {
         if (why == null) return st;
         Step at = st;
         for (int k = 1; k <= 6; k++) {
-            at = new Step(st.beat(), Math.max(0, st.t() - 0.12 * k), r.nextBoolean() ? 1 : -1, r.nextLong());
+            at = new Step(st.beat(), Math.max(0, st.t() - 0.12 * k), r.nextBoolean() ? 1 : -1, r.nextLong(), run.plan);
             if (proveAlone(at, rank, paint) == null) {
                 run.note(st.beat() + " rolled again " + k + "x (" + why + ")");
                 return at;
@@ -349,7 +375,7 @@ public final class Composer {
         }
         Beat easy = simpler(st.beat(), rank, last);
         while (easy != null) {
-            Step e = new Step(easy, Math.max(0, st.t() - 0.2), st.side(), r.nextLong());
+            Step e = new Step(easy, Math.max(0, st.t() - 0.2), st.side(), r.nextLong(), run.plan);
             if (proveAlone(e, rank, paint) == null) {
                 run.note(st.beat() + " became " + easy + " (" + why + ")");
                 return e;
@@ -366,13 +392,13 @@ public final class Composer {
 
     /** Why one step fails on its own between two pads, in this paint, or null when it holds. */
     static @Nullable String proveAlone(Step st, Rank rank, Paints paint) {
-        String key = st.beat() + "/" + Math.round(st.t() * 20) + "/" + st.side() + "/" + st.seed() + "/" + Math.min(rank.ordinal(), Rank.D.ordinal()) + "/" + paint.kind();
+        String key = st.beat() + "/" + Math.round(st.t() * 20) + "/" + st.side() + "/" + st.seed() + "/" + st.plan() + "/" + Math.min(rank.ordinal(), Rank.D.ordinal()) + "/" + paint.kind();
         String done = PROVED.get(key);
         if (done != null) return done.isEmpty() ? null : done;
         BeatLine L = new BeatLine("proof", 0, 96, 0, 0, 1);
         Beats.pad(L, 3);
         String why;
-        if (!Beats.build(st.beat(), L, st.t(), st.side(), rank, new Random(st.seed()))) why = "no size of it holds";
+        if (!Beats.build(st.beat(), L, st.t(), st.side(), rank, st.plan(), new Random(st.seed()))) why = "no size of it holds";
         else {
             Beats.pad(L, 3);
             L.s.done();

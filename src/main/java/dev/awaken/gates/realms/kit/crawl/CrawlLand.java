@@ -1191,11 +1191,12 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
      * rules, and put in the land as a rolled line is: its piece, its moves, its holds, the first lesson of a family the
      * land hasn't taught yet, its traps, the Course that puts a fall back on its ledges (free at E and D) and its line.
      * Returns the cell past it (x, feet, z) for the way on, or null when it won't hold there, and then nothing of it is
-     * kept and the way is the land's own. Call before {@link #done}.
+     * kept and the way is the land's own. Call before {@link #done}. A slide is laid with two cells before it, at every plan:
+     * the land's own floor is the rest of its run-up, six at least (SPEC §72.2; {@code WalkCheck.runUps} reads it there).
      */
     protected final int @org.jspecify.annotations.Nullable [] handBeat(String leg, Beats.Beat b, double t, int x, int feet, int z, int dx, int dz) {
         BeatLine L = new BeatLine(leg, x, feet, z, dx, dz);
-        if (!Beats.build(b, L, t, 1, ctx.rank(), new java.util.Random(seed ^ leg.hashCode()))) return null;
+        if (!Beats.build(b, L, t, 1, ctx.rank(), dev.awaken.gates.realms.RealmPlan.RUN_UPS - 1, new java.util.Random(seed ^ leg.hashCode()))) return null;
         L.s.done();
         M m = mats();
         if (!dev.awaken.gates.realms.check.MoveProof.failures(L.s.view(paint(m, L.s)), L.moves, ctx.rank()).isEmpty()) return null;

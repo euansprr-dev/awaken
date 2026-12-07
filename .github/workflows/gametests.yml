@@ -82,6 +82,10 @@ jobs:
         if: env.MODE == 'bench'
         run: |
           fail=0
+          # the pictures need Minecraft's own models and textures: from the game jar Gradle has just made
+          ./gradlew --console=plain classes > bench-classes.log 2>&1 || { grep -E 'error:|What went wrong' -A6 bench-classes.log | head -60; exit 1; }
+          unzip -qo "$(ls build/moddev/artifacts/minecraft-patched-*-merged.jar build/moddev/artifacts/minecraft-patched-*.jar 2>/dev/null | grep -v sources | head -1)" 'assets/minecraft/*' -d "$RUNNER_TEMP/art" || echo "no vanilla art"
+          export AWAKEN_PREVIEW_ART="$RUNNER_TEMP/art/assets"
           for t in ${TARGET//,/ }; do
             n=$(basename "$t" .txt); n=${n##*:}
             for s in ${SEEDS:-1}; do

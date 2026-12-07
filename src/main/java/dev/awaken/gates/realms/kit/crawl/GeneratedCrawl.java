@@ -168,7 +168,7 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
     /** Every form, plan and crossing this run rolled: for whoever checks that all of them turn up. */
     private final java.util.Set<String> used = new java.util.TreeSet<>();
     /** Plan 3 (SPEC §72): how the run's lines are going, and the families already taught on it. */
-    private final Composer.Run lines = new Composer.Run();
+    private final Composer.Run lines = new Composer.Run(ctx.version());
     private final java.util.Set<dev.awaken.gates.realms.Land.Family> taught = java.util.EnumSet.noneOf(dev.awaken.gates.realms.Land.Family.class);
     private int lineCount;
 
@@ -557,8 +557,8 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             int[] wellBox = null;
             int leadLen = step == 1 ? 14 : 8, tailLen = 8;
             if (beats) {
-                if (kind != 'L') line = Composer.compose(lines, ctx.rank(), acc, -drop, Composer.longestAt(ctx.rank()), Composer.WAY, true, br, paints);
-                if (kind == 'C') across = Composer.compose(lines, ctx.rank(), acc, up ? 0 : -crossFall, Composer.longestAt(ctx.rank()), Composer.CROSSING, false, br, paints);
+                if (kind != 'L') line = Composer.compose(lines, ctx.rank(), acc, -drop, Composer.longestAt(ctx.rank(), ctx.version()), Composer.WAY, true, br, paints);
+                if (kind == 'C') across = Composer.compose(lines, ctx.rank(), acc, up ? 0 : -crossFall, Composer.longestAt(ctx.rank(), ctx.version()), Composer.CROSSING, false, br, paints);
                 if (kind == 'M') {
                     well = BeatWell.roll(up, ctx.rank(), br, paints, lines);
                     if (well != null) wellBox = BeatWell.measure(well, up, ctx.rank());
