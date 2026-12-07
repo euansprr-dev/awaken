@@ -6805,6 +6805,21 @@ magic.
   surface (where the game's smooth light reads a face), filtered between the eight blocks round that point as smooth
   light blends a face's corners: one filtered fetch, two where the two levels lie in two cells (one time in four).
   Trusted within 46 blocks of the camera on x and z, eased out over the last six.
+  **The light in a hand** (7 Dec; Euan by day in a cave, a torch in hand: "there's this block of shadow here and it's
+  not going away. But when I place the torch, it actually correctly goes away"): one column of that cave's roof was open
+  to the sky, so the shade's side rule (`openAt`) took the four blocks beside it for open air out of the sun and laid
+  the whole day shade on them (√m about 0.32), while the blocks a step further in kept the game's light: a dark square
+  with edges on the block grid. The held light (§28.3) is drawn into the picture before Lens, so the shade darkened it
+  too, and the share above only knew placed light. Now the held lights are laid into the same texture. Once a client
+  tick by day `TorchGlow.carried` tells each open cell its flood reached and the level there (the flame's level less the
+  cell's distance, or the way round by flood steps, with the surfaces' own fades at the reach and at a cap's edge, part
+  levels kept so it moves smoothly; no flicker), through `LensClient.carriedLights`, which any light the game doesn't
+  know could use. `LensBlockLight` keeps them beside the game's levels and a block holds the brighter. Only the quarters
+  of a section (16 × 16 × 4) whose levels changed are sent, all in that tick: a torch walked about is some 35 writes of
+  1 KB a tick, 63 at most, and a still one none. Every held light, others' and Kindle's embers too; not one standing in
+  light as bright as its own, and none at night, when the shade doesn't read the texture. So a held torch lifts the
+  shade as a placed one does: by the numbers above, from about 0.32 to 0.84 on a face three blocks off. The step at the block's edge is the side
+  rule's and is there without a torch too; it was left as it is.
   **Cost**: nothing per frame on the CPU; a tick's reading is a 2 KB compare a section (`lens cost` reports it as
   "block light"). On the GPU only by day, within 46 blocks, where something is darkened (any channel of the sun
   model's multiplier under 0.999, or the ambient shade under some open sky), and only in a chunk column that holds any
@@ -6812,8 +6827,8 @@ magic.
   frame's share is 0 and no pixel reads it. Where it runs: about 1.25 filtered fetches from a 2.7 MB texture whose
   neighbouring pixels read the same texels, and some twenty instructions. Not measured (code only, Euan playing on the
   Mac): the frame time in a torch-lit village at 4K, and how the pools read. **What it cannot do**: a light's own hue
-  is the game's (the lightmap's dimension tint; Lens only stops darkening it); the held light (§28.3 *By day*) is not
-  in the game's light data, so Lens's shade still darkens a held torch's glow by day.
+  is the game's (the lightmap's dimension tint; Lens only stops darkening it); with another mod lighting held items
+  (§28.3) that mod's light is not in it, and the shade still darkens it.
   `/awaken lens blocklight off|on|setting` for A/B: off is the old light exactly.
 - **Look fields** (looks*.json, inherited from `default`; texels 17-19): `light` 1.0, `shade` 0.32, `shadeTint`
   [0.86, 0.93, 1.14], `keyWarmth` 0.8, `ao` 0.65, `filmic` 1.0; L2: `mist` 0.5, `mistHeight` 48 (blocks), `fogGlow`
@@ -11616,15 +11631,24 @@ the feet.
   game's light curve (`v / (4 - 3v)`) at the flame's level less the distance would brighten it over the light already
   there (block light, or sky light less the sky's darkening): the most in a pitch-black cave, a torch's floor at your
   feet about 0.58 of full, and by day as *By day* below (nothing at all with `day_light` off). Gain ×1.15; turned to the flame (0.4 + 0.6 of the cosine to the quad's
-  own normal, taken across its diagonals, so a plant's blade by the way it really stands and not the nearest axis the
-  game files it under, which read a blade facing the flame as edge-on; for a face the better of its corner's and its
-  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle); eased to
+  own normal, taken across its diagonals; for a face the better of its corner's and its
+  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle; a plant's
+  blade takes 0.8 whichever way it stands, *Plants* below); eased to
   nothing over the last 30% of the reach; light that went round a wall is at least 0.55 a flood step away (less 1.2), so
   it is dim beyond a corner. Only the faces the terrain draws, by the game's own face culling (`Block.shouldRenderFace`):
   with leaves drawn opaque (cutout leaves off) a leaf's face against the next leaf was lit as a ghost of a leaf that
   isn't there. Texels drop where the terrain's layer drops them: a solid quad, and leaves drawn opaque, keep every texel
   (the copy once dropped a leaf's see-through texels and left them dark among lit ones), a cutout quad drops what is
   under half, a translucent one is weighted by its own alpha.
+- *Plants* (Euan 2026-12-07, a torch in a night meadow, after the wind fix below: "some of the faces are dark when they
+  should be bright"): the game scatters grass, ferns and flowers off the middle of their block (`BlockState.getOffset`:
+  up to a quarter block on x and z, and some of them down), and the lit copy was drawn without that offset. So the light
+  stood up to a third of a block beside each tuft as a see-through bright ghost, doubled where ghosts crossed, and the
+  tuft itself stayed dark. The copy now stands at the same offset (bamboo and pointed dripstone are scattered the same
+  way). A blade, an upright quad whose model asks for the shade of a face looking up (`shade_direction_override`), takes
+  the light at 0.8 from either side, as the game lights a tuft's blades alike; turned by its own angle one blade of a
+  tuft was bright and the one crossing it dark. Places are taken in doubles from the camera, so the copy's nudge holds
+  far from the world's middle, where a float's step is wider than it.
 - *In the wind* (Euan 2026-12-06, at night in a meadow: "The shadows from light on grass and leaf blocks is broken too.
   Looks dark and glitchy, and the light makes waves of weird shadows. And it doesn't light up the places facing you
   sometimes"): with waving leaves and plants on (SPEC 15) the lit copies move exactly as the terrain under them.
@@ -11651,7 +11675,9 @@ the feet.
   block and sky light): the brightest channel's rise plus half the coolest channel's fall (an added light can't take
   blue away, so in the open sun the warmth shows as a faint warm add), over the gain of 1.15. Strength on a face turned
   to a torch (level 14 at the flame), by sky light at noon: sky 15 0.03, sky 14 0.12, sky 13 0.18, sky 12 0.25 (a flat
-  warm pool out to about level 10, then easing out, as a placed torch's does); at night it is the same as before.
+  warm pool out to about level 10, then easing out, as a placed torch's does); at night it is the same as before. Lens's
+  day shade spares it as it spares a placed light: the flood's open cells and their levels go to Lens once a tick
+  (`TorchGlow.carried`, §22 **Torches in the shade**, "The light in a hand").
 - *In the open* it reads like the Ember: a soft pool at the feet under the flame (the city lanterns' profile, radius
   0.55 of the reach, 0.15 strength at level 15 in the dark, scaled by how dark it is there) and a halo at the hand
   (0.6 × √(level/15), half strength in daylight to full in the dark, a near-white core), hidden in your own first person.
@@ -11705,7 +11731,7 @@ next tick, when the setting is off, when an Iris shaderpack is on (it has its ow
 compile (it is optional), or after a draw throws once (logged). The held light follows it (*By day* above). Lens's
 shade (Cinematic and Ultra; Lite has none) leaves a placed light's share of the light to it by day: §22 **Torches in
 the shade** (built 6 Dec: the game's block light near the camera in a ring texture, read in the composite where the
-shade is laid, through its cloud cells' input; the held light's glow is not in it).
+shade is laid, through its cloud cells' input), and since 7 Dec a held light's too.
 
 **Sounds and art.** 25 events `delve.*` synthesised by `tools/art/specs/audio_delve.py`; textures, models, loot,
 recipes, tags, worldgen and the star's loot by `tools/art/specs/delve.py` (`build_all.py delve`, `delve.py content`,
