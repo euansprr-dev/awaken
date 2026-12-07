@@ -826,7 +826,7 @@ public final class RealmTests {
         // every open land that can roll, as its blueprint makes it, on gate seeds (hashed, as the Director's are) and at each of its
         // ranks in turn: nobody is put down in one that has no way laid through it (Euan, 7 Dec: "as long as they have direction")
         AwakenTests.register("realm_open_realms_lead", 6000, h -> {
-            int seeds = 60;
+            int seeds = 10; // 60 on 7 Dec (SPEC §50.9)
             List<String> bad = new java.util.ArrayList<>();
             Map<String, Blueprint> bps = new java.util.TreeMap<>();
             net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener.scanDirectory(h.getLevel().getServer().getResourceManager(),

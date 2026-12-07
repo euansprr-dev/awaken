@@ -24177,7 +24177,11 @@ So a new gate on an open
 land that fails the check at its own seed takes the first of the next eleven that passes (`Realms.leading`, at `attach`; the
 seed is saved in its `RealmRef`; with none, it keeps its own and the log says so). `realm_open_realms_lead` holds it: every
 ready open blueprint, at each of its ranks, has to lead on what a new gate there gets, and on two in three of its own seeds. The check
-takes no time; a land costs its drawing again (Quiet Barrow 0.3 s on the runner, Amber Reach and the High Caps 0.06, the rest under 0.01).
+takes no time; another seed costs another drawing, on the server thread as the first always was. So the planner works each
+column out once a plan (`WayPlanner.Columns`: its ground, and whether a camp may stand there, all but the plan's own stops).
+Over 60 layouts on the runner (7 Dec, after: run 47764665163) the Quiet Barrow went from 224 ms a draw and 937
+at most to 93 and 169, and all ten lands laid exactly the same (the test logs one number for what each laid). The slowest of the
+others: Amber Reach 188, Kingsroot Keep 138, the High Caps 114, the rest under 45.
 
 **Plan version 2** (`RealmPlan.CURRENT_VERSION`). All of the above but the lights is drawn only for a gate on plan 2; a gate's
 version is saved with it, so one rolled before keeps its land exactly. The open lands' walk and float checks run on plan 2
