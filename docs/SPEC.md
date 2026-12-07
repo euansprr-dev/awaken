@@ -7114,6 +7114,14 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
       trust the far depth, a particle or a pillar of light (neither writes depth) in front of a far hill isn't fogged as the
       hill, and no texture was added (the composite is at Apple's sixteen). The weather fog comes first on both sides, in
       the game's colour.
+    - **What it costs a pixel** (counted in the optimised SPIR-V, only what the pixel decides; not timed): Far Sight's own
+      air takes 10 roots, powers, exponentials and divisions, and about 45 plain operations. The Air's fog first took 21 and
+      about 210, nearly all of it `airSky`. Far Sight's land has a lean form of `airFog` (`AIR_FOG_LEAN` in `lens_air.glsl`:
+      what the frame alone decides gathered up, the powers multiplied out): 10, and still about 210 (180 in
+      the overworld; the rest only in a land with a sky of its own). No texture reads either way. So the fog itself is more arithmetic than the air it
+      replaces, and the saving has to come from what it hides. Both forms take the sky's colours from the same constants;
+      `tools/lens/airfog.py` compiles the two and compares them (0.02 of a display step apart at most): run it after
+      changing either. The composite, the sky, the clouds and the water keep the full form, compiled exactly as before.
     - **The last land**: where it has melted (`airMelt`), the composite gives it the sky's own steps: the sun's scatter
       comes in and the filmic curve goes out, which the sky doesn't have, or the farthest ridge kept an outline a few
       steps of 255 from the sky. In the bloom far land counts as sky as far as the fog is bright

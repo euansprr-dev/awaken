@@ -14,6 +14,7 @@ vec4 F(int i) {
     if (i == 27) return vec4(0.0, 0.0, 0.0, FarLensLand.a);
     return vec4(0.0);
 }
+#define AIR_FOG_LEAN
 #include <awaken:lens_air.glsl>
 
 // smooth value noise on an exact integer lattice (cell blocks wide, a divisor of 256), in 0..1
@@ -91,7 +92,7 @@ vec3 farAir(vec3 c, vec3 rel) {
     if (FarLens.w <= 0.0) return farOwnAir(c, rel);
     float dist = length(rel);
     vec3 a = mix(c, FogColor.rgb, linear_fog_value(dist, FogEnvironmentalStart, FogEnvironmentalEnd) * FogColor.a);
-    a = airLay(a, airBetween(rel, farCurve()), rel / max(dist, 1.0e-3), FarLens.xyz, airHour(FarLens.y), FarLensSky.w, FarLensFog.w);
+    a = airLay(a, airBetween(rel, farCurve()), rel, FarLens.xyz, airHour(FarLens.y), FarLensSky.w, FarLensFog.w);
     // (the Air gives way to the game's own fog: blindness, a boss's fog, a roof over the camera on Lite)
     return FarLens.w >= 1.0 ? a : mix(farOwnAir(c, rel), a, FarLens.w);
 }
