@@ -55,6 +55,7 @@ P_BOLT = "src/main/java/dev/awaken/mobs/def/BoltKind.java"
 P_ABILITY = "src/main/java/dev/awaken/mobs/def/Ability.java"
 P_TIER = "src/main/java/dev/awaken/mobs/def/Tier.java"
 P_BEST = "src/main/java/dev/awaken/mobs/def/GateBestiary.java"
+P_CURVE = "src/main/java/dev/awaken/core/api/GearCurve.java"
 P_SCALING = "src/main/java/dev/awaken/mobs/MobScaling.java"
 P_GOALS = "src/main/java/dev/awaken/mobs/entity/MobGoals.java"
 P_KIT = "src/main/resources/data/awaken/kit"
@@ -175,9 +176,9 @@ def parse_rules():
 
 def parse_weapons():
     out = {}
-    for m in re.finditer(r'new Weapon\("(\w+)", "(\w+)", "(\w)", ([\d.]+)F, (-?[\d.]+)F', _read(P_WEAPONS)):
+    for m in re.finditer(r'new Weapon\("(\w+)", "(\w+)", "(\w)", ([\d.]+)F, ([\d.]+)F, (-?[\d.]+)F', _read(P_WEAPONS)):
         out[m.group(1)] = {"id": m.group(1), "style": m.group(2), "tier": m.group(3), "damage": float(m.group(4)),
-                           "speed": float(m.group(5))}
+                           "was": float(m.group(5)), "speed": float(m.group(6))}
     return out
 
 
@@ -308,14 +309,55 @@ def parse_bestiary(meta):
 
 def parse_scaling():
     src = _read(P_SCALING)
-    hpl = float(re.search(r"healthMultiplier\(int lv\) \{\s*return 1\.0 \+ ([\d.]+) \* lv;", src).group(1))
-    dpl = float(re.search(r"damageMultiplier\(int lv\) \{\s*return 1\.0 \+ ([\d.]+) \* lv;", src).group(1))
+    curve = _read(P_CURVE)
+    hpl = float(re.search(r"healthBefore\(int level\) \{\s*return 1\.0 \+ ([\d.]+) \* level;", curve).group(1))
+    dpl = float(re.search(r"damage\(int level\) \{\s*return \(1\.0 \+ ([\d.]+) \* level\)", curve).group(1))
     apl = 1.0 / float(re.search(r"return lv / ([\d.]+);", src).group(1))
     role_h = float(re.search(r"roleHealth\(.*?case BOSS -> ([\d.]+);", src, re.S).group(1))
     role_d = float(re.search(r"roleDamage\(.*?case BOSS -> ([\d.]+);", src, re.S).group(1))
     lord_extra = float(re.search(r"LORD\(MobRole\.Role\.BOSS, ([\d.]+)\)", _read(P_TIER)).group(1))
     return {"health_per_level": hpl, "damage_per_level": dpl, "armor_per_level": apl, "role_health": role_h,
             "role_damage": role_d, "extra_health": lord_extra}
+
+
+def parse_curve():
+    """The gear curve's tables (SPEC §74; GearCurve.java)."""
+    src = _read(P_CURVE)
+
+    def table(name):
+        return [float(x) for x in re.search(r"\b" + name + r" = \{([^}]*)\}", src).group(1).split(",")]
+    hit, before = table("HIT"), table("HIT_BEFORE")
+    return {"levels": table("LEVELS"), "hit": hit, "before": before, "health": [a / b for a, b in zip(hit, before)],
+            "damage": table("MONSTER_DAMAGE"), "piece_health": table("PIECE_HEALTH"),
+            "finisher": [float(x.strip().rstrip("Ff")) for x in re.search(r"FINISHER = \{([^}]*)\}", src).group(1).split(",")]}
+
+
+def lord_health(W, cfg, lv):
+    """Monster health over its base at a level; step is what the curve moved it by (1 with it off)."""
+    return (1 + cfg["lord"]["health_per_level"] * lv) * health_step(W, cfg, lv)
+
+
+def health_step(W, cfg, lv):
+    was = 1 + cfg["lord"]["health_per_level"] * lv
+    return max(1.0, was * float(np.interp(lv, W["curve"]["levels"], W["curve"]["health"]))) / was if cfg["curve"]["on"] else 1.0
+
+
+def lord_damage(W, cfg, lv):
+    return (1 + cfg["lord"]["damage_per_level"] * lv) * (float(np.interp(lv, W["curve"]["levels"], W["curve"]["damage"])) if cfg["curve"]["on"] else 1.0)
+
+
+def finisher(W, cfg, hit, rank, weapon_rank=None):
+    """What the weapon's rank does to a finisher on a boss of this rank (GearLive.rank: a forged weapon's own, any other's
+    the highest whose Longsword it at least equals)."""
+    if not cfg["curve"]["on"]:
+        return 1.0
+    mine = RANK_ORDER.index(weapon_rank) if weapon_rank else max([0] + [i for i, h in enumerate(W["curve"]["hit"]) if hit >= h - 1e-6])
+    return W["curve"]["finisher"][max(-2, min(2, mine - RANK_ORDER.index(rank))) + 2]
+
+
+def blow_of(cfg, w):
+    """A forged weapon's attack damage over the player's 1, with the curve on or off."""
+    return w["damage"] if cfg["curve"]["on"] else w["was"]
 
 
 def parse_told_melee():
@@ -377,7 +419,7 @@ def load_world():
     return {"arch": parse_archetype(), "archs": parse_archetypes(), "rules": parse_rules(), "weapons": parse_weapons(), "tiers": parse_tiers(),
             "ranks": parse_ranks(), "themes": parse_themes(), "models": parse_models(), "bolts": parse_bolts(),
             "mobs": parse_bestiary(meta), "scaling": parse_scaling(), "melee": parse_told_melee(), "kits": parse_kits(),
-            "duel": parse_duel(), "burn_s": parse_burn()}
+            "duel": parse_duel(), "curve": parse_curve(), "burn_s": parse_burn()}
 
 
 # ---- CONFIG: the game's numbers (parsed) plus the ASSUMED play and geometry ------------------------------------------
@@ -466,6 +508,7 @@ def default_config(W):
         # while it walks or waits; the grace runs from the later of the last fill and the moment it stopped (SPEC §47.3
         # "Held while it fights"; 0 = the old rule, the grace from the last fill whatever it was doing)
         "duel": {"on": 1, "hold": 1},
+        "curve": {"on": 1},  # the gear curve (SPEC §74): 0 is the game before it
         "item_level": {"on": 0, "per_level": 0.075},  # PowerMath.java:42-44 levelScale, mirrored on the weapon
         # the Creature Kit (SPEC §34.3): a kit Lord fights by its fight script and move table (on: 0 = the old way, to
         # compare). ASSUMED geometry, since the sim has no positions: in reach you stand 0.3-2.0 blocks from its edge
@@ -527,7 +570,8 @@ def player_at(W, cfg, rank, weapon_damage, level=None):
     pts = P["points_per_level"] * (level - 1)
     st = {k: v * pts for k, v in P["build"].items()}  # points above the starting 5
     tier = W["tiers"][rank]
-    hp = P["base_health"] + 0.6 * st["VIT"] + (4.0 if rank == "D" else 0.0)  # Progression.java:297; SetBonus.java:50,192
+    hp = P["base_health"] + 0.6 * st["VIT"] + (4.0 if rank == "D" else 0.0) \
+        + (4 * W["curve"]["piece_health"][RANK_ORDER.index(rank)] if cfg["curve"]["on"] else 0.0)  # Progression.java:297; SetBonus.java:50,192
     return {
         "level": level, "rank": rank, "stats": st,
         "attack": 1.0 + weapon_damage,                      # attack damage over the player's 1 (ArmsData.java:17)
@@ -620,10 +664,11 @@ class Fight:
         self.uptime *= self.prof.get("reach", 1.0)  # a profile that presses less than the four (hunter, euan)
         self.mean_out = RC["out_flier"] if self.flies else RC["out_ground"]
         self.MC = cfg["mobs"]
-        self.l_max = lc["hp"] * (1 + LC["health_per_level"] * lv) * LC["role_health"] * LC["extra_health"]
+        self.l_max = lc["hp"] * lord_health(W, cfg, lv) * LC["role_health"] * LC["extra_health"]
+        self.finisher_rank = finisher(W, cfg, P["attack"], P["rank"], P.get("weapon_rank"))
         self.l_hp = self.l_max
         # damage_a + damage_b x level: a Lord-only damage curve to test (1, 0 = as built)
-        self.l_atk = lc["dmg"] * (1 + LC["damage_per_level"] * lv) * LC["role_damage"] * (LC["damage_a"] + LC["damage_b"] * lv)
+        self.l_atk = lc["dmg"] * lord_damage(W, cfg, lv) * LC["role_damage"] * (LC["damage_a"] + LC["damage_b"] * lv)
         self.l_armor = LC["armor_per_level"] * lv
         self.theme_bolt = W["themes"][ld["theme"]]["bolt"]
         self.traits = set(ld["traits"])
@@ -673,7 +718,9 @@ class Fight:
         self.duel = bool(self.kit and self.kit["fight"].get("duel") and cfg["duel"]["on"])
         if not self.duel and cfg["fix"].get("health_cap", 1):
             # vanilla holds max health at 1024 (Attributes.MAX_HEALTH); a duel carries the rest as bulk (MobScaling.bulk)
-            self.l_max = min(self.l_max, 1024.0)
+            # and the curve moves what the bar held (Bodies.bulk, SPEC §74.3)
+            st = health_step(W, cfg, lv)
+            self.l_max = min(self.l_max / st, 1024.0) * st
             self.l_hp = self.l_max
         self.D = W["duel"]
         self.k_blows_n = 0
@@ -1503,8 +1550,8 @@ class Fight:
         model = self.W["models"][d["model"]]
         traits = set(d["traits"])
         LC = self.cfg["lord"]
-        hp = d["hp"] * (1 + LC["health_per_level"] * self.lv)  # Mobs.java:150-152: normal role at the Lord's level
-        dmg = d["dmg"] * (1 + LC["damage_per_level"] * self.lv)
+        hp = d["hp"] * lord_health(self.W, self.cfg, self.lv)  # Mobs.java:150-152: normal role at the Lord's level
+        dmg = d["dmg"] * lord_damage(self.W, self.cfg, self.lv)
         if self.duel:
             dmg = min(dmg, self.D["ADD_DAMAGE"] * self.l_atk)  # a duel's adds hit softer than it does (Mobs.spawnMinion)
         if "NEUTRAL" in traits:
@@ -1860,7 +1907,8 @@ class Fight:
             # which breaks twice as often, 7-10% (SPEC §47.3)
             k = "DUEL_FINISHER" if self.duel and "DUEL_FINISHER_MIN" in self.R else "LORD_FINISHER"
             lo, hi = self.R.get(k + "_MIN"), self.R.get(k + "_MAX")
-            dmg = min(max(dmg, self.l_max * lo), self.l_max * hi) if lo is not None else min(dmg, self.l_max * mv.cap)
+            by = self.finisher_rank
+            dmg = min(max(dmg, self.l_max * lo * by), self.l_max * hi * by) if lo is not None else min(dmg, self.l_max * mv.cap)
         dmg = armor_after(dmg, self.l_armor, 0.0)
         self.l_hp -= dmg
         dm = self.st["dmg_by_move"]
@@ -2160,6 +2208,7 @@ def run_job(job):
     lord = with_ability_overrides(W["mobs"][job["lord"]], cfg)
     rank = home(W, lord)
     P = player_at(W, cfg, rank, job["weapon_damage"], fought_level(lord))
+    P["weapon_rank"] = job.get("weapon_rank")
     res = []
     for i in range(job["seeds"]):
         rng = random.Random(f"{job['seed']}:{job['lord']}:{job['profile']}:{job['weapon']}:{i}")
@@ -2300,7 +2349,7 @@ def normal_hits(W, cfg, item_level_on):
         if not mobs:
             continue
         w = forged_for(W, rank, cfg["style"])
-        P = player_at(W, cfg, rank, w["damage"])
+        P = player_at(W, cfg, rank, blow_of(cfg, w))
         lv = P["level"]
         LC = cfg["lord"]
         base = P["attack"] * (1 + P["str"]) * (1 + P["item_level"]) * (1 + 0.6 * P["crit"])
@@ -2311,7 +2360,7 @@ def normal_hits(W, cfg, item_level_on):
         motions = [arch["moves"][m]["motion"] * (1 + R["CADENCE_DAMAGE"] * cad[i]) for i, m in enumerate(arch["chain"])]
         hits = []
         for d in mobs:
-            hp = d["hp"] * (1 + LC["health_per_level"] * lv)
+            hp = d["hp"] * lord_health(W, cfg, lv)
             armor = d["armor"] + LC["armor_per_level"] * lv
             k = 0
             while hp > 0 and k < 200:
@@ -2337,7 +2386,7 @@ def build_jobs(W, cfg, args):
         rank = home(W, d)
         w = forged_for(W, rank, cfg["style"])
         for prof in profiles:
-            jobs.append({"lord": d["id"], "profile": prof, "weapon": w["id"], "weapon_damage": w["damage"],
+            jobs.append({"lord": d["id"], "profile": prof, "weapon": w["id"], "weapon_damage": blow_of(cfg, w), "weapon_rank": rank,
                          "seeds": args.seeds, "seed": args.seed, "cfg": cfg, "row": "forged"})
         if rank == "D" and not args.no_diamond and "parrier" in profiles:
             jobs.append({"lord": d["id"], "profile": "parrier", "weapon": "diamond_sword",
@@ -2471,10 +2520,11 @@ def main(argv=None):
         lv = fought_level(d) or W["ranks"][rank]["content"]
         LC = cfg["lord"]
         lc = cfg["lords"][d["id"]]
-        lhp = lc["hp"] * (1 + LC["health_per_level"] * lv) * LC["role_health"] * LC["extra_health"]
+        lhp = lc["hp"] * lord_health(W, cfg, lv) * LC["role_health"] * LC["extra_health"]
         kit = W["kits"].get(d["id"]) if cfg["kit"]["on"] else None
         if not (kit and kit["fight"].get("duel") and cfg["duel"]["on"]) and cfg["fix"].get("health_cap", 1):
-            lhp = min(lhp, 1024.0)  # as the fight holds it (Fight.__init__)
+            st = health_step(W, cfg, lv)
+            lhp = min(lhp / st, 1024.0) * st  # as the fight holds it (Fight.__init__)
         row = f"{d['name'][:24]:24} {rank:2} {lv:>3} {lhp:>6.0f} "
         up = cells.get((d["id"], profiles[0], "forged"), {}).get("uptime")
         row += f"{fmt(up, 'pct'):>4} |"

@@ -1,6 +1,12 @@
 # A Rank You Can Feel: the gear curve, E to S
 
-Plan only, 7 Dec 2026. Nothing here is built or approved. Read at `bae45062c`. Page: `page.html` beside this file.
+**BUILT 7 Dec 2026** (SPEC §74 is what it does now). **A correction, found while building:** armour Temper was written under one id on every piece, so on a worn suit only
+one piece's Temper counted. The "today" numbers below for tempered armour are too high: the Bellguard is about 13.5 armour, not 17, and the Wildhide set at VI survives fewer than
+the 30.6 blows given. The numbers after the change stand, and every piece's Temper now counts. Not done: the boss simulation for the seven Lords and four Provings outside the ten
+planned on, and the hunt for other mods' weapons over 10 damage (Euan, 7 Dec: no more rounds of simulations and tests).
+
+
+As planned, 7 Dec 2026, before it was built. Read at `bae45062c`. Page: `page.html` beside this file.
 The sums are in `numbers/` (`dps.py`, `curve.py`, `final.py`, `elite.py`, `lords.py`; the last uses `tools/sim/combat_sim.py`
 without changing it). **Every figure is calculated or simulated. None was filmed or played.**
 
