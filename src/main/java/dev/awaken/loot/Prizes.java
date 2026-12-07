@@ -52,7 +52,8 @@ final class Prizes {
             case HORNED -> out.addAll(horned(p, rank, theme, r, heirlooms, out));
             case CROWNED -> {
                 out.add(heirloom(p, rank, theme, r, heirlooms, out));
-                out.addAll(horned(p, rank, theme, r, heirlooms, out));
+                // the prize beside it is never a second Heirloom: one to a chest, so each has its own moment
+                out.addAll(horned(p, rank, theme, r, false, out));
             }
         }
         out.removeIf(ItemStack::isEmpty);
@@ -96,12 +97,13 @@ final class Prizes {
         return weapon(p, rank, theme, 2, r);
     }
 
-    /** Two rolls into one chest (its own prize and an inner seal's) never hold the same Heirloom twice: the second becomes its weapon. */
+    /** A chest never holds two Heirlooms (its own prize and an inner seal's could each be one): a second one's place pays its weapon. */
     static void distinct(ServerPlayer p, List<ItemStack> prizes, String rank, String theme, RandomSource r) {
-        java.util.EnumSet<Heirloom> seen = java.util.EnumSet.noneOf(Heirloom.class);
+        boolean one = false;
         for (int i = 0; i < prizes.size(); i++) {
-            Heirloom h = HeirloomItem.in(prizes.get(i));
-            if (h != null && !seen.add(h)) prizes.set(i, weapon(p, rank, theme, 2, r));
+            if (HeirloomItem.in(prizes.get(i)) == null) continue;
+            if (one) prizes.set(i, weapon(p, rank, theme, 2, r));
+            one = true;
         }
     }
 

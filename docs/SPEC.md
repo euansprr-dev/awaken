@@ -28256,7 +28256,7 @@ Found gives identity: a prize is something no forge makes. A prize never raises 
 | Banded | 8 percent: a Fitting |
 | Gilded | always one: a Fitting 45, a page 20, a weapon with one Mark 20, a relic or module 15 |
 | Horned | always: a weapon with two Marks 35, two Fittings 25, a page 15, a Power Core 15, an Heirloom 10 |
-| Crowned | an Heirloom, and a Horned prize beside it |
+| Crowned | an Heirloom, and a Horned prize beside it (never a second Heirloom) |
 
 - A **page** is one the player lacks (`EnchantApi.foundPage`), else any; with none, two Core Shards.
 - A **Marked weapon** is in the gate's theme's home style at the gate's rank (`ArmsApi.marked`).
@@ -28445,7 +28445,8 @@ been played, each shown to Euan first.
   Yours for good."; a chest that held nothing else still opens its screen once to show it. One that reaches a bag
   some other way (a command, a share swept on leaving) is taken out and kept the same way (`Heirlooms.absorb`,
   `HeirloomItem.inventoryTick`). Each player has their own (`loot_heirlooms` on the player, schema 1, kept through
-  death); a partner's does nothing for you. Two rolls into one chest never hold the same one twice.
+  death); a partner's does nothing for you. A chest never holds two: beside a Crowned chest's Heirloom, and where a
+  chest's own prize and its inner seal's would both be one, the second place pays a weapon with two Marks.
 - **The first time** each is found the big UNLOCKED title shows its name and its line (`core.api.Unlocks`,
   `awaken:heirloom_<id>`).
 - **Winding.** The Key and the Coin are found wound, are spent by their one use, and are wound again when a Gate Lord
