@@ -14,8 +14,11 @@ package dev.awaken.lens;
 public final class LensFarFog {
     private LensFarFog() {}
 
-    /** The curve by the hour and in rain: each its step, then its scale in blocks. */
-    private static final float[] DAY = {0.555f, 130f}, DUSK = {0.70f, 95f}, NIGHT = {0.62f, 110f}, RAIN = {0.80f, 85f};
+    /**
+     * The curve by the hour and in rain: each its step, then its scale in blocks. {@code LAND_DAY}: the day in a land with a
+     * sky of its own, whose fog is its own colour; the overworld's is thicker, for its blue (Euan, 7 Dec: "a bit stronger").
+     */
+    private static final float[] DAY = {0.72f, 118f}, LAND_DAY = {0.555f, 130f}, DUSK = {0.70f, 95f}, NIGHT = {0.62f, 110f}, RAIN = {0.80f, 85f};
 
     /** How much of the fog lies in the low layer, and over how many blocks of height each layer thins by e. */
     public static final float LOW = 0.55f, LOW_HEIGHT = 85f, HIGH_HEIGHT = 1200f;
@@ -24,11 +27,18 @@ public final class LensFarFog {
 
     /**
      * Detail follows the fog: where it has hidden the first of these the land's blocks start to give way to their average,
-     * and by the second they have (farsight_terrain.fsh, and the pieces drawn without them at all).
+     * and by the second they have (farsight_terrain.fsh, and the pieces drawn without them at all). The trees go from the
+     * third of it to the second too, one here and one there: never later than the blocks, whose end takes it they are gone.
+     * By clear day each is later: the fog is thicker then, and a blue hill stands out against the pale sky, so its trees
+     * stand as far out as they did before it was (1,000 to 2,100 blocks on low land).
      */
-    public static final float DETAIL_FROM = 0.62f, DETAIL_TO = 0.80f;
-    /** The trees go over this much of it, one here and one there; never later than the detail, whose end takes it they are gone. */
-    public static final float TREES_FROM = 0.70f, TREES_TO = DETAIL_TO;
+    private static final float[] HIDES = {0.62f, 0.80f, 0.70f}, HIDES_DAY = {0.70f, 0.88f, 0.80f};
+
+    /** Those four now, into {@code out}: the blocks from and to, the trees from and to. {@code blue}: {@link LensAir#blue}. */
+    public static void detail(float blue, float[] out) {
+        for (int i = 0; i < 3; i++) out[i] = mix(HIDES[i], HIDES_DAY[i], blue);
+        out[3] = out[1];
+    }
 
     private static float mix(float a, float b, float t) {
         return a + (b - a) * t;
@@ -36,11 +46,13 @@ public final class LensFarFog {
 
     /**
      * The curve now, into {@code out} at {@code at}: its step, then its scale. {@code sunY}: the sun's height (under the
-     * horizon by night). {@code grade}: the player's grade's haze over 1, halved. {@code thick}: 1 as built.
+     * horizon by night). {@code land}: whether the sky is the land's own. {@code grade}: the player's grade's haze over 1,
+     * halved. {@code thick}: 1 as built.
      */
-    public static void curve(float sunY, float rain, float grade, float thick, float[] out, int at) {
+    public static void curve(float sunY, float rain, boolean land, float grade, float thick, float[] out, int at) {
         float day = LensAir.day(sunY), dusk = LensAir.dusk(sunY);
-        for (int i = 0; i < 2; i++) out[at + i] = mix(mix(mix(NIGHT[i], DAY[i], day), DUSK[i], dusk), RAIN[i], rain);
+        float[] clear = land ? LAND_DAY : DAY;
+        for (int i = 0; i < 2; i++) out[at + i] = mix(mix(mix(NIGHT[i], clear[i], day), DUSK[i], dusk), RAIN[i], rain);
         out[at + 1] /= (1f + 2f * grade) * thick;
     }
 

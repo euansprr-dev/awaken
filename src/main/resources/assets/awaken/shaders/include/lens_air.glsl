@@ -121,19 +121,29 @@ vec3 airFog(vec3 dir, vec3 sun, float rain) {
 // land (farsight_air.glsl) through this one function, so nothing about it can differ where they meet.
 #include <awaken:lens_far_fog.glsl>
 
-// the land's own colour goes before its shape does: by the square, so near land keeps its colour and a far ridge is grey
+// the land's own colour goes before its shape does: by the square, so near land keeps its colour and a far ridge has none
 const float AIR_GREYS = 0.85;
-// half way out the air is deeper and bluer than the pale sky at the horizon, as it is over real distance, so a ridge
-// stands against the next one; it comes back to the sky's own colour as the last of the land goes
-const vec3 AIR_DISTANT = vec3(0.86, 0.93, 1.04);
+// By clear day it goes to blue and not to grey, and the air itself is a clear blue and not the near-white of the sky at the
+// horizon (Euan, 7 Dec: "that kind of bluish color and fantasy style"): green hills turn blue-green, then blue, each range
+// paler than the one before it. AIR_BLUED: what the colour that goes turns into, over its own brightness. AIR_BLUE: the
+// air, over the sky's own colour that way.
+const vec3 AIR_BLUED = vec3(0.72, 1.0, 1.33), AIR_BLUE = vec3(0.62, 0.85, 1.04);
+// The last land has the sky's own colour, or it would end in a blue wall: the blue leaves the air over the last of the fog,
+// and by the distance too (half of it gone this many blocks off), since from a height the fog on the farthest land is thin.
+const float AIR_BLUE_REACH = 4000.0;
 
-// c: the land's colour. fog: how much of it lies here. dir: toward the land. greys: in a land with a sky of its own, the
-// look's `hazeDesaturate` (there the fog is the land's own colour, with no blue laid in it)
-vec3 airLay(vec3 c, float fog, vec3 dir, vec3 sun, vec3 hour, float rain, float greys) {
-    float own = airLand().a;
-    c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), mix(AIR_GREYS * fog, greys, own) * fog);
-    float distant = hour.x * (1.0 - hour.y) * (1.0 - rain) * (1.0 - own) * (1.0 - smoothstep(0.55, 0.97, fog));
-    return mix(c, airFog(dir, sun, rain) * mix(vec3(1.0), AIR_DISTANT, distant), fog);
+// how far the air is blue now: by clear day. Not at dusk, by night or in rain, which have colours of their own, nor in a
+// land with a sky of its own (LensAir.blue is the same on the CPU)
+float airBlue(vec3 hour, float rain) { return hour.x * (1.0 - hour.y) * (1.0 - rain) * (1.0 - airLand().a); }
+
+// c: the land's colour. fog: how much of it lies here. p: the land from the eye. greys: in a land with a sky of its own,
+// the look's `hazeDesaturate`
+vec3 airLay(vec3 c, float fog, vec3 p, vec3 sun, vec3 hour, float rain, float greys) {
+    float blue = airBlue(hour, rain);
+    vec3 gone = dot(c, vec3(0.2126, 0.7152, 0.0722)) * mix(vec3(1.0), AIR_BLUED, blue);
+    c = mix(c, gone, mix(AIR_GREYS * fog, greys, airLand().a) * fog);
+    float here = blue * (1.0 - smoothstep(0.86, 1.0, fog)) / (1.0 + dot(p, p) * (1.0 / (AIR_BLUE_REACH * AIR_BLUE_REACH)));
+    return mix(c, airFog(p, sun, rain) * mix(vec3(1.0), AIR_BLUE, here), fog);
 }
 
 float airHash(vec3 p) {

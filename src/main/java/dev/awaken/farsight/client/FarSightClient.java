@@ -525,7 +525,8 @@ public final class FarSightClient {
      * Lens's Air as the cached horizon checks it: how much of its fog the land wears, and the fog's colour toward the sun
      * and away from it. The colours and not the sun's place: at dusk they run through gold and violet in a few degrees, by
      * day they hardly move in an hour. A world with a sky of its own has the land's colours there; then the look's share of
-     * the fog, and its curve, which what the slices leave out goes by too.
+     * the fog, its curve, which what the slices leave out goes by too, and how blue the air is, which moves more
+     * than they do and moves what the fog hides.
      */
     private static void lensLook(float[] l, float[] lens) {
         java.util.Arrays.fill(l, 26, FarHorizon.LOOK, 0f);
@@ -546,6 +547,7 @@ public final class FarSightClient {
         l[40] = lens[FarTerrain.AIR_DESATURATE];
         l[41] = lens[FarTerrain.AIR_CURVE];
         l[42] = lens[FarTerrain.AIR_CURVE + 1];
+        l[43] = FarRenderer.blue(lens);
     }
 
     private static void fog(ViewportEvent.RenderFog e) {
