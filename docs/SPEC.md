@@ -28177,14 +28177,17 @@ signs as it goes.
   - The way out of a gate is four (`WAY_OUT`): a slide begun right at it ends three past it.
   - The dust stays on the last cell before the low part; the first showing (72.6) comes as the run-up begins, and the gold
     figure runs at it before it slides.
-  - Lines are no longer than they were (72.3), so a line that no longer fits has a beat fewer; nothing is squeezed.
+  - A line may be ten longer than before (50 + 6 a rank, 72.3), so the run-ups don't cost it a beat; one that still doesn't
+    fit loses a beat, and nothing is squeezed.
+  - A landing slide was in half the lines of a run that goes down (both a way down and a thing to do, so it was picked twice
+    as often). It is never twice in a line now, and each one the run has had makes the next three times rarer.
   - `WalkCheck.runUps` reads the run-up off the land as it is painted; the bench prints each one and says TOO SHORT.
   - A gate already standing keeps its own (its plan is saved with it): only gates that open from now on are plan 4.
 
 **72.3 The composer** (`Composer.java`). It picks every line's beats for the leg's height change and room, the rank and the
 kind's accents, from the run's own `Random` (so the rooms and ways of plan 2 come out unchanged).
 - Beats a line: E 2-3, D 3-4, C 4-5, B 4-6, A 5-7, S 6-8. A beat's size is rank/5, a little either way; a line is no
-  longer than 40 + 6 a rank (cells along).
+  longer than 50 + 6 a rank (cells along; 40 + 6 before plan 4).
 - Never the same beat twice running; every line asks for a move that isn't walking or a sprint jump, and two families from
   C; no family is more than 40% of a run's beats; a kind leans to its families and its signature beat comes once a run (a
   line has a one in three chance of it) at its size + 0.35. A side route in a fifth of lines, a third from D.

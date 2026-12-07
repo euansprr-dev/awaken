@@ -2,6 +2,7 @@ package dev.awaken.gates.realms.kit.crawl;
 
 import dev.awaken.Awaken;
 import dev.awaken.gates.realms.Land.Family;
+import dev.awaken.gates.realms.RealmPlan;
 import dev.awaken.gates.realms.check.MoveProof;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.progression.Rank;
@@ -54,6 +55,8 @@ public final class Composer {
         /** Whether the run has had its chase (from B) and its first perch (from C) yet (SPEC §72.5). */
         boolean chased, perched;
         @Nullable Beat last;
+        /** How many landing slides the run's lines have so far (since the run-ups a run has few of them). */
+        int dropSlides;
         int fallbacks;
         final List<String> log = new ArrayList<>();
         /** The gate's plan version: what its beats are laid as. */
@@ -197,9 +200,12 @@ public final class Composer {
         return Math.clamp(base + (r.nextDouble() - 0.6) * 0.25, 0, 1);
     }
 
-    /** The longest a line may be at a rank (cells along): long lines across whole rooms only at the top. */
-    public static int longestAt(Rank rank) {
-        return 40 + 6 * Math.min(5, rank.ordinal());
+    /**
+     * The longest a line may be at a rank (cells along): long lines across whole rooms only at the top. Ten more since the
+     * run-ups, or a line with a slide in it would have lost a beat for them.
+     */
+    public static int longestAt(Rank rank, int plan) {
+        return (plan >= RealmPlan.RUN_UPS ? 50 : 40) + 6 * Math.min(5, rank.ordinal());
     }
 
     // ---- composing ------------------------------------------------------------------------------------------------------
@@ -218,7 +224,7 @@ public final class Composer {
                 && allowed.contains(acc.signature().family) && r.nextInt(3) == 0;
         int signAt = sign ? r.nextInt(n) : -1;
         for (int i = 0; i < n; i++) {
-            Beat b = i == signAt && acc.signature() != last ? acc.signature() : pick(run, rank, acc, allowed, last, wantDy - dySoFar, fams, steps.size(), r);
+            Beat b = i == signAt && acc.signature() != last ? acc.signature() : pick(run, rank, acc, allowed, last, wantDy - dySoFar, fams, steps, steps.size(), r);
             if (b == null) break;
             double t = b == acc.signature() && i == signAt ? Math.min(1, sizeAt(rank, r) + 0.35) : sizeAt(rank, r);
             steps.add(new Step(b, t, r.nextBoolean() ? 1 : -1, r.nextLong(), run.plan));
@@ -233,7 +239,7 @@ public final class Composer {
             Beat prev = k > 0 ? steps.get(k - 1).beat() : run.last;
             EnumSet<Family> others = EnumSet.copyOf(allowed);
             others.removeAll(fams);
-            Beat b = others.isEmpty() ? null : pick(run, rank, acc, others, prev, wantDy, EnumSet.noneOf(Family.class), k, r);
+            Beat b = others.isEmpty() ? null : pick(run, rank, acc, others, prev, wantDy, EnumSet.noneOf(Family.class), steps, k, r);
             if (b != null && (k + 1 >= steps.size() || steps.get(k + 1).beat() != b)) steps.set(k, new Step(b, sizeAt(rank, r), r.nextBoolean() ? 1 : -1, r.nextLong(), run.plan));
         }
         // a side route now and then, never on the way (from D: more often)
@@ -289,6 +295,7 @@ public final class Composer {
                 if (st.beat().onTheWay()) run.count.merge(st.beat().family, 1, Integer::sum);
                 if (st.beat().onTheWay()) run.total++;
                 if (st.beat() == acc.signature()) run.signed = true;
+                if (st.beat() == Beat.DROPSLIDE) run.dropSlides++;
             }
             for (int i = kept.size() - 1; i >= 0; i--) if (kept.get(i).beat().onTheWay()) {
                 run.last = kept.get(i).beat();
@@ -301,7 +308,7 @@ public final class Composer {
     }
 
     /** The next beat: the kind's lean, the height still to make, no family past 40% of the run, never the last again. */
-    static @Nullable Beat pick(Run run, Rank rank, Accents acc, Set<Family> allowed, @Nullable Beat last, int remaining, Set<Family> inLine, int index, Random r) {
+    static @Nullable Beat pick(Run run, Rank rank, Accents acc, Set<Family> allowed, @Nullable Beat last, int remaining, Set<Family> inLine, List<Step> line, int index, Random r) {
         List<Beat> pool = new ArrayList<>();
         List<Double> w = new ArrayList<>();
         double sum = 0;
@@ -313,6 +320,14 @@ public final class Composer {
             if (b.dy != 0 && Integer.signum(remaining) == b.dy) x *= 2;
             else if (b.dy != 0 && Integer.signum(remaining) == -b.dy && Math.abs(remaining) >= 4) x *= 0.35;
             if (run.count.getOrDefault(b.family, 0) + 1 > cap) x *= 0.05;
+            // the one beat that is both a drop and a slide was in half the lines of a run that goes down: never twice in a line,
+            // and rarer each time the run has had one
+            if (b == Beat.DROPSLIDE && run.plan >= RealmPlan.RUN_UPS) {
+                boolean had = false;
+                for (Step st : line) had |= st.beat() == Beat.DROPSLIDE;
+                if (had) continue;
+                x *= Math.pow(0.3, run.dropSlides);
+            }
             // a line's own families: from C a second one is wanted
             if (rank.ordinal() >= Rank.C.ordinal() && inLine.size() == 1 && inLine.contains(b.family)) x *= 0.5;
             // the newest beats of a rank come up more at it (what this rank is the first to have)
