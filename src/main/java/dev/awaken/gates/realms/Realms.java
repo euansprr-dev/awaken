@@ -64,13 +64,13 @@ public final class Realms {
     }
 
     /**
-     * Whether this gate's Realm is an open land that is switched off: open lands are off and it isn't one brought back, or
-     * it is but was drawn before its fix (an older plan version, SPEC §50.9), so it would be the land Euan didn't enjoy.
+     * Whether this gate's Realm is an open land that is switched off: open lands are off and so are the open Realms, or
+     * they are on but it was drawn before its fix (an older plan version, SPEC §50.9), so it would be the land Euan didn't enjoy.
      */
     public static boolean openLandOff(GateRecord g) {
         if (!openLand(g) || AwakenConfig.GATE_OPEN_LANDS.get()) return false;
         RealmRef r = g.realm.orElseThrow();
-        return !Blueprints.back(r.blueprint()) || r.version() < RealmPlan.OPEN_LANDS_FIXED;
+        return !AwakenConfig.GATE_OPEN_REALMS.get() || r.version() < RealmPlan.OPEN_LANDS_FIXED;
     }
 
     /** Puts a new gate's Realm in place: a cell, and the plan where worldgen threads can read it. */

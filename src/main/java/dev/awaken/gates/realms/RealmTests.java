@@ -823,6 +823,38 @@ public final class RealmTests {
             if (!bad.isEmpty()) h.fail(bad.size() + " wrong, first: " + bad.getFirst() + (bad.size() > 1 ? "; " + bad.subList(1, Math.min(6, bad.size())) : ""));
             h.succeed();
         });
+        // every open land that can roll, as its blueprint makes it, on gate seeds (hashed, as the Director's are) and at each of its
+        // ranks in turn: nobody is put down in one that has no way laid through it (Euan, 7 Dec: "as long as they have direction")
+        AwakenTests.register("realm_open_realms_lead", 6000, h -> {
+            int seeds = 24;
+            List<String> bad = new java.util.ArrayList<>();
+            Map<String, Blueprint> bps = new java.util.TreeMap<>();
+            net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener.scanDirectory(h.getLevel().getServer().getResourceManager(),
+                    net.minecraft.resources.FileToIdConverter.json("realms"), com.mojang.serialization.JsonOps.INSTANCE, Blueprint.CODEC, new java.util.HashMap<>()).forEach((k, v) -> {
+                if (v.problem().isEmpty() && v.ready() && Blueprints.openLand(v)) bps.put(k.toString(), v);
+            });
+            if (bps.isEmpty()) h.fail("no open Realm is ready");
+            for (var e : bps.entrySet()) {
+                int good = 0;
+                long t0 = System.nanoTime();
+                List<Rank> ranks = java.util.Arrays.stream(Rank.values()).filter(r -> e.getValue().ranks().contains(r.label)).toList();
+                for (int i = 0; i < seeds; i++) {
+                    long seed = dev.awaken.gates.world.Hash.mix(0x0DDL + i * 7919L);
+                    Rank rank = ranks.get(i % ranks.size());
+                    Land land = RealmPlan.of(e.getKey(), e.getValue(), rank, seed, RealmPlan.CURRENT_VERSION).land();
+                    var r = dev.awaken.gates.realms.check.OpenLandCheck.check(land);
+                    if (!RealmLights.shows(land)) bad.add(e.getKey() + " seed " + seed + " shows no lights over its Wardens");
+                    if (r.problems().isEmpty()) good++;
+                    else {
+                        dev.awaken.Awaken.LOG.info("[realms] leads: {} {} seed {}: {} {}", e.getKey(), rank.label, seed, r.summary(), r.problems());
+                        bad.add(e.getKey() + " " + rank.label + " seed " + seed + ": " + r.problems());
+                    }
+                }
+                dev.awaken.Awaken.LOG.info("[realms] leads: {} {} of {} seeds pass, {} ms a land", e.getKey(), good, seeds, (System.nanoTime() - t0) / 1_000_000 / seeds);
+            }
+            if (!bad.isEmpty()) h.fail(bad.size() + " wrong, first: " + bad.getFirst());
+            h.succeed();
+        });
         // design aid (SPEC §50.9 "Open lands, fixed"): each open land still without its way, and Saltcomb, from straight above,
         // with its sites, run and stones, into logs/landmaps (CI keeps run/logs); passes once the maps are written
         AwakenTests.register("realm_land_maps", 6000, h -> {
@@ -926,9 +958,9 @@ public final class RealmTests {
             if ((long) nearHunt * far <= (long) farHunt * near) h.fail("the cells by the way hunt no more than those far off: " + nearHunt + "/" + near + " against " + farHunt + "/" + far);
             h.succeed();
         });
-        // Open lands off (Euan 12 Nov, SPEC §50.7 and §38.11): no theme at any rank rolls a Realm under the open sky or dresses
-        // a floor as an open world, and every program said to be under a roof draws a land that is. The same sweep with the
-        // switch on does find open ones, so it is the switch that keeps them out. The real catalogues are read from the data
+        // The open lands' switches (Euan 12 Nov and 7 Dec, SPEC §50.7 and §38.11). Today's: every open Realm rolls and no floor is
+        // dressed as an open world. With the open Realms off too no theme at any rank rolls one, and every program said to be
+        // under a roof draws a land that is. With every open land on, the same sweep finds open floors as well. The real catalogues are read from the data
         // here, since other tests leave a stand-in behind.
         AwakenTests.register("realm_open_lands_off", 1200, h -> {
             var server = h.getLevel().getServer();
@@ -947,7 +979,8 @@ public final class RealmTests {
             Map<String, Blueprint> wasBps = Blueprints.all();
             Map<String, dev.awaken.gates.worlds.GateWorld> wasWorlds = dev.awaken.gates.worlds.GateWorlds.all();
             boolean realms = dev.awaken.core.AwakenConfig.GATE_REALMS.get(), worlds = dev.awaken.core.AwakenConfig.GATE_WORLDS.get(),
-                    lands = dev.awaken.core.AwakenConfig.GATE_OPEN_LANDS.get();
+                    lands = dev.awaken.core.AwakenConfig.GATE_OPEN_LANDS.get(), openRealms = dev.awaken.core.AwakenConfig.GATE_OPEN_REALMS.get();
+            if (lands || !openRealms) h.fail("today's switches are every open land off (" + lands + ") and the open Realms on (" + openRealms + ")");
             List<String> bad = new java.util.ArrayList<>();
             try {
                 Blueprints.replace(realBps);
@@ -955,14 +988,17 @@ public final class RealmTests {
                 dev.awaken.core.AwakenConfig.GATE_REALMS.set(true);
                 dev.awaken.core.AwakenConfig.GATE_WORLDS.set(true);
                 boolean sky = dev.awaken.gates.GateService.hasSky(server);
-                for (boolean on : new boolean[]{true, false}) {
+                // every open land, then today's (the open Realms alone), then none
+                for (String mode : List.of("all", "realms", "none")) {
+                    boolean on = mode.equals("all");
                     dev.awaken.core.AwakenConfig.GATE_OPEN_LANDS.set(on);
+                    dev.awaken.core.AwakenConfig.GATE_OPEN_REALMS.set(!mode.equals("none"));
                     // the theme bag: off, a theme with nothing under a roof at a rank stays out (today the Market and the Sky)
                     for (Rank r : Rank.values()) {
                         for (Theme t : Theme.values()) {
                             boolean out = t == Theme.LANTERN_NIGHT_MARKET || t == Theme.SKY_ARCHIPELAGO;
                             if (dev.awaken.gates.Director.inBag(t, r) != (t.fits(r) && (on || !out)))
-                                bad.add((on ? "on" : "off") + ": " + t.id + " at " + r.label + (dev.awaken.gates.Director.inBag(t, r) ? " is" : " isn't") + " in the bag");
+                                bad.add(mode + ": " + t.id + " at " + r.label + (dev.awaken.gates.Director.inBag(t, r) ? " is" : " isn't") + " in the bag");
                         }
                         for (int i = 0; i < 120 && !on; i++) {
                             var p = dev.awaken.gates.Director.roll(0x0FFL + i * 7919L + r.ordinal() * 104729L, r, new dev.awaken.gates.run.GateMemory(), r, null).plan();
@@ -993,8 +1029,12 @@ public final class RealmTests {
                         if (sky && openDressed.isEmpty()) bad.add("with the switch on no floor was dressed as an open world");
                         continue;
                     }
-                    if (!openRolled.isEmpty()) bad.add("open lands are off and these Realms were rolled: " + openRolled);
+                    if (mode.equals("realms")) {
+                        List<String> want = realBps.entrySet().stream().filter(e -> e.getValue().ready() && Blueprints.openLand(e.getValue())).map(Map.Entry::getKey).toList();
+                        if (want.isEmpty() || !openRolled.equals(want)) bad.add("the open Realms are on and " + openRolled + " rolled, not " + want);
+                    } else if (!openRolled.isEmpty()) bad.add("open lands are off and these Realms were rolled: " + openRolled);
                     if (!openDressed.isEmpty()) bad.add("open lands are off and floors were dressed as: " + openDressed);
+                    if (!mode.equals("none")) continue;
                     // what was rolled must really be under a roof: draw each once
                     for (var e : rolled.entrySet()) {
                         Land land = RealmPlan.of(e.getKey(), realBps.get(e.getKey()), e.getValue(), 1, RealmPlan.CURRENT_VERSION).land();
@@ -1013,6 +1053,7 @@ public final class RealmTests {
                 dev.awaken.core.AwakenConfig.GATE_REALMS.set(realms);
                 dev.awaken.core.AwakenConfig.GATE_WORLDS.set(worlds);
                 dev.awaken.core.AwakenConfig.GATE_OPEN_LANDS.set(lands);
+                dev.awaken.core.AwakenConfig.GATE_OPEN_REALMS.set(openRealms);
             }
             if (!bad.isEmpty()) h.fail(String.join("; ", bad));
             h.succeed();
