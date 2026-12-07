@@ -44,8 +44,16 @@ public final class VoxelMesher {
         /** A thin block (a pane, a door) closing a dark room, seen from outside: its face toward dir, drawn as a window. */
         int window(int id, int dir);
 
-        /** Whether the state's model is a plant's cross (drawn as two crossed quads, not its boxes). */
-        default boolean cross(int id) {
+        /**
+         * A standing plant's two sheets (grass, flowers, crops: a model of upright sheets inside the block), each as
+         * {@link #face} gives one; drawn as two crossed quads whatever the block's outline. Null for anything else.
+         */
+        default int @Nullable [] plant(int id) {
+            return null;
+        }
+
+        /** Whether this look is cut out, showing what lies behind it through its holes (petals on the ground, rails). */
+        default boolean holes(int look) {
             return false;
         }
 
@@ -74,6 +82,8 @@ public final class VoxelMesher {
     private final int curtainId = Block.BLOCK_STATE_REGISTRY.getId(Blocks.STONE.defaultBlockState());
     private int[] ids = new int[0];
     private byte[] kinds = new byte[0];
+    /** Per state id, {@link #kindOf} once asked (0: not yet). */
+    private byte[] own = new byte[0];
     /** Per block: the air of a dark room (open, no sky light, at most a glimmer of lamp light). */
     private boolean[] darkAir = new boolean[0];
     private long[] mask = new long[0];
@@ -107,7 +117,7 @@ public final class VoxelMesher {
             for (int z = 0; z < 16; z++) {
                 for (int x = 0; x < 16; x++) {
                     int i = index(x, y, z), id = s.state(x, y, z);
-                    byte k = id == 0 ? VoxelKinds.AIR : VoxelKinds.kind(id);
+                    byte k = id == 0 ? VoxelKinds.AIR : kindOf(id);
                     ids[i] = id;
                     kinds[i] = k;
                     darkAir[i] = VoxelKinds.open(k) && s.skyLight(x, y, z) == 0 && s.blockLight(x, y, z) <= 2;
@@ -134,6 +144,24 @@ public final class VoxelMesher {
         int levelMin = s.levelMinY();
         return new VoxelMesh(s.chunkX(), s.chunkZ(), slot, lo == Integer.MAX_VALUE ? 0 : levelMin + Math.floorDiv(lo, 16),
                 hi == Integer.MIN_VALUE ? 0 : levelMin + Math.floorDiv(hi + 15, 16), s.ground(), quads, starts);
+    }
+
+    /**
+     * What a block is here: its kind ({@link VoxelKinds}), but a standing plant is a thin thing whatever its outline, and
+     * one under water is water. Taken by its outline, tall grass was a whole cube, two high, and short grass a box: their
+     * model has no face up, down or along an axis, so most of their faces wore the bare texture, untinted, and the far
+     * meadows were strewn with grey blocks that weren't there up close (Euan, 2026-12-07).
+     */
+    private byte kindOf(int id) {
+        if (id >= own.length) own = Arrays.copyOf(own, Math.max(id + 1, Block.BLOCK_STATE_REGISTRY.size()));
+        byte k = own[id];
+        if (k != VoxelKinds.UNKNOWN) return k;
+        k = VoxelKinds.kind(id);
+        if ((k == VoxelKinds.SOFT || k == VoxelKinds.BOX || k == VoxelKinds.FLAT) && looks.plant(id) != null) {
+            k = VoxelKinds.inWater(id) ? VoxelKinds.WATER : VoxelKinds.THIN;
+        }
+        own[id] = k;
+        return k;
     }
 
     /**
@@ -187,7 +215,6 @@ public final class VoxelMesher {
                     byte k = kinds[index(x, y, z)];
                     if (k == VoxelKinds.BOX || k == VoxelKinds.FLAT) box(x, y, z, k);
                     else if (k == VoxelKinds.WATER) waterSides(x, y, z);
-                    else if (k == VoxelKinds.SKIP) thinWalls(x, y, z);
                     else if (k == VoxelKinds.THIN) {
                         thinWalls(x, y, z);
                         detail(x, y, z);
@@ -249,11 +276,14 @@ public final class VoxelMesher {
 
     /**
      * Panes, doors and bars between a dark room and the light: their outward face, as a window (dark glass, a door),
-     * so a room whose inner faces aren't drawn never shows through to the sky.
+     * so a room whose inner faces aren't drawn never shows through to the sky. A plant, a vine or a pebble at a cave's
+     * mouth is no window: there the dark's own curtain closes it (faceKey).
      */
     private void thinWalls(int x, int y, int z) {
         if (dark(x, y, z) || ids[index(x, y, z)] == 0) return;
         int id = ids[index(x, y, z)];
+        int[] boxes = VoxelKinds.parts(id);
+        if (boxes.length == 0 || VoxelKinds.sheet(boxes[0]) || looks.plant(id) != null) return;
         for (int dir = 2; dir < 6; dir++) {
             int ox = x - DX[dir], oz = z - DZ[dir], nx = x + DX[dir], nz = z + DZ[dir];
             if (!dark(ox, y, oz)) continue;
@@ -340,9 +370,12 @@ public final class VoxelMesher {
             int tint = (look >>> 16) != 0 ? looks.tint(id, (look >>> 16) - 1, snap.biome(x, y, z)) & 0xFFFFFF : 0xFFFFFF;
             int lx = edge ? nx : x, ly = edge ? ny : y, lz = edge ? nz : z;
             int sky = step(Math.max(snap.skyLight(lx, ly, lz), edge ? 0 : snap.skyLight(x, y + 1, z))), block = step(snap.blockLight(lx, ly, lz));
+            // a sheet with holes (clover, petals, leaf litter, rails) goes with the thin things, whose pipeline cuts it out: the
+            // plain one fills holes with dark, a dark square on the lawn
+            boolean cut = k == VoxelKinds.FLAT && looks.holes(look & 0xFFFF);
             switch (dir) {
                 case 0 -> quad(bx + x0, by + y0, bz + z0, 0, x1 - x0, z1 - z0, look, tint, sky, block);
-                case 1 -> quad(bx + x0, by + y1, bz + z0, 1, x1 - x0, z1 - z0, look, tint, sky, block);
+                case 1 -> quad(bx + x0, by + y1, bz + z0, 1, x1 - x0, z1 - z0, look, tint, sky, block, cut);
                 case 2 -> quad(bx + x0, by + y0, bz + z0, 2, x1 - x0, y1 - y0, look, tint, sky, block);
                 case 3 -> quad(bx + x0, by + y0, bz + z1, 3, x1 - x0, y1 - y0, look, tint, sky, block);
                 case 4 -> quad(bx + x0, by + y0, bz + z0, 4, z1 - z0, y1 - y0, look, tint, sky, block);
@@ -352,26 +385,30 @@ public final class VoxelMesher {
     }
 
     /**
-     * A thin thing or a plant, for the detail run: a plant's cross (its sprite on the two diagonals, lit by its own
-     * block), else the thing's boxes, every face that no opaque cube hides.
+     * A thin thing or a plant, for the detail run: a plant's cross (its sheets on the two diagonals, lit by its own
+     * block), else the thing's boxes, every face that no opaque cube hides, and of a sheet (a vine) only its two sides.
      */
     private void detail(int x, int y, int z) {
         int i = index(x, y, z), id = ids[i];
         if (id == 0 || dark(x, y, z)) return;
         int bx = x * 16, by = y * 16, bz = z * 16;
         int sky = step(snap.skyLight(x, y, z)), block = step(snap.blockLight(x, y, z));
-        if (looks.cross(id)) {
-            int look = looks.face(id, 2);
-            if (look < 0) return;
-            int tint = (look >>> 16) != 0 ? looks.tint(id, (look >>> 16) - 1, snap.biome(x, y, z)) & 0xFFFFFF : 0xFFFFFF;
-            quad(bx, by, bz, 6, 16, 16, look, tint, sky, block, true);
-            quad(bx, by, bz + 16, 7, 16, 16, look, tint, sky, block, true);
+        int[] plant = looks.plant(id);
+        if (plant != null) {
+            for (int s = 0; s < 2; s++) {
+                int look = plant[s];
+                if (look < 0) continue;
+                int tint = (look >>> 16) != 0 ? looks.tint(id, (look >>> 16) - 1, snap.biome(x, y, z)) & 0xFFFFFF : 0xFFFFFF;
+                quad(bx, by, bz + s * 16, 6 + s, 16, 16, look, tint, sky, block, true);
+            }
             return;
         }
         for (int b : VoxelKinds.parts(id)) {
             int x0 = VoxelKinds.x0(b), y0 = VoxelKinds.y0(b), z0 = VoxelKinds.z0(b), x1 = VoxelKinds.x1(b), y1 = VoxelKinds.y1(b), z1 = VoxelKinds.z1(b);
             if (x1 <= x0 || y1 <= y0 || z1 <= z0) continue;
+            boolean sheet = VoxelKinds.sheet(b);
             for (int dir = 0; dir < 6; dir++) {
+                if (sheet && (dir < 2 ? y1 - y0 : dir < 4 ? z1 - z0 : x1 - x0) > 1) continue;
                 boolean edge = switch (dir) {
                     case 0 -> y0 == 0;
                     case 1 -> y1 == 16;

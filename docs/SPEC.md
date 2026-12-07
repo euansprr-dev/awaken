@@ -2585,7 +2585,7 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   its blocks are (thin things fade, never swell), it wears its blocks' most common look, and on top the most common look
   of its columns' highest blocks. A quad is 16 bytes (least corner in sixteenths, face, extents, level, look, chunk
   slot, tint, light), pulled by index from 4 MB texel-buffer pages. Looks (`VoxelLooks`): each face's sprite from the
-  game's own baked model (the quad facing that way, else the particle sprite), its tint (`BlockColors` with the
+  game's own baked model (the quad facing that way, else the particle sprite as the model wears it), its tint (`BlockColors` with the
   chunk's biome; water by its biome's water colour), cut-out where the model isn't solid, glow where it emits light,
   and its texture's average colour (leaves' holes take it). Drawn after the far terrain into Far Sight's targets
   (`farsight_voxels`): the block atlas with its mipmaps (a texture fades to its colour as the real chunks' do), the
@@ -2780,11 +2780,28 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   from the effective distance has no hook short of a mixin): a one-block mob to 96 blocks at 12 against 160 at 24, none
   past 12 chunks either way; the entity distance setting at 175% gives the 160 back (Awaken doesn't set it: that turns
   the player's graphics preset to custom).
-  - **City Sight's detail run**: thin things (fences, walls, panes, bars, doors: their own shape's boxes, at most four)
-    and plants (a cross model: two crossed quads with the plant's sprite, cut out) go in a level-0 run of their own,
+  - **City Sight's detail run**: thin things (fences, walls, panes, bars, doors: their shape's bounds, one box) and
+    plants (two crossed quads with the plant's sprite, cut out) go in a level-0 run of their own,
     drawn with the discarding pipeline while a block spans at least 4 pixels (a fence post a pixel; past that they're
     under a pixel, as City Sight always took them), fading out over the level band. They're the near world's that City
     Sight left out past the render distance and must keep at 200-300 m.
+  - **Plants by their model, not their outline** (Euan, 2026-12-07: "a lot of these gray stones ... when you get close,
+    those gray blocks don't exist"). `VoxelKinds` goes by a block's outline, and tall grass, large ferns, tall flowers and our
+    wild double plants outline a whole cube, short grass, meadow grass, bushes, sugar cane and grown crops 0.4 of one or
+    more: City Sight drew them as cubes and boxes, counted them solid in the coarse levels, and wore the plant's grey
+    texture, untinted and without holes, on every face a crossed model has no quad for. A standing plant
+    (`VoxelMesher.Looks.plant`, `VoxelLooks.sheets`) is now any model whose every quad is an upright sheet inside the
+    block: on the diagonals, or, in a block you walk through, cut out along both axes or beside diagonals (crops, stems, a
+    sunflower's head). Never a pane, a metal fence or a hung cloth. The mesher takes it as thin whatever its outline (in
+    water, as water): two sheets in the detail run, nothing in the coarse levels, open to light. The sheets wear the
+    texture that covers the most in its own tint, one of them the next if it covers 0.3 as much (our plants' flowers and
+    seed heads are an untinted overlay; a turned bracken is all overlay). A sheet lying flat with holes in it (clover,
+    petals, leaf litter, rails) goes in the detail run too: the plain pipeline filled its holes with dark.
+  - **A face the model lacks** wears the particle texture as the model wears it: the tint and holes of a quad that has that
+    texture; if none has, the model's tint when all its quads are tinted, and holes if the texture has them. Chests, beds and
+    signs (no quads here) and everything solid are as before. A block whose shape is several sheets a sixteenth thick (a vine
+    round a corner, glow lichen) is those sheets, each its two sides: its bounds were a leafy cube beside the trunk. No plant,
+    vine or pebble makes a window of a cave's mouth (the dark's curtain closes it).
   - **City Sight's capture order**: the chunks it waits on (the loaded ones and the city's) are taken nearest the
     player first, and a chunk loading now goes ahead of what waits (the countryside stood as the far guess behind the
     city's backlog).
@@ -2903,7 +2920,8 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   steep faces 900 to 3,000 m out, hard-flicker pixels before steady 1.7-11.9% → 0%, and after it the fine flicker
   0.29-1.12 → 0.24-0.36 (the pass's own floor, what a face steep enough to show no tops scores, 0.22), with the
   face's brightness that of the raw frames, not the clamp's 3-5% darker. Faces are lit by a light matched to Lens 2's on the chunks (`farLight`: a warm key where the sun reaches, Lens's cool shade
-  behind ridges, faces turned from the sun shaded only as it lowers). Grass tops stand over dirt risers (the dirt
+  behind ridges, faces turned from the sun shaded only as it lowers; a face turned down half as bright, as the game has it:
+  it was divided by nothing, and every far leaf's underside was black through any fog, Euan 2026-12-07). Grass tops stand over dirt risers (the dirt
   texture's average, a grass fringe along the top), cliffs show stone or an Awakened biome's own block (hoarfrost, riven
   shale, fused glass, mirepeat: palette rock kinds in colour flags bits 4-6), badlands their strata, every block its own
   grain. The biome's materials (its rock, badlands, stony, alpine) are weights blended between corners (`vRocks`,
@@ -7114,6 +7132,14 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
       trust the far depth, a particle or a pillar of light (neither writes depth) in front of a far hill isn't fogged as the
       hill, and no texture was added (the composite is at Apple's sixteen). The weather fog comes first on both sides, in
       the game's colour.
+    - **What it costs a pixel** (counted in the optimised SPIR-V, only what the pixel decides; not timed): Far Sight's own
+      air takes 10 roots, powers, exponentials and divisions, and about 45 plain operations. The Air's fog first took 21 and
+      about 210, nearly all of it `airSky`. Far Sight's land has a lean form of `airFog` (`AIR_FOG_LEAN` in `lens_air.glsl`:
+      what the frame alone decides gathered up, the powers multiplied out): 10, and still about 210 (180 in
+      the overworld; the rest only in a land with a sky of its own). No texture reads either way. So the fog itself is more arithmetic than the air it
+      replaces, and the saving has to come from what it hides. Both forms take the sky's colours from the same constants;
+      `tools/lens/airfog.py` compiles the two and compares them (0.02 of a display step apart at most): run it after
+      changing either. The composite, the sky, the clouds and the water keep the full form, compiled exactly as before.
     - **The last land**: where it has melted (`airMelt`), the composite gives it the sky's own steps: the sun's scatter
       comes in and the filmic curve goes out, which the sky doesn't have, or the farthest ridge kept an outline a few
       steps of 255 from the sky. In the bloom far land counts as sky as far as the fog is bright
