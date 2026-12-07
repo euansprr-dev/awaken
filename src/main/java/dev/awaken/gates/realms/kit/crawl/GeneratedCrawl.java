@@ -557,8 +557,8 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             int[] wellBox = null;
             int leadLen = step == 1 ? 14 : 8, tailLen = 8;
             if (beats) {
-                if (kind != 'L') line = Composer.compose(lines, ctx.rank(), acc, -drop, Composer.longestAt(ctx.rank()), Composer.WAY, true, br, paints);
-                if (kind == 'C') across = Composer.compose(lines, ctx.rank(), acc, up ? 0 : -crossFall, Composer.longestAt(ctx.rank()), Composer.CROSSING, false, br, paints);
+                if (kind != 'L') line = Composer.compose(lines, ctx.rank(), acc, -drop, Composer.longestAt(ctx.rank(), ctx.version()), Composer.WAY, true, br, paints);
+                if (kind == 'C') across = Composer.compose(lines, ctx.rank(), acc, up ? 0 : -crossFall, Composer.longestAt(ctx.rank(), ctx.version()), Composer.CROSSING, false, br, paints);
                 if (kind == 'M') {
                     well = BeatWell.roll(up, ctx.rank(), br, paints, lines);
                     if (well != null) wellBox = BeatWell.measure(well, up, ctx.rank());
