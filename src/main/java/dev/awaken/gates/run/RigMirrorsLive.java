@@ -85,7 +85,7 @@ final class RigMirrorsLive {
             AABB beam = new AABB(o.getX() + Math.min(s[0], s[2]) + 0.15, o.getY() + 0.1, o.getZ() + Math.min(s[1], s[3]) + 0.15,
                     o.getX() + Math.max(s[0], s[2]) + 0.85, o.getY() + 0.9, o.getZ() + Math.max(s[1], s[3]) + 0.85);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, beam, e -> !(e instanceof Player) && e.isAlive() && !e.isInvulnerable())) {
-                if (e.hurtServer(level, level.damageSources().source(LIGHT, null, credit), dmg)) {
+                if (e.hurtServer(level, level.damageSources().source(LIGHT, null, credit), dmg * dev.awaken.core.api.GearCurve.step(e))) {
                     e.igniteForSeconds(3F);
                     level.sendParticles(GatesRegistry.P_SPARK.get(), e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 6, 0.25, 0.3, 0.25, 0.02);
                     RigDirector.sound(level, e.position(), GatesRegistry.SND_RIG_BURN.get(), 0.7F, 0.9F + 0.2F * level.getRandom().nextFloat());

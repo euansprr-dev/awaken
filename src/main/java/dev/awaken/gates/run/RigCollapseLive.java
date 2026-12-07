@@ -58,7 +58,7 @@ final class RigCollapseLive {
         // monsters that fall in (waves, listeners) burn or break at the bottom
         if (now % 20 == 0) {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, l.box(), e -> !(e instanceof Player) && e.isAlive() && e.getY() < floor - 1.4)) {
-                e.hurtServer(level, level.damageSources().source(RUBBLE), 4F);
+                e.hurtServer(level, level.damageSources().source(RUBBLE), 4F * dev.awaken.core.api.GearCurve.step(e));
             }
         }
     }

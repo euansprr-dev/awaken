@@ -1241,5 +1241,71 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "gift.throw": {
+    "subtitle": "subtitles.awaken.gift.throw",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_air",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "gift.thrown": {
+    "subtitle": "subtitles.awaken.gift.throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.knockback",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "gift.reach": {
+    "subtitle": "subtitles.awaken.gift.cut",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "gift.cut": {
+    "subtitle": "subtitles.awaken.gift.cut",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "gift.follow": {
+    "subtitle": "subtitles.awaken.gift.follow",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.crit",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "gift.judgement": {
+    "subtitle": "subtitles.awaken.gift.judgement",
+    "sounds": [
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.8
+      }
+    ]
   }
 }

@@ -82,8 +82,8 @@ public final class ArmourAbilities {
     public static final float OVERCHANNEL = 0.35F;
     /** An ability's own blow: this, and this again for each rank above E. */
     public static final float BLOW = 4F, BLOW_RANK = 2F;
-    /** A body this big (max health) takes at most this share of it from one of these blows (a Lord is no pushover). */
-    public static final float BIG_BODY = 150F, BIG_SHARE = 0.03F;
+    /** A big body ({@link dev.awaken.core.api.Bodies#big}) takes at most this share of its health from one of these blows (a Lord is no pushover). */
+    public static final float BIG_SHARE = 0.03F;
 
     /** Half bonuses: health (Bulwark, Lord-forged), falls (Strider), power damage (Channeler), swing (Duelist), footing (Lord-forged). */
     public static final double HALF_HEALTH = 2.0, HALF_FALL = -1.0 / 3.0, HALF_SWING = 0.06, LORD_KNOCKBACK = 0.2;
@@ -1010,12 +1010,12 @@ public final class ArmourAbilities {
 
     /** An ability's own blow at the set's rank. */
     static float blow(ArmourSet set) {
-        return BLOW + BLOW_RANK * set.rank.ordinal();
+        return (BLOW + BLOW_RANK * set.rank.ordinal()) * (float) dev.awaken.core.api.GearCurve.rankStep(set.rank.ordinal());
     }
 
     private static void hurt(ServerLevel level, LivingEntity t, DamageSource src, float dmg) {
         t.damageCooldownTime = 0;
-        t.hurtServer(level, src, t.getMaxHealth() >= BIG_BODY ? Math.min(dmg, Math.max(2F, t.getMaxHealth() * BIG_SHARE)) : dmg);
+        t.hurtServer(level, src, dev.awaken.core.api.Bodies.big(t) ? Math.min(dmg, Math.max(2F, dev.awaken.core.api.Bodies.share(t) * BIG_SHARE)) : dmg);
     }
 
     private static void push(ServerPlayer p, LivingEntity t, double strength, double lift) {

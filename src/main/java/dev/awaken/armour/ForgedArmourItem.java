@@ -10,7 +10,7 @@ import net.minecraft.world.item.equipment.ArmorType;
 import java.util.function.Consumer;
 
 /** A piece of a set with items of its own (SPEC §44.3): its stats are vanilla's components; the tooltip says what the set does. */
-public class ForgedArmourItem extends Item implements dev.awaken.core.api.Lasting {
+public class ForgedArmourItem extends Item implements dev.awaken.core.api.Lasting, dev.awaken.core.api.GearLive.Ranked {
     public final ArmourSet set;
     public final ArmorType piece;
 
@@ -21,6 +21,11 @@ public class ForgedArmourItem extends Item implements dev.awaken.core.api.Lastin
     }
 
     static final int GREY = 0x8A93A6, LIGHT = 0xC9D2E3;
+
+    @Override
+    public int rank(ItemStack stack) {
+        return set.rank.ordinal();
+    }
 
     /** What this piece held before SPEC §68.1 raised E and D armour (the Armoury's quarter keeps its share). */
     @Override

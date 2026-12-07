@@ -1,15 +1,11 @@
 package dev.awaken.arms;
 
-import dev.awaken.Awaken;
 import dev.awaken.arms.net.ArmsPayloads;
 import dev.awaken.progression.Progression;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -23,8 +19,8 @@ import java.util.List;
  * Raise (docs/arms-progression/PLAN.md §3.7, the answer to finding versus making): at a Forge, a weapon in the hand is
  * lifted to the next tier for that tier's parts (the same Fang, Parts, Binding, metal and shards the crafted weapon costs,
  * no Blueprint), keeping its Marks, its attunement and its name. A forged weapon becomes the next tier's weapon of its
- * style; a Lord-forged one keeps its own body and its Art, and gains a point of damage a tier (a Lord-forged weapon is
- * one point over its home rank's, and Raise keeps that gap). A found weapon is never above the crafted weapon of its tier.
+ * style; a Lord-forged one keeps its own body and its Art, and takes the next rank's number with a Lord-forged weapon's
+ * tenth over it (SPEC §74.2). A found weapon is never above the crafted weapon of its tier.
  * Since the War Anvil (SPEC §46.8) it's done there as a reforging; {@link #lift} is the change itself, which keeps
  * everything written on the weapon.
  */
@@ -85,9 +81,9 @@ public final class ArmsRaise {
 
     /**
      * The weapon lifted to its plan's tier (nothing paid here), or null. A Lord-forged one keeps its own body and Art and
-     * gains a point of damage; a forged one becomes the next tier's of its style with everything written on it carried
-     * over (Marks, attunement, name, Temper, enchantments, its story), its damage and uses set to the new weapon's own and
-     * its Temper put back on. Either way its uses start fresh.
+     * hits as hard as its new rank's Lord-forged would; a forged one becomes the next tier's of its style with everything
+     * written on it carried over (Marks, attunement, name, Temper, enchantments, its story), its damage and uses the new
+     * weapon's own. Either way its uses start fresh.
      */
     public static @Nullable ItemStack lift(ItemStack held, Plan plan) {
         ItemStack out;
@@ -96,9 +92,7 @@ public final class ArmsRaise {
             CompoundTag tag = out.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             tag.putInt(RAISED, plan.raised() + 1);
             out.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-            ItemAttributeModifiers mods = out.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
-            out.set(DataComponents.ATTRIBUTE_MODIFIERS, mods.withModifierAdded(Attributes.ATTACK_DAMAGE,
-                    new AttributeModifier(Awaken.id("raise_" + (plan.raised() + 1)), 1.0, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND));
+            dev.awaken.core.api.GearLive.clean(out); // its number is worked out from the tag (ArmsNumbers)
         } else {
             Item item = ArmsItems.item(ArmsArmoury.PREFIX[plan.next()] + "_" + plan.weapon().style());
             if (item == null) return null;

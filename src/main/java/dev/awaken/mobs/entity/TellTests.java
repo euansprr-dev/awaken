@@ -31,7 +31,7 @@ public final class TellTests {
             AwakenMob lord = Mobs.spawn(level, def, h.absoluteVec(new Vec3(1.5, 1, 1.5)), 17,
                     new MobRole(MobRole.Role.BOSS, 17, def.theme.id, Optional.of(def.bossId()), ""), Set.of());
             h.assertTrue(lord != null, "the Ember Tyrant spawned");
-            double want = def.damage * (1 + 0.04 * 17) * 1.6;
+            double want = def.damage * dev.awaken.core.api.GearCurve.damage(17) * 1.6;
             double has = lord.getAttributeValue(Attributes.ATTACK_DAMAGE);
             h.assertTrue(Math.abs(has - want) < 0.01, "a D Ember Tyrant hits for " + want + " (its axe is only a look), has " + has);
             h.assertTrue(!lord.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty(), "it still holds its axe");

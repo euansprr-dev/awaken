@@ -93,9 +93,14 @@ final class HallTests {
         ItemStack mine = new ItemStack(ArmourItems.item(ArmourSet.BELLGUARD, ArmorType.HELMET)), next = GearItems.stack(HunterTier.D, Piece.HELMET);
         Upgrades.applyTemper(mine, 2);
         Compare.Part[] a = helm(next), b = helm(mine);
-        h.assertTrue(a[0].total() == b[0].total(), "tempered, yours has as much armour: " + a[0] + " against " + b[0]);
+        h.assertTrue(a[0].total() > b[0].total() && b[0].added() == 0, "Temper isn't armour (SPEC §74.5): " + a[0] + " against " + b[0]);
         h.assertTrue(Compare.verdict(a, b) == Compare.Verdict.BETTER, "the new rank's own helm is stronger, got " + Compare.verdict(a, b));
-        h.assertTrue(Compare.heldUpByAdding(a, b), "and yours only keeps up by its Temper");
+        h.assertFalse(Compare.heldUpByAdding(a, b), "and nothing added holds yours up");
+        ItemStack sword = GearItems.stack(HunterTier.E, Piece.BLADE);
+        Upgrades.applyTemper(sword, 2);
+        Compare.Part blow = Compare.of(sword, Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND, 1);
+        h.assertTrue(Math.abs(blow.added() - blow.own() * 0.08) < 1e-6, "a weapon's Temper is told apart from its own blow: " + blow);
+        h.assertTrue(Compare.heldUpByAdding(new Compare.Part[]{new Compare.Part(7, 0)}, new Compare.Part[]{new Compare.Part(6, 1.5)}), "yours only keeps up by its Temper");
 
         ItemStack old = GearItems.stack(HunterTier.D, Piece.HELMET);
         for (var e : old.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
@@ -106,7 +111,7 @@ final class HallTests {
         Upgrades.applyTemper(old, 1);
         h.assertTrue(helm(old)[0].own() == 2, "a helm saved under the old numbers, got " + helm(old)[0]);
         Lasting.raiseOld(old);
-        h.assertTrue(helm(old)[0].own() == 3 && helm(old)[0].added() == Upgrades.TEMPER_ARMOUR, "raised, its Temper kept: " + helm(old)[0]);
+        h.assertTrue(helm(old)[0].own() == 3 && Upgrades.temperOf(old) == 1, "raised, its Temper kept: " + helm(old)[0]);
         h.succeed();
     }
 

@@ -25,8 +25,8 @@ import java.util.Map;
  * B netherite) and adds a twist through its set bonus ({@link SetBonus}); A (Lordscale) and S (Sovereign Weave) go past
  * netherite, the late-game sets. From D up every piece needs its tier's metal ({@link #metalTag}, SPEC §28.3): Gatewrought
  * matches diamond armour (20, toughness 2.0, its durability) so a diamond spent on it is never wasted, and B and A sit
- * a point above to keep the ladder climbing. D's helm is 3, not iron's 2, so a first forged rank is never a flat step
- * over an E helm (SPEC §44.3).
+ * a point above; from C up a rank's armour also adds health, which carries the ladder on (SPEC §74.4). D's helm is 3,
+ * not iron's 2, so a first forged rank is never a flat step over an E helm (SPEC §44.3).
  * E and D armour and blades hold what their rank's fights take (SPEC §68.1; the multipliers were 13 and 18, the blades 220
  * and 500: a boss is 90 to 300 landed blows and lands 10 to 40 a minute on you).
  * Numbers are the source for the stats test and the doc; change them together.
@@ -34,19 +34,19 @@ import java.util.Map;
 public enum HunterTier {
     //     id             set name       rank    armour boots,legs,chest,helm  dur tough  kb     ench  sound
     E("wildhide", "Wildhide", Rank.E, Rarity.COMMON, new Armour(1, 3, 4, 2, 24, 0.0f, 0.0f, 15, SoundEvents.ARMOR_EQUIP_LEATHER),
-            //        dmg  speed  dur        melee power dur          speed  melee dur  mines below
-            new Blade(4.0f, -2.2f, 900), new Focus(2.0f, 0.06, 180), new Mattock(4.5f, 2.0f, 240, BlockTags.INCORRECT_FOR_STONE_TOOL)),
+            //        dmg   was   speed  dur     melee dur            speed  melee dur  mines below
+            new Blade(4.0f, 4.0f, -2.2f, 900), new Focus(2.0f, 180), new Mattock(4.5f, 2.0f, 240, BlockTags.INCORRECT_FOR_STONE_TOOL)),
     D("beastbound", "Beastbound", Rank.D, Rarity.UNCOMMON, new Armour(2, 5, 6, 3, 28, 0.5f, 0.0f, 12, SoundEvents.ARMOR_EQUIP_TURTLE),
-            new Blade(5.0f, -2.3f, 1300), new Focus(3.0f, 0.09, 400), new Mattock(6.0f, 3.0f, 520, BlockTags.INCORRECT_FOR_IRON_TOOL)),
+            new Blade(6.0f, 5.0f, -2.3f, 1300), new Focus(3.0f, 400), new Mattock(6.0f, 3.0f, 520, BlockTags.INCORRECT_FOR_IRON_TOOL)),
     C("gatewrought", "Gatewrought", Rank.C, Rarity.RARE, new Armour(3, 6, 8, 3, 33, 2.0f, 0.0f, 12, SoundEvents.ARMOR_EQUIP_IRON),
-            new Blade(6.0f, -2.3f, 1400), new Focus(4.0f, 0.12, 1100), new Mattock(7.5f, 4.0f, 1450, BlockTags.INCORRECT_FOR_DIAMOND_TOOL)),
+            new Blade(9.0f, 6.0f, -2.3f, 1400), new Focus(4.0f, 1100), new Mattock(7.5f, 4.0f, 1450, BlockTags.INCORRECT_FOR_DIAMOND_TOOL)),
     B("veilwoven", "Veilwoven", Rank.B, Rarity.EPIC, new Armour(3, 7, 8, 3, 35, 2.5f, 0.05f, 15, SoundEvents.ARMOR_EQUIP_DIAMOND),
-            new Blade(7.0f, -2.3f, 1900), new Focus(5.0f, 0.15, 1600), new Mattock(8.5f, 5.0f, 1950, BlockTags.INCORRECT_FOR_NETHERITE_TOOL)),
+            new Blade(13.0f, 7.0f, -2.3f, 1900), new Focus(5.0f, 1600), new Mattock(8.5f, 5.0f, 1950, BlockTags.INCORRECT_FOR_NETHERITE_TOOL)),
     // past netherite: the Lords' own scales, then the Hollow Court's weave
     A("lordscale", "Lordscale", Rank.A, Rarity.EPIC, new Armour(3, 7, 9, 3, 40, 3.0f, 0.1f, 15, SoundEvents.ARMOR_EQUIP_NETHERITE),
-            new Blade(8.0f, -2.3f, 2300), new Focus(6.0f, 0.18, 2000), new Mattock(9.5f, 6.0f, 2350, BlockTags.INCORRECT_FOR_NETHERITE_TOOL)),
+            new Blade(18.5f, 8.0f, -2.3f, 2300), new Focus(6.0f, 2000), new Mattock(9.5f, 6.0f, 2350, BlockTags.INCORRECT_FOR_NETHERITE_TOOL)),
     S("sovereign", "Sovereign Weave", Rank.S, Rarity.EPIC, new Armour(4, 7, 9, 4, 48, 3.5f, 0.15f, 18, SoundEvents.ARMOR_EQUIP_NETHERITE),
-            new Blade(9.0f, -2.2f, 2800), new Focus(7.0f, 0.22, 2500), new Mattock(11.0f, 7.0f, 2850, BlockTags.INCORRECT_FOR_NETHERITE_TOOL));
+            new Blade(26.0f, 9.0f, -2.2f, 2800), new Focus(7.0f, 2500), new Mattock(11.0f, 7.0f, 2850, BlockTags.INCORRECT_FOR_NETHERITE_TOOL));
 
     /**
      * What a piece of this tier held before SPEC §68.1 raised E and D (so a piece that carries its own count, the Armoury's
@@ -81,11 +81,17 @@ public enum HunterTier {
         }
     }
 
-    /** Melee blade: attack damage added to the player's 1 (vanilla "baseline + bonus"), attack speed modifier, durability. */
-    public record Blade(float damage, float speed, int durability) {}
+    /**
+     * Melee blade: attack damage added to the player's 1 (its rank's Longsword's, SPEC §74.1), the same before the gear curve,
+     * attack speed modifier, durability.
+     */
+    public record Blade(float damage, float was, float speed, int durability) {}
 
-    /** Power focus: a club-like melee damage (so the Forge can temper it) and the power damage bonus it gives in either hand. */
-    public record Focus(float melee, double powerBonus, int durability) {}
+    /**
+     * Power focus: a club-like melee damage (so the Forge can temper it). The power damage it gives in either hand is the gear
+     * curve's ({@link dev.awaken.core.api.GearCurve#focus}).
+     */
+    public record Focus(float melee, int durability) {}
 
     /** Mattock: one head for stone, wood and earth; mines like the vanilla pickaxe whose "incorrect" tag it shares. */
     public record Mattock(float speed, float melee, int durability, TagKey<Block> incorrect) {}

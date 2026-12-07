@@ -148,6 +148,7 @@ public final class LivingModule {
         bus.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, dev.awaken.living.combat.MarkEvents::onTick);
         bus.addListener(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition.class, dev.awaken.living.combat.MarkEvents::onSound);
         bus.addListener(LivingIncomingDamageEvent.class, Creatures::onIncomingDamage);
+        bus.addListener(EventPriority.LOWEST, LivingIncomingDamageEvent.class, Creatures::onBulk);
         bus.addListener(LivingDeathEvent.class, KillXp::onDeath);
         bus.addListener(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, dev.awaken.living.combat.GameDrops::onDrops);
         bus.addListener(EventPriority.LOWEST, CriticalHitEvent.class, Hits::onCrit);

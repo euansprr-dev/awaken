@@ -43,9 +43,9 @@ final class Mentors {
         mentor.finalizeSpawn(ad.level, ad.level.getCurrentDifficultyAt(at), EntitySpawnReason.TRIGGERED, null);
         int rank = Progression.rank(player).ordinal();
         AttributeInstance hp = mentor.getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(24 + 6 * rank);
+        if (hp != null) hp.setBaseValue((24 + 6 * rank) * dev.awaken.core.api.GearCurve.rankStep(rank));
         AttributeInstance dmg = mentor.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmg != null) dmg.setBaseValue(3 + rank);
+        if (dmg != null) dmg.setBaseValue((3 + rank) * dev.awaken.core.api.GearCurve.damageStep(Progression.profile(player).level()));
         mentor.setHealth(mentor.getMaxHealth());
         mentor.setCustomName(Component.literal("Mentor of " + name));
         mentor.setCustomNameVisible(true);

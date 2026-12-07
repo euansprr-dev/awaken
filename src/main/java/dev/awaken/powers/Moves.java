@@ -261,7 +261,7 @@ public final class Moves {
         body.setYHeadRot(c.player.getYRot());
         body.addTag(FlyingBlocks.TEMP_TAG);
         AttributeInstance hp = body.getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(20 * PowerMath.levelScale(dev.awaken.progression.Progression.profile(c.player).level()));
+        if (hp != null) hp.setBaseValue(20 * PowerMath.allyScale(dev.awaken.progression.Progression.profile(c.player).level()));
         body.setHealth(body.getMaxHealth());
         level.addFreshEntity(body);
         Allies.add(body, c.player.getUUID(), Allies.Kind.DECOY, c.now() + ticks + 20);

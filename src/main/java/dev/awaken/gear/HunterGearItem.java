@@ -9,7 +9,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 
 /** Every Hunter gear piece. The stats are vanilla components; the tooltip says the tier and what the piece adds. */
-public class HunterGearItem extends Item implements dev.awaken.core.api.Lasting {
+public class HunterGearItem extends Item implements dev.awaken.core.api.Lasting, dev.awaken.core.api.GearLive.Ranked {
     public final HunterTier tier;
     public final Piece piece;
 
@@ -21,6 +21,17 @@ public class HunterGearItem extends Item implements dev.awaken.core.api.Lasting 
 
     static final int GREY = 0x8A93A6;
     static final int LIGHT = 0xC9D2E3;
+
+    @Override
+    public int rank(ItemStack stack) {
+        return tier.ordinal();
+    }
+
+    /** A blade hits as its rank's Longsword does; a Focus and a Mattock keep their own. */
+    @Override
+    public double damage(ItemStack stack) {
+        return piece != Piece.BLADE ? -1 : dev.awaken.core.api.GearCurve.on() ? tier.blade.damage() : tier.blade.was();
+    }
 
     /** The uses an E or a D blade or armour piece had until 2026-11-11 (SPEC §68.1); 0 for what never changed. */
     @Override

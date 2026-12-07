@@ -142,6 +142,7 @@ public final class ArmsClient {
         event.register(ArmsPayloads.ArmouryView.TYPE, (msg, ctx) -> ArmouryCache.onView(msg));
         event.register(ArmsPayloads.ArmouryDetail.TYPE, (msg, ctx) -> ArmouryCache.onDetail(msg));
         event.register(ArmsPayloads.IssueOffer.TYPE, (msg, ctx) -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new IssueScreen(msg.styles()))));
+        event.register(ArmsPayloads.Gift.TYPE, (msg, ctx) -> dev.awaken.powers.client.fx.FxGifts.show(msg.gift(), msg.entity(), msg.at(), msg.way(), msg.rgb()));
         event.register(ArmsPayloads.Mastery.TYPE, (msg, ctx) -> ArmsPredict.onMastery(msg));
     }
 

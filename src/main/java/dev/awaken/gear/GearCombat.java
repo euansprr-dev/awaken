@@ -1,15 +1,12 @@
 package dev.awaken.gear;
 
-import dev.awaken.Awaken;
 import dev.awaken.core.Forces;
 import dev.awaken.core.api.CoreApi;
 import dev.awaken.core.api.MobRole;
 import dev.awaken.progression.Progression;
 import dev.awaken.progression.Stat;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -38,8 +35,6 @@ import java.util.function.ToDoubleFunction;
 public final class GearCombat {
     private GearCombat() {}
 
-    /** Extra power damage per temper level on a focus (the Forge's temper adds melee damage to everything else). */
-    public static final double FOCUS_PER_TEMPER = 0.02;
     /** A power hit on a boss never takes more than this share of its health (powers' own cap, SPEC §13). */
     private static final float BOSS_HIT_CAP = 0.2f;
 
@@ -141,7 +136,7 @@ public final class GearCombat {
         try {
             for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(SetBonus.OVERFLOW_RADIUS),
                     t -> overflowTarget(p, victim, t))) {
-                float amount = isBoss(t) ? Math.min(burst, t.getMaxHealth() * BOSS_HIT_CAP) : burst;
+                float amount = isBoss(t) ? Math.min(burst, bossCap(t)) : burst;
                 if (!t.hurtServer(level, bs, amount)) continue;
                 dealt += amount;
                 if (f == null) {
@@ -218,10 +213,15 @@ public final class GearCombat {
         return Math.max(focusBonus(p.getMainHandItem()), focusBonus(p.getOffhandItem()));
     }
 
-    /** A focus's power damage bonus: its tier's, plus {@link #FOCUS_PER_TEMPER} per Forge temper level. */
+    /** A focus's power damage bonus: its tier's, plus a little for each level of Temper (SPEC §74.2). */
     public static double focusBonus(ItemStack stack) {
         if (!(stack.getItem() instanceof HunterGearItem g) || g.piece != Piece.FOCUS) return 0;
-        return g.tier.focus.powerBonus() + FOCUS_PER_TEMPER * temper(stack);
+        return dev.awaken.core.api.GearCurve.focus(g.tier.ordinal(), temper(stack));
+    }
+
+    /** The most a burst takes of a boss, before its bulk divides it. */
+    private static float bossCap(LivingEntity boss) {
+        return dev.awaken.core.api.Bodies.share(boss) * BOSS_HIT_CAP;
     }
 
     private static boolean isBoss(LivingEntity e) {
@@ -249,6 +249,8 @@ public final class GearCombat {
         if (force != null) mul *= 1 - SetBonus.forceWard(SetBonus.count(vp, HunterTier.C));
         if (force == Forces.Force.GRAVITY || force == Forces.Force.CHARGE) mul *= 1 - SetBonus.lordWard(SetBonus.count(vp, HunterTier.A));
         if (veil >= SetBonus.HALF && src.is(Forces.SPIRIT)) mul *= 1 - SetBonus.SPIRIT_WARD;
+        // what worn armour's Temper takes off a blow (SPEC §74.5), where armour would have helped at all
+        if (!src.is(DamageTypeTags.BYPASSES_ARMOR)) mul *= 1 - dev.awaken.core.api.GearLive.softens(vp);
         if (mul < 1) e.setAmount((float) (e.getAmount() * mul));
         return false;
     }
@@ -293,19 +295,8 @@ public final class GearCombat {
         return -1;
     }
 
-    // ---- the Forge's temper, read by id so gear never depends on the hearth module's classes ----------------------
-
-    private static @Nullable DataComponentType<Integer> temperType;
-    private static boolean temperLooked;
-
-    @SuppressWarnings("unchecked")
+    /** The Forge's Temper on a piece. */
     public static int temper(ItemStack stack) {
-        if (!temperLooked) {
-            temperType = (DataComponentType<Integer>) BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Awaken.id("temper"));
-            temperLooked = true;
-        }
-        if (temperType == null) return 0;
-        Integer v = stack.get(temperType);
-        return v == null ? 0 : v;
+        return dev.awaken.core.api.GearLive.temper(stack);
     }
 }

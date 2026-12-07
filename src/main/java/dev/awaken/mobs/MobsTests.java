@@ -61,8 +61,8 @@ final class MobsTests {
         dev.awaken.mobs.entity.FightMindTests.register(); // it reads what you've started and answers it
         dev.awaken.mobs.entity.FairTests.register(); // fair damage: nothing that belongs takes most of you at once (SPEC §47.14)
         AwakenTests.register("mobs_scaling_maths", 40, h -> {
-            h.assertTrue(Math.abs(MobScaling.healthMultiplier(5) - 1.375) < 1e-9, "health multiplier at lv5");
-            h.assertTrue(Math.abs(MobScaling.damageMultiplier(150) - 7.0) < 1e-9, "damage multiplier at lv150");
+            h.assertTrue(Math.abs(MobScaling.healthMultiplier(17) - 2.275 * 7 / 7.5) < 1e-9, "health multiplier at lv17");
+            h.assertTrue(Math.abs(MobScaling.damageMultiplier(150) - 7.0 * 1.48) < 1e-9, "damage multiplier at lv150");
             h.assertTrue(Math.abs(MobScaling.armorBonus(57) - 4.75) < 1e-9, "armour bonus at lv57");
             h.assertTrue(MobLoot.rankFor(0) == dev.awaken.progression.Rank.E && MobLoot.rankFor(57) == dev.awaken.progression.Rank.B
                     && MobLoot.rankFor(200) == dev.awaken.progression.Rank.SOVEREIGN, "rank for content level");
@@ -84,7 +84,7 @@ final class MobsTests {
             AwakenMob ghoul = Mobs.spawn(level, Bestiary.get("toll_ghoul"), h.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)), 35,
                     new MobRole(MobRole.Role.ELITE, 35, Theme.BELL.id, Optional.empty(), ""), Set.of());
             h.assertTrue(ghoul != null, "toll ghoul spawned");
-            double want = Bestiary.get("toll_ghoul").health * (1 + 0.075 * 35) * 2.5;
+            double want = Bestiary.get("toll_ghoul").health * dev.awaken.core.api.GearCurve.health(35) * 2.5;
             h.assertTrue(Math.abs(ghoul.getMaxHealth() - want) < 0.01, "elite toll ghoul at lv35 has " + want + " hp, has " + ghoul.getMaxHealth());
             h.assertTrue(ghoul.getHealth() == ghoul.getMaxHealth(), "spawned at full health");
             h.assertTrue(ghoul.getData(CoreApi.MOB_ROLE.get()).role() == MobRole.Role.ELITE, "role attachment set");

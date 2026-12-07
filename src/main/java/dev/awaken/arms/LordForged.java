@@ -222,9 +222,9 @@ public final class LordForged {
                 t -> t != p && t.isAlive() && ArmsServer.foe(p, t) && t.distanceToSqr(at) <= r2)) {
             Vec3 to = t.position().subtract(at);
             if (cone && new Vec3(to.x, 0, to.z).normalize().dot(flat) < 0.5) continue; // 60° each side
-            boolean lord = t.getMaxHealth() >= 150; // as ArmsServer: a Lord is neither reeled in nor thrown
+            boolean lord = dev.awaken.core.api.Bodies.big(t); // as ArmsServer: a Lord is neither reeled in nor thrown
             t.damageCooldownTime = 0;
-            t.hurtServer(level, src, lord ? Math.min(damage, t.getMaxHealth() * LORD_CAP) : damage);
+            t.hurtServer(level, src, lord ? Math.min(damage, dev.awaken.core.api.Bodies.share(t) * LORD_CAP) : damage);
             // each struck body flares in the Lord's light: the move reads where it lands, by day too
             Fx.at(level, FxKind.IMPACT, FxStyle.of(s.look()), t.position().add(0, t.getBbHeight() * 0.6, 0)).dir(to.normalize()).scale(1.6).send();
             if (s.effect() != null) t.addEffect(new MobEffectInstance(s.effect(), s.effectTicks(), s.amplifier()), p);

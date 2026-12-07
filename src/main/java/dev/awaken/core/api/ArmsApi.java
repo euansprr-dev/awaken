@@ -29,6 +29,12 @@ public final class ArmsApi {
         /** Whether the fighter has taken the Association's issue (Hale shows the rack to those who have). */
         boolean issueTaken(ServerPlayer player);
 
+        /** Whether Hale owes this fighter a free Raise and something they carry can take it now (SPEC §74.6). */
+        default boolean raiseReady(ServerPlayer player) { return false; }
+
+        /** Talking to Hale with a weapon he could raise for free in hand: he asks. True when he did. */
+        default boolean raiseTalk(ServerPlayer player) { return false; }
+
         /** Opens the Armoury at Hale's rack. */
         void openRack(ServerPlayer player);
 
@@ -103,6 +109,14 @@ public final class ArmsApi {
 
     public static boolean issueTaken(ServerPlayer player) {
         return hooks != null && hooks.issueTaken(player);
+    }
+
+    public static boolean raiseReady(ServerPlayer player) {
+        return hooks != null && hooks.raiseReady(player);
+    }
+
+    public static boolean raiseTalk(ServerPlayer player) {
+        return hooks != null && hooks.raiseTalk(player);
     }
 
     public static void openRack(ServerPlayer player) {

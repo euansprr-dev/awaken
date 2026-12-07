@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Rank You Can Feel</title>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a decision document for one player-owner, plain and direct
+   IDEA a heat chart from a forge: cold steel is today, hot steel is the proposal
+   PICTURE the weapon ladder as two staircases, crossed by the vanilla swords
+   COLOUR white, iron ink, cold blue for today, hot orange-red for proposed
+   TYPE Saira Semi Condensed + Inter
+   LAYOUT finding and ask on top, staircase across the full width under it; phone the same in one column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171a);--ink:light-dark(#17191c,#eef0f2);--soft:light-dark(#50565e,#b3bac2);--line:light-dark(#d9dde1,#33383e);--field:light-dark(#f1f3f4,#1e2226);--cold:light-dark(#3577c4,#5592dc);--hot:light-dark(#d6431a,#e8592d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Semi Condensed","Arial Narrow",sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.2vw,34px);margin-bottom:14px}
+h3{font-size:20px;margin:30px 0 8px}
+p,ul,ol{margin:0 0 14px;max-width:68ch}
+li{margin-bottom:6px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.in{max-width:1120px;margin:auto}
+.field{background:var(--field)}
+.lead{font-size:18px;margin-top:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 44px}
+.two>*{align-self:start}
+nav{position:sticky;top:0;background:var(--bg);border-block:1px solid var(--line);z-index:5}
+nav .in{display:flex;gap:22px;overflow-x:auto;padding:0 max(5vw,16px);max-width:none}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;line-height:44px}
+nav a:hover{text-decoration:underline}
+a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:14px 0 4px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-2px}
+.c{background:var(--cold)}.h{background:var(--hot)}
+.fig{position:relative;height:420px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.row{display:grid;grid-template-columns:11.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;margin:5px 0}
+.row b{display:block;height:15px;border-radius:0 4px 4px 0}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.van b{background:var(--soft)}
+.sub{font-weight:600;margin:16px 0 6px}
+.note{font-size:14px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 16px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.n th:not(:first-child),.n td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.gift{display:grid;grid-template-columns:9.5em 9.5em minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid var(--line)}
+.gift strong{font:700 20px/1.2 "Saira Semi Condensed","Arial Narrow",sans-serif}
+ol.dec{list-style:none;padding:0;max-width:none;counter-reset:d}
+ol.dec li{counter-increment:d;display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,19em);gap:4px 20px;padding:16px 0;border-top:1px solid var(--line);margin:0}
+ol.dec li::before{content:counter(d);font:700 26px/1 "Saira Semi Condensed","Arial Narrow",sans-serif}
+ol.dec em{font-style:normal;font-weight:600}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.gift{grid-template-columns:auto minmax(0,1fr)}.gift p{grid-column:1/-1}ol.dec li{grid-template-columns:2.2em minmax(0,1fr)}ol.dec em{grid-column:2}.row{grid-template-columns:9em minmax(0,1fr) 3em}.fig{height:340px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding-right:8px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-weight:600}.stack td+td::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style></head><body>
+
+<header class="band"><div class="in">
+<h1>Each rank should be a big step up. Today it's a small one.</h1>
+<p class="lead">You're right about the Wildhide weapons: nine of the sixteen out-damage a diamond sword, and four out-damage a netherite one. The bigger problem is after that. Each weapon rank adds one point of damage, so ranking up barely shows.</p>
+<p>I recommend making each weapon rank about 40% stronger than the last, and starting Wildhide at the strength of a stone sword. Monsters, powers and bosses move with it, so a fight at your own rank takes as long as it does now. Each rank from D up also gives every weapon one new thing it does. There are <a href="#decide" style="color:inherit">ten decisions at the end</a>.</p>
+<div class="key"><span><i class="c"></i>Today</span><span><i class="h"></i>Proposed</span><span>Dashed lines: vanilla swords</span></div>
+<div class="fig"><svg id="stair" role="img" aria-label="Longsword damage a hit by rank. Today 6.5, 7.5, 8.5, 9.5, 10.5, 11.5. Proposed 5, 7, 10, 14, 19.5, 27. Stone sword 5, diamond 7, netherite 8."></svg></div>
+<p class="note">Longsword damage for one hit, before stats. This is a plan: nothing is built. Every figure on this page is calculated from the game's own numbers or simulated. None comes from playing.</p>
+</div></header>
+
+<nav aria-label="Sections"><div class="in"><a href="#found">What's wrong</a><a href="#ways">Three ways</a><a href="#feel">What you'd feel</a><a href="#gifts">New abilities</a><a href="#boss">Bosses</a><a href="#armour">Armour</a><a href="#rest">Temper and the rest</a><a href="#hour">First hour</a><a href="#yours">Your gear</a><a href="#build">Building it</a><a href="#decide">Decisions</a></div></nav>
+
+<section class="band field" id="found"><div class="in">
+<h2>What's wrong today</h2>
+<div class="two">
+<div>
+<p class="sub">Damage a second in our combat, no stats</p>
+<div id="bars"></div>
+<p class="note">A stone axe beating a diamond sword is a fault of ours. Our combat mostly ignores how slow a vanilla axe is.</p>
+</div>
+<div>
+<ul>
+<li><b>Each weapon rank is worth about 10 to 15%.</b> An S weapon hits only 1.8 times as hard as an E one. Your stats do nearly all the growing.</li>
+<li><b>Bosses barely notice your weapon.</b> One weapon rank changes a boss kill by 0 to 9%. Finishers take a fixed slice of the boss whatever you're holding.</li>
+<li><b>Temper beats ranks.</b> One Temper level adds as much as a whole rank. A Wildhide Longsword at Temper VI hits for 12.5. A plain S one hits for 11.5.</li>
+<li><b>Boss weapons do too.</b> The E Bell Warden Maul already equals the D Beastbound Maul.</li>
+<li><b>Armour stops improving after C.</b> Against ordinary hits, going from A to S adds 5% at most.</li>
+</ul>
+<p>Your last save shows it. At rank D you've used the E Bell Warden Maul 320 times, while a Beastbound Katana with 2 uses sits in your bag. Your tempered E armour shows as 17 and Beastbound as 16. (Correction: only one worn piece's Temper was really counting, so yours was about 13.5. That's fixed in the build.) (It may be a test world, so I'm only using it as an example.)</p>
+<h3>Where I think you're partly wrong</h3>
+<p>Wildhide <b>armour</b> isn't too strong: it's 10, the same as copper and below iron's 15. And bigger numbers alone won't make a rank feel massive. Against a small monster, a 40% stronger weapon saves about one swing. That's why the new abilities are in the plan.</p>
+</div></div></div></section>
+
+<section class="band" id="ways"><div class="in">
+<h2>Three ways to fix it</h2>
+<table class="stack"><thead><tr><th>Way</th><th>What it does</th><th>What you get</th></tr></thead><tbody>
+<tr><td>Small repair</td><td data-l="What it does">Weaken Wildhide, and make Temper and boss weapons worth less.</td><td data-l="What you get">Fixes "stronger than diamond". Every later rank still feels the same.</td></tr>
+<tr><td>Hidden bonus</td><td data-l="What it does">The game secretly multiplies your damage by your gear's rank against the monster's.</td><td data-l="What you get">Big gaps for less work, but the number on the item would no longer be true.</td></tr>
+<tr><td>One honest ladder (my pick)</td><td data-l="What it does">Every rank is about 40% stronger, shown on the item. Everything else moves with it.</td><td data-l="What you get">Fixes both problems. It's the most work, because monsters, powers and bosses must change together.</td></tr>
+</tbody></table>
+<p><b>Why not 60% a rank?</b> Being one rank behind would become a wall. Your favourite weapon would be dead the day you rank up, and a partner one rank behind you would hardly count.</p>
+<p><b>This reverses something you approved.</b> On 27 October we agreed that weapon ranks stay one point apart, to protect the boss fights. This plan protects them another way: boss health moves with the weapons.</p>
+</div></section>
+
+<section class="band field" id="feel"><div class="in">
+<h2>What you'd feel: an elite monster, with a weapon a rank behind, even and ahead</h2>
+<p>Each group is an elite of that rank, fought at its level with a Longsword. The middle bar doesn't change. The bars either side spread apart.</p>
+<div class="key"><span><i class="c"></i>Today</span><span><i class="h"></i>Proposed</span><span>Swings to kill it</span></div>
+<div class="two" id="elite"></div>
+<p class="note">For an ordinary D monster: 4.1 / 3.6 / 3.2 swings today with an E, D and C weapon, and 5.0 / 3.6 / 2.5 proposed.</p>
+<h3>What each rank's Longsword becomes</h3>
+<div class="scroll"><table class="n"><thead><tr><th>Rank</th><th>Hit today</th><th>Hit proposed</th><th>Step up</th><th>Sits beside</th></tr></thead><tbody>
+<tr><td>E Wildhide</td><td>6.5</td><td>5</td><td></td><td>Stone</td></tr>
+<tr><td>D Beastbound</td><td>7.5</td><td>7</td><td>+40%</td><td>Diamond</td></tr>
+<tr><td>C Gatewrought</td><td>8.5</td><td>10</td><td>+43%</td><td>Past netherite</td></tr>
+<tr><td>B Veilwoven</td><td>9.5</td><td>14</td><td>+40%</td><td></td></tr>
+<tr><td>A Lordscale</td><td>10.5</td><td>19.5</td><td>+39%</td><td></td></tr>
+<tr><td>S Sovereign</td><td>11.5</td><td>27</td><td>+38%</td><td></td></tr>
+</tbody></table></div>
+<p>The other fifteen styles are set around this by their real damage a second. Every Wildhide weapon lands near a stone sword and below an iron one. <b>Slow weapons lose some of their lead:</b> a Wildhide Maul goes from 42% ahead of the Longsword to 20% ahead.</p>
+<p><b>Powers</b> grow with monster health too. Part of that growth moves into your Focus, so a better Focus matters about three times as much: 6, 15, 25, 36, 48 and 62% (today 6, 9, 12, 15, 18 and 22%). If you use powers without a Focus, you'd be weaker than now: 5% at D, 25% at S.</p>
+</div></section>
+
+<section class="band" id="gifts"><div class="in">
+<h2>From D up, every rank does something new</h2>
+<p>These work on all sixteen styles, and higher ranks keep the earlier ones. They're about where you stand and what you hit, with no new timing to learn. They don't work on bosses, so boss fights stay as tuned. The names are working names.</p>
+<div class="gift"><span>D Beastbound</span><strong>Throw</strong><p>The last hit of a chain throws an ordinary monster back. Whatever it crashes into gets hurt too.</p></div>
+<div class="gift"><span>C Gatewrought</span><strong>Reach</strong><p>The last hit runs on four blocks past the blade and cuts what's standing there.</p></div>
+<div class="gift"><span>B Veilwoven</span><strong>Hanging cut</strong><p>That cut stays in the air for a second and a half. Monsters that walk into it get hit.</p></div>
+<div class="gift"><span>A Lordscale</span><strong>Follow-through</strong><p>When a hit kills, the damage left over jumps to the nearest monster.</p></div>
+<div class="gift"><span>S Sovereign</span><strong>Judgement</strong><p>The last hit of a chain kills any ordinary monster of a lower rank outright.</p></div>
+<p class="note">They add to what weapons already have. Mastery is your skill with one style, and Marks belong to one weapon. These belong to the rank.</p>
+</div></section>
+
+<section class="band field" id="boss"><div class="in">
+<h2>Bosses notice what you're holding</h2>
+<p>A finisher still takes its slice of the boss, but a bigger slice with a better weapon: 30% bigger one rank above the boss, 15% smaller one rank below. With a weapon of the boss's own rank, the fight takes as long as today.</p>
+<div class="scroll"><table class="n"><thead><tr><th>Seconds to kill</th><th>Rank below</th><th>Same rank</th><th>Rank above</th></tr></thead><tbody id="bosses"></tbody></table></div>
+<p>Each cell is today → proposed, from 120 simulated fights by a player who parries well. For an average player it matters more: against the Gearwright with a rank-above weapon, the chance of winning goes from 55% to 82%. With a rank-below weapon it drops from 43% to 22%. I've simulated eight of the fifteen Lords and two Provings; the rest get done before anything ships.</p>
+</div></section>
+
+<section class="band" id="armour"><div class="in">
+<h2>From C up, armour gives you health</h2>
+<p>The game's armour number runs out at C, so higher sets add health instead, shown on each piece. A full set gives <b>C +2 hearts, B +6, A +10, S +20</b>. Monsters hit harder to match: up to 26% at A and 48% at S.</p>
+<div class="scroll"><table class="n"><thead><tr><th>Ordinary hits you survive</th><th>Set a rank below</th><th>Your rank's set</th><th>Set a rank above</th></tr></thead><tbody>
+<tr><td>At E</td><td></td><td>9 → 9</td><td>18 → 18</td></tr>
+<tr><td>At D</td><td>9 → 9</td><td>16 → 16</td><td>25 → 28</td></tr>
+<tr><td>At C</td><td>15 → 14</td><td>24 → 24</td><td>29 → 35</td></tr>
+<tr><td>At B</td><td>25 → 22</td><td>30 → 30</td><td>34 → 41</td></tr>
+<tr><td>At A</td><td>32 → 28</td><td>38 → 38</td><td>38 → 49</td></tr>
+<tr><td>At S</td><td>36 → 25</td><td>37 → 37</td><td></td></tr>
+</tbody></table></div>
+<p>One thing does get harder. Late heavy hits hurt more: at S you'd survive about 11 or 12 instead of 16. Ordinary hits stay the same.</p>
+</div></section>
+
+<section class="band field" id="rest"><div class="in">
+<h2>Nothing cheap is worth a whole rank any more</h2>
+<table class="stack"><thead><tr><th>Thing</th><th>Today</th><th>Proposed</th></tr></thead><tbody>
+<tr><td>Temper on a weapon</td><td data-l="Today">+1 damage a level, which is a whole rank</td><td data-l="Proposed">+4% a level. Temper VI is +24%, always below the next rank</td></tr>
+<tr><td>Temper on armour</td><td data-l="Today">On paper a Wildhide set at VI survives 31 hits and plain Beastbound 16 (in the game only one piece's Temper counted, so fewer than 31)</td><td data-l="Proposed">A little less damage taken a level, 18% for a full set at VI. That Wildhide set survives 11</td></tr>
+<tr><td>Boss weapons</td><td data-l="Today">+1, equal to the next rank</td><td data-l="Proposed">+10%: the best weapon of its rank. You can still raise it, and it keeps its 10%</td></tr>
+<tr><td>Inscriptions, Marks, Fittings from chests</td><td data-l="Today">Already a share of your hit</td><td data-l="Proposed">No change. They grow with the weapon</td></tr>
+<tr><td>Heirlooms</td><td data-l="Today">No weapon power</td><td data-l="Proposed">No change</td></tr>
+<tr><td>Your stats</td><td data-l="Today">Do nearly all the growing</td><td data-l="Proposed">No change. Your gear now grows beside them</td></tr>
+<tr><td>Mattocks</td><td data-l="Today">Already sit right between vanilla picks</td><td data-l="Proposed">No change</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="hour"><div class="in">
+<h2>The first hour: vanilla gear matters again</h2>
+<div class="two"><div>
+<ol>
+<li>Hale still gives you a Wildhide weapon. What you're getting is its moves. It hits like a stone sword.</li>
+<li>You find iron. An iron sword out-damages every Wildhide weapon, and iron armour beats Wildhide armour.</li>
+<li>That iron makes Beastbound, which fights like diamond.</li>
+<li>Diamond makes Gatewrought, which passes netherite. From there, vanilla weapons are behind you.</li>
+</ol></div><div>
+<p>Early monsters get a bit lighter to match Wildhide, so vanilla swords get <b>better</b> at the start. An iron sword kills a level 5 monster in 2.8 swings instead of 3.6.</p>
+<p>Vanilla axes need a trim. Each would hit for one more than the sword of the same metal: stone 6, iron 7, diamond 8, netherite 9. Today they're 9, 9, 9 and 10.</p>
+</div></div></div></section>
+
+<section class="band field" id="yours"><div class="in">
+<h2>What happens to the gear you have</h2>
+<p>You keep everything: names, Marks, Temper levels, inscriptions and wear. Only the numbers change. You'd see one message, once.</p>
+<div class="scroll"><table class="n"><thead><tr><th>Your level 11 character</th><th>Today</th><th>After</th></tr></thead><tbody>
+<tr><td>Bell Warden Maul (E), swings an ordinary monster</td><td>2.2</td><td>2.9</td></tr>
+<tr><td>Beastbound Maul (D), swings an ordinary monster</td><td>2.2</td><td>2.3</td></tr>
+<tr><td>Your tempered Bellguard (E), ordinary hits survived</td><td>17.5 on paper; fewer in the game (see the correction above)</td><td>12</td></tr>
+<tr><td>Plain Beastbound set (D), ordinary hits survived</td><td>17.6</td><td>17.6</td></tr>
+</tbody></table></div>
+<p>So the E gear you're wearing will feel weaker, and the D gear in your bag becomes the upgrade it should have been. To soften that, every character made before the change gets <b>one free Raise</b> from Hale: one weapon goes up a rank, once you have the level for it. Monsters already in your world change once, when their area loads.</p>
+</div></section>
+
+<section class="band" id="build"><div class="in">
+<h2>Building it, and what could go wrong</h2>
+<div class="two"><div>
+<ol>
+<li>Write down today's fight lengths in a test, and list everything that deals damage.</li>
+<li>Change weapons, monsters, powers, allies and Temper together, and convert old gear.</li>
+<li>Change bosses, then simulate all fifteen Lords and every Proving.</li>
+<li>Change armour and monster damage.</li>
+<li>Trim the axes, and add the message and the free Raise.</li>
+<li>Add the five abilities, starting with Throw.</li>
+</ol>
+<p>It's built in one go and tested at the end. It passes if ordinary same-rank fights and boss kill times stay within 5% of today, every weapon rank is 35 to 45% above the last, and no Temper or boss weapon beats the next rank. One setting turns the new numbers off and brings the old ones back. The new Armoury compare screen has to be merged first.</p>
+</div><div>
+<ul>
+<li><b>Something gets missed.</b> If one source of damage doesn't move, it becomes useless or far too strong later on. That's why the list comes first.</li>
+<li><b>Playing with your partner.</b> If one of you is a rank behind, they'll feel it more: about 1.4 times slower instead of 1.13. Shared XP should keep you together, but watch for it.</li>
+<li><b>Wandering too far out is harder.</b> An E weapon takes 5 swings on a D monster instead of 4. I think that's what you want.</li>
+<li><b>Only you can judge the feel.</b> Tests can prove the numbers. They can't tell us whether the first swing with a new rank feels big.</li>
+</ul></div></div></div></section>
+
+<section class="band field" id="decide"><div class="in">
+<h2>Ten decisions</h2>
+<p>You can answer "all yes", or just the numbers you'd change.</p>
+<ol class="dec">
+<li><span>Make each weapon rank about 40% stronger than the last, with Wildhide at stone and Beastbound at diamond? Monsters, powers and allies move with it. This reverses the 27 October decision.</span><em>Yes. Everything else depends on it.</em></li>
+<li><span>Give every weapon one new ability at each rank from D to S?</span><em>Yes, with Throw built and looked at first.</em></li>
+<li><span>Make boss finishers stronger or weaker depending on your weapon's rank?</span><em>Yes. Otherwise bosses still won't notice an upgrade.</em></li>
+<li><span>Add health to armour from C up, with monsters hitting harder to match?</span><em>Yes. The armour number has nowhere left to go.</em></li>
+<li><span>Make Temper and boss weapons a percentage, so they're never worth a whole rank?</span><em>Yes. Without this the ladder breaks again.</em></li>
+<li><span>Make each better Focus matter about three times as much for powers?</span><em>Yes. It costs you only if you use powers without one.</em></li>
+<li><span>Trim vanilla axes to one more damage than the sword of the same metal?</span><em>Yes. It does change vanilla items.</em></li>
+<li><span>Should Hale still give a free Wildhide weapon?</span><em>Yes, now that it only hits like a stone sword.</em></li>
+<li><span>Convert all existing gear, and give older characters one free Raise?</span><em>Yes.</em></li>
+<li><span>Today you survive about 9 ordinary hits at E and 37 at S, so the game gets safer as you climb. Leave that alone for now?</span><em>Yes, leave it. Change the gaps first, play it, then decide.</em></li>
+</ol>
+</div></section>
+
+<script>
+{
+const R=['E','D','C','B','A','S'],T=[6.5,7.5,8.5,9.5,10.5,11.5],N=[5,7,10,14,19.5,27];
+const s=document.getElementById('stair');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,sm=W<560,l=34,r=sm?8:20,t=26,b=34,pw=(W-l-r)/6,y=v=>H-b-(H-b-t)*v/28;let o='',lab='';
+ for(const v of [0,10,20])o+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${y(v)+5}" text-anchor="end">${v}</text>`;
+ R.forEach((k,i)=>{const x=l+pw*i,g=pw*.1,w=(pw-2*g-2)/2;
+  o+=`<g><title>${k}: today ${T[i]}, proposed ${N[i]}</title><rect x="${x+g}" y="${y(T[i])}" width="${w}" height="${y(0)-y(T[i])}" rx="3" fill="var(--cold)"/><rect x="${x+g+w+2}" y="${y(N[i])}" width="${w}" height="${y(0)-y(N[i])}" rx="3" fill="var(--hot)"/></g>`;lab+=`<text x="${x+g+w/2}" y="${y(T[i])-7}" text-anchor="middle">${T[i]}</text><text x="${x+g+w*1.5+2}" y="${y(N[i])-7}" text-anchor="middle" font-weight="600">${N[i]}</text><text x="${x+pw/2}" y="${H-10}" text-anchor="middle">${sm?k:'Rank '+k}</text>`});
+ [5,7,8].forEach(v=>{o+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="4 4" opacity=".75"/>`});
+ const bx=l+14;[['Netherite sword 8',8],['Diamond sword 7',7],['Stone sword 5',5]].forEach(([n,v],i)=>{const ty=t+14+i*22;o+=`<line x1="${bx}" x2="${bx+22}" y1="${ty-5}" y2="${ty-5}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${bx+30}" y="${ty}">${n}</text>`});
+ s.innerHTML=o+lab};
+const ro=new ResizeObserver(draw);ro.observe(s);
+const bar=(n,v,m,c)=>`<div class="row ${c==='v'?'van':''}"><span>${n}</span><span><b class="${c}" style="width:${v/m*100}%"></b></span><span>${v.toFixed(1)}</span></div>`;
+document.getElementById('bars').innerHTML='<p class="note">Vanilla</p>'+[['Stone sword',12],['Iron sword',14.5],['Diamond sword',16.9],['Netherite sword',19.3],['Stone axe',19.7]].map(a=>bar(a[0],a[1],23,'v')).join('')+'<p class="note" style="margin-top:12px">Wildhide, our first rank, today</p>'+[['Daggers',12.2],['Longsword',15.7],['Spear',17.7],['Katana',18.5],['Scythe',19.4],['Axe',20.7],['Greatblade',21.7],['Maul',22.3]].map(a=>bar(a[0],a[1],23,'c')).join('');
+const EL=[['D elite',['E','D','C'],[10.4,9,7.9],[12.6,9,6.3]],['C elite',['D','C','B'],[10.4,9.2,8.2],[13.1,9.2,6.5]],['B elite',['C','B','A'],[10,8.9,8.1],[12.5,8.9,6.4]],['A elite',['B','A','S'],[9.5,8.6,7.8],[11.9,8.6,6.2]]];
+document.getElementById('elite').innerHTML=EL.map(e=>`<div><p class="sub">${e[0]}</p>${e[1].map((w,i)=>bar(w+' weapon, '+['behind','even','ahead'][i],e[2][i],13.2,'c')+bar('',e[3][i],13.2,'h')).join('')}</div>`).join('');
+const B=[['Ember Tyrant (E)',null,[92,90],[87,73]],['Bell Warden (E)',null,[78,78],[73,59]],['Gearwright Colossus (D)',[84,101],[81,82],[82,64]],['Drowned Archivist (D)',[83,96],[80,80],[75,61]],['Mirror Knight (C)',[80,96],[79,79],[74,60]],['Abbot of Frost (C)',[83,97],[76,77],[74,58]],['Sky Leviathan (B)',[84,99],[81,81],[76,62]],['Hollow Herald (A)',[88,108],[83,83],[80,65]],['Proving: the Ringer',null,[110,110],[106,86]],['Proving: the Examiner',[102,117],[100,100],[99,80]]];
+document.getElementById('bosses').innerHTML=B.map(b=>`<tr><td>${b[0]}</td>${b.slice(1).map(c=>`<td>${c?c[0]+' → '+c[1]:''}</td>`).join('')}</tr>`).join('');
+}
+</script></body></html>

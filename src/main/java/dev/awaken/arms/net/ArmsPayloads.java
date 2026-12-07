@@ -105,6 +105,15 @@ public final class ArmsPayloads {
         @Override public Type<IssuePick> type() { return TYPE; }
     }
 
+    /** Server → players near: a weapon's rank did something (RankGifts.Gift's ordinal) at a place, along a way, in the weapon's light (rgb); entity is the body it's on, or -1. */
+    public record Gift(int gift, int entity, org.joml.Vector3fc at, org.joml.Vector3fc way, int rgb) implements CustomPacketPayload {
+        public static final Type<Gift> TYPE = new Type<>(Awaken.id("arms_gift"));
+        public static final StreamCodec<ByteBuf, Gift> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Gift::gift, ByteBufCodecs.VAR_INT, Gift::entity, ByteBufCodecs.VECTOR3F, Gift::at,
+                ByteBufCodecs.VECTOR3F, Gift::way, ByteBufCodecs.INT, Gift::rgb, Gift::new);
+        @Override public Type<Gift> type() { return TYPE; }
+    }
+
     /** Every style's mastery step, by the style's index (the client predicts the mastery strike, Slipcut and Art). */
     public record Mastery(java.util.List<Integer> steps) implements CustomPacketPayload {
         public static final Type<Mastery> TYPE = new Type<>(Awaken.id("arms_mastery"));

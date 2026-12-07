@@ -34,9 +34,12 @@ public final class ArmsProgress {
     final List<Integer> claimedGates;
     final Set<String> claimedPeople;
     final Set<Long> claimedStands;
+    /** The gear curve (SPEC §74.6): 0 not looked at yet, {@link #CURVE_DONE} nothing owed, {@link #CURVE_OWED} Hale owes a free Raise. */
+    int curve;
+    static final int CURVE_DONE = 1, CURVE_OWED = 2;
 
     ArmsProgress(Set<String> styles, boolean issued, boolean migrated, int shardMisses, int lordsWithoutWeapon, int markedWithout,
-                 boolean firstMarked, String tracked, List<Integer> claimedGates, Set<String> claimedPeople, Set<Long> claimedStands) {
+                 boolean firstMarked, String tracked, List<Integer> claimedGates, Set<String> claimedPeople, Set<Long> claimedStands, int curve) {
         this.styles = new HashSet<>(styles);
         this.issued = issued;
         this.migrated = migrated;
@@ -48,10 +51,11 @@ public final class ArmsProgress {
         this.claimedGates = new ArrayList<>(claimedGates);
         this.claimedPeople = new HashSet<>(claimedPeople);
         this.claimedStands = new HashSet<>(claimedStands);
+        this.curve = curve;
     }
 
     static ArmsProgress fresh() {
-        return new ArmsProgress(Set.of(), false, false, 0, 0, 0, false, "", List.of(), Set.of(), Set.of());
+        return new ArmsProgress(Set.of(), false, false, 0, 0, 0, false, "", List.of(), Set.of(), Set.of(), 0);
     }
 
     static final MapCodec<ArmsProgress> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -66,8 +70,9 @@ public final class ArmsProgress {
             Codec.STRING.optionalFieldOf("tracked", "").forGetter(p -> p.tracked),
             Codec.INT.listOf().optionalFieldOf("claimedGates", List.of()).forGetter(p -> List.copyOf(p.claimedGates)),
             Codec.STRING.listOf().optionalFieldOf("claimedPeople", List.of()).forGetter(p -> List.copyOf(p.claimedPeople)),
-            Codec.LONG.listOf().optionalFieldOf("claimedStands", List.of()).forGetter(p -> List.copyOf(p.claimedStands))
-    ).apply(i, (v, st, is, mg, sm, lw, mw, fm, tr, cg, cp, cs) -> new ArmsProgress(Set.copyOf(st), is, mg, sm, lw, mw, fm, tr, cg, Set.copyOf(cp), Set.copyOf(cs))));
+            Codec.LONG.listOf().optionalFieldOf("claimedStands", List.of()).forGetter(p -> List.copyOf(p.claimedStands)),
+            Codec.INT.optionalFieldOf("curve", 0).forGetter(p -> p.curve)
+    ).apply(i, (v, st, is, mg, sm, lw, mw, fm, tr, cg, cp, cs, cu) -> new ArmsProgress(Set.copyOf(st), is, mg, sm, lw, mw, fm, tr, cg, Set.copyOf(cp), Set.copyOf(cs), cu)));
 
     public static ArmsProgress of(ServerPlayer p) {
         return p.getData(ArmsContent.PROGRESS);

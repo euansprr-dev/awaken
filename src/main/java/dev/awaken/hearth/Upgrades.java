@@ -3,6 +3,8 @@ package dev.awaken.hearth;
 import dev.awaken.Awaken;
 import dev.awaken.core.api.CoreApi;
 import dev.awaken.core.api.ForgeHooks;
+import dev.awaken.core.api.GearCurve;
+import dev.awaken.core.api.GearLive;
 import dev.awaken.core.api.HearthHooks;
 import dev.awaken.hearth.room.Room;
 import dev.awaken.hearth.room.RoomType;
@@ -20,8 +22,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -40,10 +40,7 @@ import java.util.Optional;
 public final class Upgrades {
     private Upgrades() {}
 
-    public static final Identifier TEMPER_ID = Awaken.id("temper");
     public static final int MAX_TEMPER = 6;
-    /** What a level of Temper adds: damage to a weapon, armour and toughness to an armour piece. Nothing else (SPEC §46.8). */
-    public static final double TEMPER_DAMAGE = 1.0, TEMPER_ARMOUR = 0.5, TEMPER_TOUGHNESS = 0.25;
 
     /** One number an upgrade moves: what it's called, what it is now and after; best is what a Flawless forging would make it, when that's more ("" if not). */
     public record Change(String label, String from, String to, String best) {}
@@ -388,19 +385,19 @@ public final class Upgrades {
         Signal.send(sp, w.ttl(20 * 12).build());
     }
 
-    /** Sets the temper level and its attribute bonus on a stack. */
+    /**
+     * Sets a stack's Temper. Only the level is kept: what it gives (SPEC §74.5: a weapon 4% of its own blow a level, a worn
+     * piece 0.75% off every blow) is worked out from it when it's asked for ({@link GearLive}).
+     */
     public static void applyTemper(ItemStack stack, int level) {
-        ItemAttributeModifiers mods = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
-        EquipmentSlot armour = armourSlot(stack);
-        if (armour != null) {
-            EquipmentSlotGroup g = EquipmentSlotGroup.bySlot(armour);
-            mods = mods.withModifierAdded(Attributes.ARMOR, new AttributeModifier(TEMPER_ID, TEMPER_ARMOUR * level, AttributeModifier.Operation.ADD_VALUE), g);
-            mods = mods.withModifierAdded(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(TEMPER_ID, TEMPER_TOUGHNESS * level, AttributeModifier.Operation.ADD_VALUE), g);
-        } else {
-            mods = mods.withModifierAdded(Attributes.ATTACK_DAMAGE, new AttributeModifier(TEMPER_ID, TEMPER_DAMAGE * level, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
-        }
-        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, mods);
+        GearLive.clean(stack);
         stack.set(HearthContent.TEMPER.get(), level);
+    }
+
+    /** What {@code levels} more of Temper would add to this piece: damage to a weapon, the share of a blow a piece of armour takes off. */
+    public static double temperAdds(ItemStack stack, int levels) {
+        if (armourSlot(stack) != null) return GearCurve.on() ? GearCurve.TEMPER_ARMOUR * levels : GearLive.TEMPER_ARMOUR_BEFORE * levels;
+        return GearCurve.on() ? GearLive.hit(stack) * GearCurve.TEMPER_WEAPON * levels : GearLive.TEMPER_DAMAGE_BEFORE * levels;
     }
 
     // ---- what it will do, in numbers ---------------------------------------------------------------------------------
@@ -410,12 +407,15 @@ public final class Upgrades {
      * player's base). The previews compare two of these, so a window can't say anything the change itself doesn't do.
      */
     public static Map<String, String> stats(Player p, ItemStack s) {
-        ItemAttributeModifiers mods = s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+        ItemAttributeModifiers mods = GearLive.of(s);
         Map<String, String> out = new LinkedHashMap<>();
         EquipmentSlot armour = armourSlot(s);
         if (armour != null) {
             out.put("Armour", number(mods.compute(Attributes.ARMOR, 0, armour)));
             out.put("Toughness", number(mods.compute(Attributes.ARMOR_TOUGHNESS, 0, armour)));
+            double health = mods.compute(Attributes.MAX_HEALTH, 0, armour);
+            if (health > 0) out.put("Health", number(health));
+            if (GearCurve.on()) out.put("Softens blows", percent(GearCurve.TEMPER_ARMOUR * temperOf(s)));
         } else {
             out.put("Damage", number(mods.compute(Attributes.ATTACK_DAMAGE, p.getAttributeBaseValue(Attributes.ATTACK_DAMAGE), EquipmentSlot.MAINHAND)));
             out.put("Swing speed", number(mods.compute(Attributes.ATTACK_SPEED, p.getAttributeBaseValue(Attributes.ATTACK_SPEED), EquipmentSlot.MAINHAND)));
@@ -444,30 +444,38 @@ public final class Upgrades {
         return changes(p, stack, after, after);
     }
 
-    /** What its Temper is giving it now, read off the piece: "+2 damage", "+1 armour, +0.5 toughness". Empty with none. */
+    /** What its Temper is giving it now: "+0.4 damage", "1.5% less damage taken". Empty with none. */
     public static String temperGives(ItemStack stack) {
-        List<String> out = new ArrayList<>();
-        for (ItemAttributeModifiers.Entry e : stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
-            if (!e.modifier().id().equals(TEMPER_ID)) continue;
-            String what = e.attribute().value() == Attributes.ATTACK_DAMAGE.value() ? "damage"
-                    : e.attribute().value() == Attributes.ARMOR.value() ? "armour"
-                    : e.attribute().value() == Attributes.ARMOR_TOUGHNESS.value() ? "toughness" : null;
-            if (what != null) out.add("+" + number(e.modifier().amount()) + " " + what);
-        }
-        return String.join(", ", out);
+        int level = temperOf(stack);
+        if (level <= 0) return "";
+        double adds = temperAdds(stack, level);
+        if (armourSlot(stack) == null) return "+" + number(adds) + " damage";
+        return GearCurve.on() ? percent(adds) + " less damage taken" : "+" + number(adds) + " armour, +" + number(GearLive.TEMPER_TOUGHNESS_BEFORE * level) + " toughness";
     }
 
     /** What Temper is, for this piece, and what it isn't. */
     public static String temperWhat(ItemStack stack) {
-        return armourSlot(stack) != null
-                ? "Each level of Temper adds " + number(TEMPER_ARMOUR) + " armour and " + number(TEMPER_TOUGHNESS) + " toughness, for good. It doesn't change how long it lasts."
-                : "Each level of Temper adds " + number(TEMPER_DAMAGE) + " damage to every blow, for good. It doesn't change how fast it swings or how long it lasts.";
+        return temperLevel(stack, ", for good") + (armourSlot(stack) != null ? " It doesn't change how long it lasts."
+                : " It doesn't change how fast it swings or how long it lasts.");
     }
 
     /** The same, to fit two short lines of a Signal panel. */
     private static String temperShort(ItemStack stack) {
-        return armourSlot(stack) != null ? "Each level adds " + number(TEMPER_ARMOUR) + " armour and " + number(TEMPER_TOUGHNESS) + " toughness, for good."
-                : "Each level adds " + number(TEMPER_DAMAGE) + " damage. It won't swing faster or last longer.";
+        return temperLevel(stack, ", for good") + (armourSlot(stack) != null ? "" : " It won't swing faster or last longer.");
+    }
+
+    private static String temperLevel(ItemStack stack, String then) {
+        if (armourSlot(stack) != null) {
+            return GearCurve.on() ? "While you wear it, each level of Temper takes " + percent(GearCurve.TEMPER_ARMOUR) + " off every blow that lands on you" + then + "."
+                    : "Each level of Temper adds " + number(GearLive.TEMPER_ARMOUR_BEFORE) + " armour and " + number(GearLive.TEMPER_TOUGHNESS_BEFORE) + " toughness" + then + ".";
+        }
+        return GearCurve.on() ? "Each level of Temper makes it hit " + percent(GearCurve.TEMPER_WEAPON) + " harder" + then + "."
+                : "Each level of Temper adds " + number(GearLive.TEMPER_DAMAGE_BEFORE) + " damage to every blow" + then + ".";
+    }
+
+    /** "4%", "0.75%". */
+    public static String percent(double share) {
+        return number(share * 100) + "%";
     }
 
     /** "damage 7 to 8", "armour 6 to 6.5, toughness 0 to 0.25". */

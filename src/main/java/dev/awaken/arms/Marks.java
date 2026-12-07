@@ -254,7 +254,7 @@ public final class Marks {
                 DamageSource src = f == null ? p.damageSources().indirectMagic(p, p) : level.damageSources().source(Forces.key(f), p);
                 for (LivingEntity t : around ? near(p, target, 4) : one(target)) {
                     t.damageCooldownTime = 0;
-                    t.hurtServer(level, src, t.getMaxHealth() >= 150 ? Math.min(dmg, t.getMaxHealth() * 0.02F) : dmg);
+                    t.hurtServer(level, src, dev.awaken.core.api.Bodies.big(t) ? Math.min(dmg, dev.awaken.core.api.Bodies.share(t) * 0.02F) : dmg);
                     Fx.at(level, FxKind.IMPACT, f == null ? FxStyle.NEUTRAL : look(f),
                             t.position().add(0, t.getBbHeight() * 0.6, 0)).scale(1.0).send();
                 }
