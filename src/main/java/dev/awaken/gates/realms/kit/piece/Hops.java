@@ -75,15 +75,20 @@ public final class Hops extends Piece<Mats> {
      * than one block up or down from the last. Where the ground climbs faster than that, a stone stands lower over it.
      */
     public static List<Stone> follow(int x0, int z0, int x1, int z1, int lift, int r, int gap, long seed, Land land) {
+        return follow(x0, z0, x1, z1, lift, r, gap, seed, land::ground);
+    }
+
+    /** As above, over the top of the ground in a column as {@code ground} gives it (a planner that remembers its columns). */
+    public static List<Stone> follow(int x0, int z0, int x1, int z1, int lift, int r, int gap, long seed, java.util.function.IntBinaryOperator ground) {
         List<Stone> flat = line(x0, z0, 0, x1, z1, 0, r, gap, seed);
         List<Stone> out = new ArrayList<>(flat.size());
         int last = Integer.MIN_VALUE;
         for (Stone s : flat) {
-            int want = land.ground(s.x(), s.z()) + lift, top = last == Integer.MIN_VALUE ? want : Math.max(last - 1, Math.min(last + 1, want));
+            int want = ground.applyAsInt(s.x(), s.z()) + lift, top = last == Integer.MIN_VALUE ? want : Math.max(last - 1, Math.min(last + 1, want));
             out.add(new Stone(s.x(), s.z(), r, top));
             last = top;
         }
-        return on(out, land);
+        return on(out, ground);
     }
 
     /**
@@ -92,10 +97,14 @@ public final class Hops extends Piece<Mats> {
      * Only ever lowers a stone.
      */
     public static List<Stone> on(List<Stone> line, Land land) {
+        return on(line, land::ground);
+    }
+
+    private static List<Stone> on(List<Stone> line, java.util.function.IntBinaryOperator ground) {
         List<Stone> out = new ArrayList<>(line.size());
         int last = Integer.MIN_VALUE;
         for (Stone s : line) {
-            int top = last == Integer.MIN_VALUE ? Math.min(s.top(), land.ground(s.x(), s.z()) + 1) : Math.min(s.top(), last + 1);
+            int top = last == Integer.MIN_VALUE ? Math.min(s.top(), ground.applyAsInt(s.x(), s.z()) + 1) : Math.min(s.top(), last + 1);
             out.add(new Stone(s.x(), s.z(), s.r(), top));
             last = top;
         }

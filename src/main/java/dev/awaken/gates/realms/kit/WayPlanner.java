@@ -32,6 +32,48 @@ public final class WayPlanner {
 
     public record Dress(BlockState body, BlockState cap, BlockState band) {}
 
+    /**
+     * The land's columns, each worked out once for a plan: nothing is built until the plan is whole, so they can't change
+     * under it, and a search that finds no room asks for the same ones thousands of times (the Quiet Barrow took a second).
+     */
+    private static final class Columns implements Ground {
+        private static final int UNKNOWN = Integer.MIN_VALUE;
+        final Land land;
+        final Ground ok;
+        final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap tops = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap(), good = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+
+        Columns(Land land, Ground ok) {
+            this.land = land;
+            this.ok = ok;
+            tops.defaultReturnValue(UNKNOWN);
+            good.defaultReturnValue(UNKNOWN);
+        }
+
+        private static long key(int x, int z) {
+            return (long) x << 32 | z & 0xFFFFFFFFL;
+        }
+
+        int top(int x, int z) {
+            long k = key(x, z);
+            int v = tops.get(k);
+            if (v == UNKNOWN) tops.put(k, v = land.ground(x, z));
+            return v;
+        }
+
+        @Override
+        public boolean ok(int x, int z) {
+            long k = key(x, z);
+            int v = good.get(k);
+            if (v == UNKNOWN) good.put(k, v = ok.ok(x, z) ? 1 : 0);
+            return v == 1;
+        }
+    }
+
+    /** The top of the ground in a column: the plan's own memory of it where there is one. */
+    private static int top(Land land, Ground ok, int x, int z) {
+        return ok instanceof Columns c ? c.top(x, z) : land.ground(x, z);
+    }
+
     /** Why the last plan on this thread came to nothing, for the log: what was looked for, where, and what stood in its way. */
     private static final ThreadLocal<String> WHY = new ThreadLocal<>();
 
@@ -99,7 +141,8 @@ public final class WayPlanner {
      * {@code via}: places (x, y, z) the way must pass straight after the first camp, in order, each a stop of its own (a
      * bridge over a gorge no stone can cross); the first stones are looked for past the last of them.
      */
-    public static boolean plan(Land land, List<? extends Piece<?>> pieces, Set<String> among, List<int[]> via, Ground ok, Dress dress, long seed, Build build) {
+    public static boolean plan(Land land, List<? extends Piece<?>> pieces, Set<String> among, List<int[]> via, Ground asked, Dress dress, long seed, Build build) {
+        Ground ok = new Columns(land, asked);
         Land.Site mouth = land.mouth();
         List<Land.Site> lords = land.sites(Land.SiteKind.LORD), wardens = land.sites(Land.SiteKind.WARDEN);
         WHY.remove();
@@ -345,7 +388,7 @@ public final class WayPlanner {
             // a line up a slope steeper than a block a stone can't climb it, so across the slope is tried too
             double c = Math.cos(Math.toRadians(turn)), sn = Math.sin(Math.toRadians(turn)), lx = dir[0] * c - dir[1] * sn, lz = dir[0] * sn + dir[1] * c;
             int x0 = (int) Math.round(sx), z0 = (int) Math.round(sz), x1 = (int) Math.round(sx + lx * len), z1 = (int) Math.round(sz + lz * len);
-            List<Hops.Stone> line = Hops.follow(x0, z0, x1, z1, 3, 1, 2, seed + along * 31L + side, land);
+            List<Hops.Stone> line = Hops.follow(x0, z0, x1, z1, 3, 1, 2, seed + along * 31L + side, (gx, gz) -> top(land, ok, gx, gz));
             String why = midBeyond(keep, line) ? "far" : misfit(land, pieces, ok, taken, line);
             if (why != null) {
                 tally.merge(why, 1, Integer::sum);
@@ -358,7 +401,7 @@ public final class WayPlanner {
             double sx = x + dir[0] * along - dir[1] * side, sz = z + dir[1] * along + dir[0] * side;
             double c = Math.cos(Math.toRadians(turn)), sn = Math.sin(Math.toRadians(turn)), lx = dir[0] * c - dir[1] * sn, lz = dir[0] * sn + dir[1] * c;
             int x0 = (int) Math.round(sx), z0 = (int) Math.round(sz), x1 = (int) Math.round(sx + lx * len), z1 = (int) Math.round(sz + lz * len);
-            List<Hops.Stone> line = Hops.follow(x0, z0, x1, z1, 3, 1, 2, seed + along * 37L + side, land);
+            List<Hops.Stone> line = Hops.follow(x0, z0, x1, z1, 3, 1, 2, seed + along * 37L + side, (gx, gz) -> top(land, ok, gx, gz));
             String why = midBeyond(keep, line) ? "far" : misfit(land, pieces, ok, taken, line);
             if (why != null) {
                 tally.merge(why, 1, Integer::sum);
@@ -434,7 +477,7 @@ public final class WayPlanner {
     public static String misfit(Land land, List<? extends Piece<?>> pieces, Ground ok, List<int[]> taken, List<Hops.Stone> line) {
         int high = 0;
         for (Hops.Stone s : line) {
-            int g = land.ground(s.x(), s.z());
+            int g = top(land, ok, s.x(), s.z());
             if (land.edge(s.x(), s.z()) > -12) return "edge";
             if (!ok.ok(s.x(), s.z())) return "ground";
             if (s.top() < g + 1) return "buried";
@@ -446,7 +489,7 @@ public final class WayPlanner {
             high = Math.max(high, s.top() - g);
         }
         if (high < 3) return "low";
-        return line.getFirst().top() - land.ground(line.getFirst().x(), line.getFirst().z()) > 1 ? "first" : null;
+        return line.getFirst().top() - top(land, ok, line.getFirst().x(), line.getFirst().z()) > 1 ? "first" : null;
     }
 
     /** A place for a camp: good ground over a ring of it, clear of what is built and of the plan, from {@code near} to {@code far} out (along {@code dir} when given). */
@@ -498,10 +541,10 @@ public final class WayPlanner {
         if (near(taken, x, z, 14)) return "taken";
         if (onWay(land, x, z, 8)) return "way";
         for (Land.Site s : land.sites()) if (Math.hypot(s.x() - x, s.z() - z) < s.radius() + 6) return "site";
-        int g = land.ground(x, z);
+        int g = top(land, ok, x, z);
         for (int dx = -6; dx <= 6; dx += 3) for (int dz = -6; dz <= 6; dz += 3) {
             if (!ok.ok(x + dx, z + dz)) return "ground";
-            if (Math.abs(land.ground(x + dx, z + dz) - g) > 3) return "uneven";
+            if (Math.abs(top(land, ok, x + dx, z + dz) - g) > 3) return "uneven";
         }
         return null;
     }
