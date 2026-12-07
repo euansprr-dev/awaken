@@ -400,9 +400,12 @@ public final class FarSightClient {
         horizon.prepare(renderer, field, cam.x, cam.y, cam.z, e.getModelViewMatrix(), pixelsAt1, camFov, aspect, rd * 16, main.width, main.height, look);
         renderer.leaveServed(horizon);
         float voxelHaze = 1.5e-4f * (1f + 3f * mc.level.getRainLevel(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+        renderer.clearing(mc.level, mc.levelRenderer, cam.x, cam.y, cam.z, rd * 16);
         voxels.plan(renderer, cam.x, cam.y, cam.z, pixelsAt1, rd * 16, (partsOff & 256) == 0, voxelHaze, horizon);
         // the far land steps aside exactly where City Sight draws this frame
         voxels.cover();
+        // and its trees where the real ones are drawn, by it or by the game's own chunks
+        renderer.clear(cam.x, cam.z, rd * 16);
         horizon.planSlices(renderer, field, voxels, cam.x, cam.y, cam.z, rd * 16, zeroToOne);
         if ((partsOff & 2) != 0) {
             renderer.screen.treeDraws = 0;
@@ -681,6 +684,9 @@ public final class FarSightClient {
             any = true;
         }
         if (!any) out.append(" No far trees stand there yet.");
+        int gone = renderer.clearing.gone(x >> 4, z >> 4);
+        if (gone > 0) out.append(gone == 255 ? " The real trees are drawn there, so the far ones are hidden."
+                : String.format(Locale.ROOT, " The far ones are %d%% out of the real ones' way.", gone * 100 / 255));
         return out.toString();
     }
 

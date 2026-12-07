@@ -2593,8 +2593,8 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   game's lightmap at the face's own light (dark under roofs, lit windows by night), `farLight` and the same air.
   A level gives way to the next once its cells span 1.5 pixels or fewer, cross-fading over 15% of its reach
   (dithered). Hidden where Sodium draws the section (`farRealSection` and the chunk mask); chunks Sodium draws whole are
-  not planned. The far terrain and far trees step aside where City Sight draws this frame (a 256×256-chunk toroidal
-  coverage mask, read within 2 km, rebuilt from the frame's plan after it and uploaded when it changes) and under it
+  not planned. The far terrain steps aside where City Sight draws this frame (the far trees by a mask of their own, "Far
+  forests" below; a 256×256-chunk toroidal coverage mask, read within 2 km, rebuilt from the frame's plan after it and uploaded when it changes) and under it
   carry only the city's ground, a block under its streets (`FarCity.underCitySight`, `CityLayout.groundY`). Never where
   it only holds a chunk: a chunk held but not drawn left the far land stepping aside for nothing (2026-10-26, Euan from
   the Commons, build 3e1f9d11: where Carillon stood, a pale grid to the sky and tall dark slabs, the solid dark-oak cores
@@ -2672,8 +2672,9 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   once the light engine has finished the chunk (`isLightCorrect`; else 2 s later): without its sky light every face
   reads as a dark room's and the chunk would stand as a hole.
 - **Dissolves**: a chunk new to City Sight dissolves in over 1 s (its share in the chunk table) while the far terrain
-  and far trees under it dissolve out in the complementary 4×4 dither (the coverage mask carries the same share), so
-  wherever the far view's guess differed from the real land it changes gently, never pops.
+  under it dissolves out in the complementary 4×4 dither (the coverage mask carries the same share), so wherever the far
+  view's guess differed from the real land it changes gently, never pops. The far trees there sink together over its first
+  0.4 s.
 - **Levels follow the air**: a City Sight level gives way once its cells span `PIXELS` / transmittance pixels (the air's
   haze at that distance, 4× in rain): hazier distance needs less detail. Under the fog made for Far Sight (§22 "One air to
   the horizon") the root of what that fog leaves to see counts in its place (an edge shows longer than a texture), and
@@ -2977,7 +2978,7 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   - *A patch's trees change once* (`FarGrove`): nothing of a patch shows before both its layers are in; then real chunks
     learned there wait 2.5 s from the first of them and come as one change, the new trees growing and the gone ones sinking
     over 1.2 s, while a spot that still has its tree keeps the tree that stands. City Sight mostly has those chunks by then,
-    and its dissolve takes the far trees one by one. A predicted tree stands until the real chunks know all four corners of
+    and the far trees there are hidden (below). A predicted tree stands until the real chunks know all four corners of
     its cell, as the ones planted from them need. The cells along a patch's far edges stand trees too (a bare line a cell
     wide ran round every patch), and a patch is culled by its own heights, the real chunks' included, never the last one's.
   - Tests `farsight_trees_same`, `farsight_trees_change_once`. `/awaken farsight look` says what stands where the camera
@@ -2994,17 +2995,38 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   height; acacia 7 (2026-10-28, Euan: "some trees look very long", build ea94466a: one width a shape, 5 for every
   broadleaf with its crown from 38% of its height, drew the lumen forest's trees, 16 tall with a crown 6 deep and 11
   wide on a 2-block trunk in his save, as columns 5 wide and 10 deep; the elderwood's alike). Test `farsight_trees_crowns`.
-  Where the real trees are drawn (City Sight's coverage, Sodium's loaded chunks and drawn sections) a far tree steps
-  aside whole, in the vertex shader, by the chunk its trunk stands in (City Sight's dissolve by the tree's own hash,
-  not a screen dither): face by face, as the far land does, a crown reaching over a chunk's edge lost its trunk and its
-  near faces where the real trees were drawn and the rest floated over the next chunk as an open sheet, longest along
-  the chunk line (2026-10-29, Euan through the binoculars at 12×, 538 m out at night: green sheets in an L over the sea
+  Where the real trees are drawn a far tree steps aside whole, in the vertex shader. Face by face, as the far land
+  does, a crown reaching over a chunk's edge lost its trunk and its near faces where the real trees were drawn and the
+  rest floated over the next chunk as an open sheet, longest along the chunk line (2026-10-29, Euan through the binoculars at 12×, 538 m out at night: green sheets in an L over the sea
   where the chunks City Sight held ended on a diagonal stair; planted trees run to 1.25× the cell's canopy and their
   crowns to ~18 wide, so near that edge they reached past the real ones). Re-drawn offline from his save
   (`tools/farsight/sheets.py`: City Sight's stored chunks as blocks, the sea past them, far trees planted as FarTrees
   plants them on ring 1's cells; `docs/perf/far-sight/fs-sheets.jpg`, before above, after below): at four points along
-  that edge 101-2,107 pixels of sheet before, none after. A tree planted just past the edge may now stand whole over
-  the first real trees beside it, as a real tree there would.
+  that edge 101-2,107 pixels of sheet before, none after.
+  **Far trees give way to the real ones once** (7 Dec, `FarClearing`; Euan, moving fast at render distance 8: "as if there
+  was a duplicate between the real tree and the far side tree, and then it kind of glitches away"). A mask of the trees' own,
+  a share per chunk (256×256, R8; 0 they stand, 255 they are gone), in place of the two the land goes by:
+  - *What was wrong.* A tree hid by City Sight's coverage or by the chunk mask, and a chunk passing from the one to the other
+    was in neither. City Sight lets a chunk go once all of it is in Sodium's reach and built from its ground up; the chunk
+    mask takes it once the sections 48 blocks down are built too, which Sodium rarely does (it builds what it can see), so
+    mostly 2.25 s after its near edge came into reach. At a walk or a sprint those seconds are over first. From about 8
+    blocks a second they aren't, and the far trees came back over the real ones for the rest of them: 0.8 s at 12 blocks a
+    second, 1.4 s at 20, 1.7 s at 30 (both rules stepped at 60 fps with nothing built under the surface). Where City Sight
+    had no copy yet, they stood over the real ones for 2.2 s at any speed. Until the same day's other change no far tree
+    stood within 230 blocks, so at render distance 8 none of it was in view.
+  - *Asked together.* A chunk's trees are gone while the real ones are drawn by either: by Sodium, as soon as the chunk is in
+    its reach (its own rule, by height too) and one non-air section its surface lies in (lowest to highest column) is built,
+    asked every frame; by City Sight, as its dissolve goes; and where City Sight leaves a chunk to Sodium it says so in that
+    frame's mask. No settling and no delay: a tree hidden a moment early is nothing, where land hidden early is a hole.
+    The land's own masks are as they were.
+  - *One step.* They sink into the ground over 0.15 s, fast then slow (half their size by the third frame; Sodium draws a
+    section a frame or two after it says it is built), and grow back over 0.6 s once nothing real is drawn there. Whatever a
+    patch's trees do meanwhile (arrive, grow, take over from the coarser ring) happens at no size on real ground. A jump of
+    more than 8 chunks, and chunks out past Sodium's reach, go to their share at once.
+  - *By the crown.* A tree goes for every chunk its crown reaches into, not its trunk's alone, so none leans over the real
+    trees of the chunk beside it; along that edge a strip half a crown wide (3 blocks for an oak) has no far trees. A City
+    Sight chunk that changes stales the cached horizon's slices by a crown's width more, where those hold trees.
+  - Test `farsight_trees_give_way`. `/awaken farsight look` says whether the far trees there are hidden.
 - **Air** (`farsight_air.glsl`): aerial perspective from an exponential atmosphere at real scale (1.5e-4 per block at sea
   level, ×4 in rain; scale height 500), toward the sun tinted by the sunlight; valley cloud, a patchy slab 40-86 above
   sea level lying among the mountains (a sea of it at dawn, dusk and in rain), sunlit on top, over far ground only; the

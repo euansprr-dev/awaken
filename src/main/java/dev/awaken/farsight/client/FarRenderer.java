@@ -15,6 +15,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.awaken.compat.client.FarTerrain;
+import dev.awaken.farsight.FarClearing;
 import dev.awaken.farsight.FarColumns;
 import dev.awaken.farsight.FarLandmarks;
 import dev.awaken.farsight.FarGrove;
@@ -155,6 +156,18 @@ final class FarRenderer implements AutoCloseable {
     private final long[] sectionChunk = new long[64 * 64];
     private boolean chunksChanged = true, sectionsChanged = true;
     private int sectionTurn;
+    /** Where the far trees give way to the real ones (R8, 256×256 chunks, toroidal). */
+    final FarClearing clearing = new FarClearing();
+    private final GpuTexture clearingTex;
+    private final GpuTextureView clearingView;
+    private final ByteBuffer clearingBytes = MemoryUtil.memCalloc(FarClearing.SIDE * FarClearing.SIDE);
+    private boolean clearingDirty = true;
+    /**
+     * Per chunk slot: the chunk whose surface is known and the lowest and highest section it lies in (from the level's
+     * floor), and the chunk Sodium has built one of those of, which stays so until the chunk goes.
+     */
+    private final long[] surfaceChunk = new long[64 * 64], surfaceBuilt = new long[64 * 64];
+    private final byte[] surfaceLow = new byte[64 * 64], surfaceHigh = new byte[64 * 64];
 
     private int seaLevel = 63;
     private double planX, planZ;
@@ -219,6 +232,10 @@ final class FarRenderer implements AutoCloseable {
         sectionTex = RenderSystem.getDevice().createTexture(() -> "awaken far sight sections", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
                 GpuFormat.R8_UNORM, 64, 64 * SECTIONS, 1, 1);
         sectionsView = RenderSystem.getDevice().createTextureView(sectionTex);
+        forgetSurfaces();
+        clearingTex = RenderSystem.getDevice().createTexture(() -> "awaken far sight tree clearing", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+                GpuFormat.R8_UNORM, FarClearing.SIDE, FarClearing.SIDE, 1, 1);
+        clearingView = RenderSystem.getDevice().createTextureView(clearingTex);
     }
 
     /**
@@ -247,6 +264,7 @@ final class FarRenderer implements AutoCloseable {
                 boolean inside = nx * nx + nz * nz < (double) realWithin * realWithin;
                 if (chunk == null) {
                     slotChunk[slot] = Long.MIN_VALUE;
+                    surfaceChunk[slot] = surfaceBuilt[slot] = Long.MIN_VALUE;
                 } else if (slotChunk[slot] != key || !inside) {
                     slotChunk[slot] = key;
                     slotSince[slot] = now;
@@ -327,6 +345,74 @@ final class FarRenderer implements AutoCloseable {
     /** A new level: no section answers carry over (the same chunk coordinates are another chunk there). */
     void forgetSections() {
         java.util.Arrays.fill(sectionChunk, Long.MIN_VALUE);
+        forgetSurfaces();
+        clearing.reset();
+    }
+
+    private void forgetSurfaces() {
+        java.util.Arrays.fill(surfaceChunk, Long.MIN_VALUE);
+        java.util.Arrays.fill(surfaceBuilt, Long.MIN_VALUE);
+    }
+
+    /**
+     * Starts this frame's {@link #clearing} with the chunks whose trees Sodium draws: within its reach and one of the
+     * sections their surface lies in built (trees stand there; one section is enough, the rest come within a few frames or
+     * lie out of sight). Asked every frame and without a wait, unlike {@link #chunks}, which the land goes by: that counts a
+     * chunk by its sections 48 blocks down too, which Sodium rarely builds, so mostly by its two-second clock.
+     */
+    void clearing(ClientLevel level, LevelRenderer sections, double camX, double camY, double camZ, int realWithin) {
+        clearing.begin();
+        var source = level.getChunkSource();
+        int radius = Math.min(realWithin / 16 + 1, 31), minY = level.getMinY();
+        int cx = Math.floorDiv((int) Math.floor(camX), 16), cz = Math.floorDiv((int) Math.floor(camZ), 16);
+        for (int z = cz - radius; z <= cz + radius; z++) {
+            for (int x = cx - radius; x <= cx + radius; x++) {
+                int slot = ((z & 63) << 6) | (x & 63);
+                long key = ChunkPos.pack(x, z);
+                if (slotChunk[slot] != key) continue; // not loaded, as of the chunk mask's last look
+                if (surfaceChunk[slot] != key) {
+                    var chunk = source.getChunk(x, z, ChunkStatus.FULL, false);
+                    if (chunk == null) continue;
+                    int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+                    for (int i = 0; i < 256; i++) {
+                        int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, i & 15, i >> 4);
+                        low = Math.min(low, top);
+                        high = Math.max(high, top);
+                    }
+                    int last = level.getSectionsCount() - 1;
+                    surfaceLow[slot] = (byte) Math.clamp((low - minY) >> 4, 0, last);
+                    surfaceHigh[slot] = (byte) Math.clamp((high - minY) >> 4, 0, last);
+                    surfaceChunk[slot] = key;
+                }
+                int low = surfaceLow[slot], high = surfaceHigh[slot];
+                if (!FarClearing.reaches(camX, camY, camZ, x, z, minY + low * 16, minY + high * 16 + 16, realWithin)) continue;
+                if (surfaceBuilt[slot] != key) {
+                    var chunk = source.getChunk(x, z, ChunkStatus.FULL, false);
+                    if (chunk == null) continue;
+                    boolean built = false;
+                    for (int s = low; s <= high && !built; s++) {
+                        if (chunk.getSection(s).hasOnlyAir()) continue;
+                        probe.set(x * 16 + 8, minY + s * 16 + 8, z * 16 + 8);
+                        built = sections.isSectionCompiledAndVisible(probe, 0L);
+                    }
+                    if (!built) continue;
+                    surfaceBuilt[slot] = key;
+                }
+                clearing.real(x, z);
+            }
+        }
+    }
+
+    /** After City Sight's plan has added its chunks: moves the {@link #clearing} on, uploaded when it changed. */
+    void clear(double camX, double camZ, int realWithin) {
+        // (every chunk Sodium reaches, and short of those the cached horizon holds trees of, FarHorizon.prepare)
+        boolean moved = clearing.step(net.minecraft.util.Util.getMillis(), Math.floorDiv((int) Math.floor(camX), 16),
+                Math.floorDiv((int) Math.floor(camZ), 16), realWithin / 16 + 2);
+        if (!moved && !clearingDirty) return;
+        clearingDirty = false;
+        clearingBytes.clear();
+        clearingBytes.put(clearing.shares()).flip();
+        RenderSystem.getDevice().createCommandEncoder().writeToTexture(clearingTex, clearingBytes, 0, 0, 0, 0, FarClearing.SIDE, FarClearing.SIDE);
     }
 
     /** Far Sight's depth texture at the main target's size, recreated when the window is. */
@@ -812,7 +898,7 @@ final class FarRenderer implements AutoCloseable {
             }
             stamp(4 + Rings.RINGS);
             try (RenderPass pass = encoder.createRenderPass(() -> "awaken far sight trees", main.getColorTextureView(), Optional.empty(), depthView, OptionalDouble.empty())) {
-                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap, voxels);
+                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap);
                 marks(pass, frame, markBuffer, marks);
             }
             partsTimed[timerFrame % timers.length] = true;
@@ -823,7 +909,7 @@ final class FarRenderer implements AutoCloseable {
                 terrain(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), draws, lightmap, voxels, 0, Rings.RINGS - 1);
                 // City Sight: the real chunks' blocks, after the terrain (which steps aside where they stand)
                 voxels.draw(pass, projection, frame.slice(0, FRAME_SIZE), lightmap, sectionsView);
-                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap, voxels);
+                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap);
                 marks(pass, frame, markBuffer, marks);
             }
         }
@@ -879,7 +965,7 @@ final class FarRenderer implements AutoCloseable {
 
     /** The view's planned far forests (view {@code index}'s indirect draws). */
     void trees(RenderPass pass, View v, int index, FarField field, GpuBufferSlice projection, GpuBufferSlice frame, GpuBuffer commands,
-            GpuTextureView lightmap, VoxelLayer voxels) {
+            GpuTextureView lightmap) {
         if (v.treeDraws == 0) return;
         GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
         pass.setPipeline(RenderSystem.getCompiledPipeline(FarPipelines.TREES));
@@ -892,8 +978,7 @@ final class FarRenderer implements AutoCloseable {
         pass.setUniform("GenHeightSampler", field.genHeightView, nearest);
         pass.setUniform("HeightSampler", field.heightView, nearest);
         pass.setUniform("LightSampler", lightmap, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-        pass.setUniform("ChunkSampler", chunksView, nearest);
-        pass.setUniform("VoxelSampler", voxels.coverageView, nearest);
+        pass.setUniform("ClearingSampler", clearingView, nearest);
         pass.setIndexBuffer(treeIndices, IndexType.SHORT);
         if (indirect) {
             pass.drawIndexedIndirect(commands.slice((long) index * TREE_RUNS * COMMAND_BYTES, (long) v.treeDraws * COMMAND_BYTES), v.treeDraws);
@@ -1008,6 +1093,9 @@ final class FarRenderer implements AutoCloseable {
         chunks.close();
         sectionsView.close();
         sectionTex.close();
+        clearingView.close();
+        clearingTex.close();
+        MemoryUtil.memFree(clearingBytes);
         MemoryUtil.memFree(sectionBytes);
         MemoryUtil.memFree(chunkBytes);
         MemoryUtil.memFree(frameBytes);
