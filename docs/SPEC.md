@@ -6253,7 +6253,7 @@ roles, offsets, the API and the Hearth's calm stand. Decisions (numbers are the 
 - Plates: an animal (kinds PASSIVE and AMBIENT) shows its name and no level chip (`LivingPlates.shownLevel`); creatures still carry their level for XP.
 - Warnings (`RegionTracker`): every pass (40 ticks per player) a look of 150 blocks along the heading (the way they walked since the last pass if 3 blocks a
   second or more, else the way they face); `aheadWarns(mine, here, ahead)` = 10 or more above and 3 or more above where they stand gives a CRITICAL
-  toast "Danger · <land>" with `body(...)` in plain words ("... about six times as tough as ones at your level and hit nearly four times as hard. Turn back, or go
+  toast "Danger · <land>" with `body(...)` in plain words ("... many times as tough as ones at your level and hit nearly five times as hard. Turn back, or go
   in only to look."), once per land per 5 minutes (`WARNED` per player and region; it was one per player per 10 minutes at the IMPORTANT tier). In the Commons
   outside the city's reserve a player 5 or more below the land is warned too; the region caption's danger flag and the Promise now read the land under the player
   (`danger(p, land)`), and the Commons is no longer exempt.
@@ -29111,7 +29111,9 @@ modifiers stay. `GearLive.rank(stack)`: ours by its rank, any other by the highe
 
 **74.3 Monsters, bosses, powers, fixed blows.** At levels 5, 17, 35, 57, 85 and 118, straight lines between, flat past both:
 - **Health** × the rank's new blow over its old one (0.77, 0.93, 1.18, 1.47, 1.86, 2.35), never under the creature's own
-  base. **Damage** × 1, 1, 1.08, 1.18, 1.26, 1.48, what the rank's armour now holds in health.
+  base. **Damage** × 1, 1, 1.08, 1.18, 1.26, 1.48, what the rank's armour now holds in health. A **Lord's** (BOSS, BREAK,
+  NIGHTMARE) is 1.28 at S, not 1.48: armour lets more of a big blow through, so on the monsters' factor an S Lord's heavy
+  blow landed 46 to 61% of the reference player (about 34 to 46% before the curve; the budget of §47.14 is 40, perilous 50).
 - **Powers**: the level scale × 0.77 to 1.77; the rank's Focus pays the rest. What a caster sends to fight has its health
   moved by the damage step. Copies of the player (Gate Shades, the Shadow Self) are built from the player's numbers
   through `GearLive.copyHealth` and `copyDamage`, so better gear never makes your copy a worse fight than it was.

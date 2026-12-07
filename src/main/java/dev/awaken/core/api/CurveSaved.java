@@ -47,7 +47,8 @@ public final class CurveSaved {
         int level = Bodies.level(e);
         if (level <= 0) return;
         double health = GearCurve.step(level, on) / GearCurve.step(level, was);
-        double damage = GearCurve.damageStep(level, on) / GearCurve.damageStep(level, was);
+        MobRole.Role role = MobRole.of(e).role();
+        double damage = GearCurve.damageStep(level, role, on) / GearCurve.damageStep(level, role, was);
         float share = e.getHealth() / Math.max(1F, e.getMaxHealth());
         boolean moved = false;
         for (Kept k : KEPT) {

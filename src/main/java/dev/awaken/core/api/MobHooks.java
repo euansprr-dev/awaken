@@ -100,7 +100,7 @@ public final class MobHooks {
     /** Applies SPEC section 2 scaling to any living entity and tags its role. */
     public static void scale(LivingEntity e, int lv, MobRole role) {
         double hp = GearCurve.health(lv);
-        double dmg = GearCurve.damage(lv);
+        double dmg = GearCurve.damage(lv, role.role());
         double mult = switch (role.role()) {
             case ELITE -> 2.5;
             case WARDEN -> 5.0;

@@ -540,9 +540,9 @@ final class LivingTests {
             h.assertTrue(!dev.awaken.living.region.RegionTracker.aheadWarns(1, 8, 10), "level 10 is nine above: no");
             h.assertTrue(!dev.awaken.living.region.RegionTracker.aheadWarns(5, 30, 30), "already there, not rising: the caption's job");
             h.assertTrue(!dev.awaken.living.region.RegionTracker.aheadWarns(40, 30, 45), "five above is not ten");
-            // the words, plain, with what the numbers mean against your own level (Euan's old Black Glades at level 72)
+            // the words, plain, with what the numbers mean against your own level (Euan's old Black Glades at level 72), on the gear curve (SPEC 74.3): 10.7 and 4.6
             String w = dev.awaken.living.region.RegionTracker.body("Black Glades", 72, 1);
-            h.assertTrue(w.equals("Black Glades ahead. Creatures there are about six times as tough as ones at your level and hit nearly four times as hard. Turn back, or go in only to look."), w);
+            h.assertTrue(w.equals("Black Glades ahead. Creatures there are many times as tough as ones at your level and hit nearly five times as hard. Turn back, or go in only to look."), w);
             h.assertTrue(dev.awaken.living.region.RegionTracker.times(2.0).equals("about twice") && dev.awaken.living.region.RegionTracker.times(1.5).equals("half again"), "small ratios in words");
             h.assertTrue(dev.awaken.living.region.RegionTracker.times(40).equals("many times"), "big ones too");
             h.succeed();

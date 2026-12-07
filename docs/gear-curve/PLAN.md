@@ -160,6 +160,7 @@ it holds any amount. Ordinary blows to kill you, at the rank's level:
 
 Heavy blows on level (a warden's): 3.8, 6.2, 8.7, 10.4, 13.1, 16.0 today; 3.8, 6.2, 8.6, 10.1, 11.8, 11.5 proposed. So late heavy blows hurt more: this is the one place on-level
 fights get harder. The armour sets' archetype bonuses (§44.3) stay. Boss blows use the same factor and are checked one by one.
+(As built: checked, S Lords broke the fair-damage budget at ×1.48, so a Lord's factor at S is ×1.28, which keeps their blows at the share they took before.)
 
 ### 4.5 What must not be worth a rank
 

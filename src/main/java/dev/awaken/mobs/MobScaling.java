@@ -35,6 +35,11 @@ public final class MobScaling {
         return dev.awaken.core.api.GearCurve.damage(lv);
     }
 
+    /** The same for a role: a Lord's blows grow by their own column (SPEC §74.3). */
+    public static double damageMultiplier(int lv, MobRole.Role role) {
+        return dev.awaken.core.api.GearCurve.damage(lv, role);
+    }
+
     public static double armorBonus(int lv) {
         return lv / 12.0;
     }
@@ -70,7 +75,7 @@ public final class MobScaling {
         int level = Math.max(0, lv);
         set(e, Attributes.MAX_HEALTH, HEALTH, totalHealth(level, role.role(), tier) * MobHooks.ascensionHealth(e, role) - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        set(e, Attributes.ATTACK_DAMAGE, DAMAGE, damageMultiplier(level) * roleDamage(role.role()) * MobHooks.ascensionDamage(e, role) - 1.0,
+        set(e, Attributes.ATTACK_DAMAGE, DAMAGE, damageMultiplier(level, role.role()) * roleDamage(role.role()) * MobHooks.ascensionDamage(e, role) - 1.0,
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         set(e, Attributes.ARMOR, ARMOR, armorBonus(level), AttributeModifier.Operation.ADD_VALUE);
         double grow = switch (role.role()) {
