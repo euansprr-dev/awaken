@@ -24385,6 +24385,37 @@ of fungus is a dark cap with its gills lit along the underside), and a floor is 
 the fittings, never from salting lit blocks through the rock. A great run's crossing over a pool is lit from its walls alone, so
 a skin lights them more than a room's (The Lower Combs' first one was near black in the game).
 
+**Walls** (plan 4, 7 Dec; `RealmPlan.WALLS`). Euan, in an E gate of the Fungal Hollow: "the generations just look so random...
+walls just look like a mix of random textures... It looks like a mosaic." The paragraph above was not enough: the brackets were
+still swapped into the face of the wall, so a wall was one flat sheet with six blocks on it. These are the rules for a crawl's
+walls, given to The Sporewells first; a kind has them when its skin says so, and until then is drawn as it was.
+
+1. **One stone.** A kind's `rock` is one block for at least four fifths of every wall. A second may lie through it only as beds
+   three or more thick that fold slowly (noise over 25 blocks or more), and only if it is about as bright as the first (within
+   20 of 255 on the texture's mean). Never by chance per cell, never a course every so many blocks, never a thin vein.
+2. **Nothing bright lies flat in a wall.** A lit block, a pale one or a strong pattern is a thing that stands out of the rock (a
+   shelf, a cap, something hanging), or it is one deliberate line that tells you something (The Sporewells' run walls have one row
+   of lit vein at running height). `adorn` adds to the air beside a wall and never changes the wall.
+3. **The depth is in the shape.** `Relief` cuts a line of beats back once the whole run stands: hollows one or two deep with
+   buttresses between them, leaning in at the top; a roof that goes up to three higher in clefts; water running in under the foot
+   of a pit's walls. It only takes rock away. It never touches what a move needs (`Sculpt.needed`: a wall asked for with
+   `BeatLine.wall`; one asked for with `frame` or `guard` only shuts the lane in), a beat's own piece, or a door. A hollow has the
+   floor of the lane beside it, half steps and water included, so it has no sill, and it can't be a way round a step, a slide or a
+   gap. A cell of rock stands between it and anything else open. Then `MoveProof` runs again on the line as cut; a line that
+   fails keeps its flat walls and the bench names it (`flat walls`).
+4. **The light is in few places.** What is lit is grown or hung in groups with dark between them, each lighting the rock round it,
+   over a biome whose ambient light is BAR.md's floor.
+
+A gate's plan version is saved with it, so a gate that stood before this keeps its walls; a new one has the new ones. Every other
+land is drawn at plan 4 as it was at plan 3, block for block.
+
+**The Sporewells by those rules** (`Sporewell`, `SporewellGrowth`). The stone is Hollow Rock with folded beds of Hollow Loam. A lane's
+floor is bare loam and its hollows are moss, so the way is the dark line between two glows. Small shelves (`awaken:glowcap_shelf`:
+a bracket of the fungus a block wide, dark over, alight under, light 9; hoe, drops itself) grow in the hollows in groups over head
+height. In the rooms the fungus is big: tiers of shelves two to four across out of the walls, standing glowcaps up to ten tall off
+the way through, clusters hung about nine apart. The Lord's hall stands on stalks whose caps have met the roof. A step to mantle is
+the rock itself; a stalk lies over what you slide under, caps are what you vault, a cap is the lip you hang from.
+
 **A climb is never dark.** Skins light rooms, and two of them lit no shaft at all. So the generator itself sets an unseen light
 (level 14) three cells over the ledge every eighth of a turn down a shaft, and over each shelf and pillar of a chasm, after the
 skin has dressed the place. A skin still dresses a climb's walls; it no longer has to make the jumps visible.
