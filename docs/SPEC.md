@@ -2251,6 +2251,8 @@ biome table (§15). No mixin, no reflection; without the mods all of it does not
   `mods.json` "relink" names them, and `tools/pack.py` installs a copy of the locked jar with only those references changed
   (LGPL-3.0; the copy says so in `META-INF/awakened-pack-changes.txt`). Locked to that version: a new one stops the install until
   it's looked at again.
+- **One line for Jade.** BetterNether's Jade plugin has no name for its setting, and Jade refuses the title screen over that when the
+  game is started from the project (as `play.sh` does), so our language file names it (`src/main/merge/variety`).
 - **The lands lie among ours.** Both biome mods' own overworld placement is off (`pack/variety`: TerraBlender regions at weight 0,
   which would cut whole patches of map with no Awakened land). The data pack `datapacks/awakened_variety`, behind the flag
   `awaken:awakened_variety` (new worlds only, as §15), lays them with Lithostitched injectors at priority 2000, after ours at 1000:
