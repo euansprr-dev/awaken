@@ -79,6 +79,11 @@ final class Ledger {
         return out;
     }
 
+    /** Underneath, this one is simply the weaker piece: nothing to say about forging it well. */
+    boolean weaker() {
+        return verdict == Compare.Verdict.WORSE;
+    }
+
     // ---- what it says -------------------------------------------------------------------------------------------------
 
     /**
@@ -92,7 +97,8 @@ final class Ledger {
         String line = switch (verdict) {
             case BETTER -> {
                 if (!Compare.heldUpByAdding(here, mine)) yield "[A stronger " + thing + " than yours.]";
-                boolean ahead = mine[0].total() > here[0].total() + .005;
+                boolean ahead = false;
+                for (int i = 0; i < here.length; i++) ahead |= mine[i].total() > here[i].total() + .005;
                 yield "[A stronger " + thing + ".] " + (ahead ? "Yours is only ahead because " : "Yours only keeps up because ") + how + ".";
             }
             case SAME -> added > .005 ? "Underneath, it's as strong as yours. Yours is ahead because " + how + "." : "As strong as the one you have.";
@@ -213,7 +219,8 @@ final class Ledger {
                 bar.solid(s, top, 0, Math.min(under, p.total()), HERE, HERE_TOP);
                 if (hasMine) bar.solid(s, top, under, p.own(), Stage.GOOD, GOOD_TOP);
                 if (p.added() > 0) bar.solid(s, top, p.own(), p.total(), Stage.LANTERN, GOLD_TOP);
-                bar.hollow(s, top, p.total(), p.total() + m.room(), Stage.LANTERN);
+                // a weaker piece shows only how far short it falls: Temper slots there would muddle the red
+                if (verdict != Compare.Verdict.WORSE) bar.hollow(s, top, p.total(), p.total() + m.room(), Stage.LANTERN);
                 if (hasMine && verdict == Compare.Verdict.WORSE) bar.hollow(s, top, p.own(), m.mine().own(), Stage.BAD);
                 int colour = !hasMine ? Stage.TITLE : p.own() > m.mine().own() + .005 ? Stage.GOOD
                         : verdict == Compare.Verdict.WORSE && p.own() < m.mine().own() - .005 ? Stage.BAD : Stage.TITLE;

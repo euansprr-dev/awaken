@@ -23545,10 +23545,11 @@ one against yours the same way, never as one line of difference. Two rows of seg
 "On stand", "In hand"), the item's picture at the head of each: armour and toughness, damage and swings a second, speed in
 rock and uses. A bar is the piece's own number in solid segments, then what has been added to it (Temper, a Lord raise, a
 smith's work) in amber on top; this one's row shows green for what it has over yours and hollow amber slots for the Temper
-forging it well would give (as far as yours has, three at least). Numbers read "3" with the addition in amber, "+1".
+forging it well would give (as far as yours has, three at least; none on a weaker piece, whose bar shows only how far short
+it falls, in red). Numbers read "3" with the addition in amber, "+1".
 Only the pieces' own numbers are judged (`Compare.verdict`): red, and only red, is a base piece that is really weaker.
 Under the bars it is said in plain words ("A stronger helmet. Yours is only ahead because you tempered it."; "Forge it
-well and it comes out tempered too." where it can be forged; "Raising yours keeps its Temper." where it does). Hovering
+well and it comes out tempered." where it can be forged and isn't weaker ("too" when yours is tempered); "Raising yours keeps its Temper." where it does). Hovering
 the compare gives the whole of it: yours broken down, what Temper does, what each forging quality gives and how far a
 Forge room takes it. A suit's totals stay on one line, "Whole suit: 16 armour, 2 toughness". On a full panel the words,
 the flavour and the further set bonuses give way in turn to their hover cards before anything is squeezed or cut.

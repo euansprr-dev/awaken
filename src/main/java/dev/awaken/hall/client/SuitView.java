@@ -52,7 +52,7 @@ final class SuitView extends CloseView {
     private static final float[][] ANCHOR = {{0F, -.25F, -.28F}, {0F, .32F, -.2F}, {0F, .92F, -.16F}, {0F, 1.38F, -.18F}};
     private static final float ZONE_W = 176F, ZONE_H = 64F;
     private static final int FORGE = 0, MEMORY = 1, TRACK = 2, UNTRACK = 3, LOOKS = 4, CHOOSE = 5, TAKE_ONE = 6, TAKE_ALL = 7;
-    private static final float INLAY_SIZE = 52F, INLAY_STEP = 60F, PIECE_H = 40F;
+    private static final float INLAY_SIZE = 52F, INLAY_STEP = 60F, PIECE_H = 46F;
     /** The catalyst chosen to inlay (its Force + 1; 0 none), kept between visits. */
     private static int inlay;
 
@@ -266,11 +266,11 @@ final class SuitView extends CloseView {
         Compare.Part[] a = wearing ? null : parts(here, equip), b = bare ? null : parts(worn, equip);
         ledger.rows(List.of(
                 new Ledger.Measure("Armour", 1, false, a == null ? null : a[0], levels * Upgrades.TEMPER_ARMOUR, b == null ? null : b[0], "has more armour", "less armour"),
-                new Ledger.Measure("Toughness", 1, false, a == null ? null : a[1], levels * Upgrades.TEMPER_TOUGHNESS, b == null ? null : b[1], "has more toughness", "less toughness")),
+                new Ledger.Measure("Toughness", .5, false, a == null ? null : a[1], levels * Upgrades.TEMPER_TOUGHNESS, b == null ? null : b[1], "has more toughness", "less toughness")),
                 stood.isEmpty() ? "This one" : "On stand", wearing ? ItemStack.EMPTY : here, "Yours", bare ? ItemStack.EMPTY : worn);
 
         boolean forgeable = stood.isEmpty() && states[slot] != SuitState.MADE;
-        String forging = forgeable ? "Forge it well and it comes out {tempered} too." : "";
+        String forging = !forgeable || ledger.weaker() ? "" : "Forge it well and it comes out {tempered}" + (mine > 0 ? " too." : ".");
         if (!bare && Lasting.wornOut(worn)) forging = "Yours is worn out, so it only gives half until it's mended.";
         if (wearing) {
             ledger.say(s, "You're wearing this one. " + (mine > 0 ? "It's at {Temper " + Upgrades.roman(mine) + "}." : "{Temper} can still make it stronger."));
@@ -528,7 +528,8 @@ final class SuitView extends CloseView {
         // A full panel always keeps what the suit does, the compare's bars, what it takes and the inlay's squares. The rest
         // comes in as there's room: the compare's words, what an inlay would give, the second bonus, where a material comes
         // from, and last a reason the red counts already give.
-        boolean whyCanGo = states[slot] == SuitState.SHORT;
+        // with an inlay chosen its own line is needed, so a line that only says which Forge you're at can go too
+        boolean whyCanGo = states[slot] == SuitState.SHORT || (showInlay && inlay > 0 && primary != null && primary.enabled());
         float needRow = needs.isEmpty() ? 0F : Panel.needsHeight(needs.size()) - Panel.SOURCE_H;
         float lineH = inlayLine.size() * 30F;
         float must = (pieceName == null ? 0F : PIECE_H) + ledger.height() + needRow + (showInlay ? INLAY_SIZE + 12F + (inlay > 0 ? lineH : 0F) : 0F);
