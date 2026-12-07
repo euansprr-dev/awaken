@@ -336,7 +336,7 @@ final class PieceView extends CloseView {
         String raise = v == null ? "" : v.raise();
         boolean raising = lord == null && !bare && !same && raise.startsWith(ArmsArmoury.TIERS[tier] + "|")
                 && ArmsItems.of(held.getItem()).style().equals(style);
-        String forging = lord != null || state == HallNet.MADE ? "" : "Forge it well and it comes out {tempered} too.";
+        String forging = lord != null || state == HallNet.MADE || ledger.weaker() ? "" : "Forge it well and it comes out {tempered}" + (mine > 0 ? " too." : ".");
         if (raising) forging = "Raising yours keeps its {Temper}.";
         if (!bare && Lasting.wornOut(held)) forging = "Yours is worn out, so it only hits half as hard until it's mended.";
         if (same) {

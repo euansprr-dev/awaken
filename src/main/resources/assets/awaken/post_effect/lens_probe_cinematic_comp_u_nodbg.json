@@ -2205,6 +2205,16 @@
           "location": "awaken:lens_cloud_cells",
           "width": 128,
           "height": 128
+        },
+        {
+          "sampler_name": "FarDepth",
+          "location": "awaken:lens_far_depth",
+          "width": 1,
+          "height": 1
+        },
+        {
+          "sampler_name": "FarTrust",
+          "target": "awaken:lens_far_probe"
         }
       ],
       "output": "awaken:lens_clouds",
@@ -3261,6 +3271,12 @@
           "location": "awaken:lens_cloud_cells",
           "width": 128,
           "height": 128
+        },
+        {
+          "sampler_name": "Glow",
+          "location": "awaken:lens_glow",
+          "width": 1,
+          "height": 1
         }
       ],
       "output": "awaken:lens_half",

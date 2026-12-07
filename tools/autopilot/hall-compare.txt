@@ -1,7 +1,7 @@
 # The Armoury's compare (SPEC §52, "The compare") with tempered gear worn: Euan's own case first (a Masterwork Bellguard
 # helmet against Beastbound's), a plain upgrade, a real downgrade (the only red), the tempered weapon and pick, and the
 # fullest panel at a Fitting Stand. At his screen's pixels (3840 x 2160 at GUI 9: needs a 1920 x 1080 point display,
-# tools/ci-retina's size) and then at a smaller window with the GUI on auto.
+# tools/ci-retina's size, set in tours.yml for the run) and then at a smaller window with the GUI on auto.
 # Run: tools/tour-ci.sh tools/autopilot/hall-compare.txt
 world hallcompare creative 4347
 waitworld
@@ -57,7 +57,8 @@ cmd awaken hall suit beastbound 1
 wait 70
 shot k4_chest_down
 cmd item replace entity @s weapon.mainhand with awaken:wildhide_pick_delver
-cmd item modify entity @s weapon.mainhand [{type:"minecraft:set_attributes",modifiers:[{id:"awaken:temper",attribute:"minecraft:attack_damage",operation:"add_value",amount:2.0,slot:"mainhand"}],replace:false},{type:"minecraft:set_components",components:{"awaken:temper":2}}]
+# a pick keeps its Temper in its own record (SPEC §49), not the Forge's component
+cmd item modify entity @s weapon.mainhand {type:"minecraft:set_components",components:{"awaken:pick_forged":{temper:2}}}
 wait 20
 cmd awaken hall piece pick_delver 1
 wait 80
@@ -74,6 +75,8 @@ cmd setblock 0 201 4 awaken:fitting_stand[facing=north]
 cmd setblock 2 201 3 minecraft:anvil[facing=east]
 cmd setblock -2 201 4 awaken:forge[facing=north]
 cmd item replace entity @s armor.chest with awaken:bellguard_chestplate
+# an empty hand, or the stand won't open
+cmd item replace entity @s weapon.mainhand with minecraft:air
 cmd awaken admin levels 10
 cmd awaken admin rankup
 cmd awaken hall pattern shardcrown

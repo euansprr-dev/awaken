@@ -276,7 +276,7 @@ final class PickView extends CloseView {
 
         // the anvil raising or remaking the one in your hand keeps what's in it
         boolean carried = !same && !bare && !HallPicks.rows(col, tier).isEmpty();
-        String forging = state == HallNet.SHAPE || state == HallNet.MADE ? "" : "Forge it well and it comes out {tempered} too.";
+        String forging = state == HallNet.SHAPE || state == HallNet.MADE || ledger.weaker() ? "" : "Forge it well and it comes out {tempered}" + (mine > 0 ? " too." : ".");
         if (carried && mine > 0) forging = "Working yours into this keeps its {Temper}.";
         if (!bare && ForgedPicks.is(held) && ForgedPicks.blunt(held)) forging = "Yours is blunt, so it barely digs until you dress it.";
         if (same) {

@@ -3133,10 +3133,20 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   perspective isn't laid under it and the horizon's melt is inside its curve. The valley cloud is drawn before either.
 - **Lens**: Far Sight reports its depth through `compat.client.FarTerrain.report` and `FarTerrain.selfHazed`; Lens then
   hazes far terrain only as much as the end of the real chunks (flag 8 in params texel 0) and leaves the kilometres past
-  them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds composite over far terrain past their layer.
+  them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds stand among far terrain by its depth (§22,
+  "Clouds among the mountains").
   With the Air on, the two agree on one fog through `FarTerrain` (7 Dec): Lens leaves the frame's Air there before the sky
   is drawn (`air()`), Far Sight fogs its land by it and says so (`airTaken`: where its land ends, the eye's
   height over the fog's floor), and Lens fogs the real chunks by the same curve in the same frame.
+- **The game's own clouds** (7 Dec; `FarClouds`, `core/farsight_clouds`): with Lens off, on Swift or with the Air off the
+  game draws its clouds, and tests them against its own depth, where there is no far land: one behind a far mountain stood
+  in front of it, and none had any haze. On a frame Far Sight has drawn, and only then, they are drawn by a pipeline of
+  ours from the game's own mesh and buffers: far land hides what is behind it, a cloud thins where it meets the land (as
+  Lens's do), and it wears Far Sight's own air. No mixin: NeoForge's place for a custom cloud renderer, taken for the
+  frame when nothing else has it, and a pipeline modifier round the game's own draw. With Improved Transparency on, they go
+  in right after the solid things instead of in the game's sorted passes, so glass or water behind a cloud is hidden by it.
+  Left to the game as ever: Far Sight off, a shader pack, or our shader failing to load (one line in the log). Not seen in
+  game.
 - **The city** (`FarCity`, 2026-10-26, Euan's play: the ring wall vanished past the render distance): the far store
   learns real chunks as they load or save while far terrain collects, and `FarCollector` keeps track of every loaded
   chunk all along, so those loaded before (Carillon's pregeneration holds ~1,700 through the join, never saving them)
@@ -7338,7 +7348,27 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
     little by the face the ray came in by (0.75 to 1; a joined block keeps the first face), the sky's light 86% on an
     underside, 91 to 98% on a side, whole on a top. Their shade is the sky overhead and at the horizon mixed, 52% toward
     white by day (the sky's own blue read as the sky seen through); the sun's share 0.40 (to 0.70 at dusk), the moon's
-    a tenth. They take the fog's colour from 260 blocks and thin from 520. Drawn whatever the Clouds video setting says.
+    a tenth. They take the fog's colour from 260 blocks and thin from 520 (while Far Sight draws: "Clouds
+    among the mountains", below). Drawn whatever the Clouds video setting says.
+    - **Clouds among the mountains** (7 Dec; `lens_air.glsl` `cloudAir`, `cloudMeets`; while the fog made for Far Sight is
+      on, on Lite, Cinematic and Ultra). Euan: "clouds don't seem to have that same effect ... sometimes clouds go inside the
+      Farsight mountains, so it creates this weird effect where like the clouds just look glitched compared to the mountains
+      and the fog". A cloud 580 blocks off had 15% of a near-white haze beside a mountain with over half of a blue one.
+      - *The same air.* A cloud takes the land's own fog at its own place (`airBetween`, so its distance, its height, the
+        hour and the rain all count), 90% of it, coming in from 80 to 560 blocks of ground so those overhead stay white, and
+        65% of the land's blue tint (all of it read as grey stone on something white). They thin from 520 as above, and are
+        gone by 4,600 (from 1,800) and wherever the far land has melted into the sky. The storm's blocks take 70% of it; the clouds in the water's
+        mirror on Lite take it too.
+      - *Hidden by what is in front.* The far clouds' pass had never read Far Sight's depth, and the composite only asked
+        whether the land was past where the ray enters the clouds' layer, so clouds behind or inside a far mountain were drawn
+        over it. Both now end at the land, measured along the line of sight (its distance straight ahead is up to 1.7 times
+        shorter in a corner of the screen), and so does the bloom, where a hidden cloud glowed through.
+      - *Meeting it softly.* A cloud fades out over the last stretch before the land behind it: a fifth of its distance past
+        120 blocks (92 blocks at 580), so a peak goes into a cloud instead of being cut by a white edge. The far land and the
+        real chunks alike, so nothing changes at the seam; within 120 blocks an edge is as sharp as ever.
+      - With Far Sight off, nothing is changed. With its fog off, or Distant Horizons in its place, the haze is the old one and
+        only the hiding is new. Not seen in game: read, compiled and drawn offline over a made-up range by day, dusk, night
+        and rain.
     - **Near and far**: the clouds within 640 blocks (`CLOUD_NEAR`) are walked at the frame's own size (at first in
       a pass of their own, since "The trim" inside the composite): every pixel walks its ray every frame against its own
       depth, so an edge is true to the pixel and a tree in front keeps its own; ground is out after one depth read,
@@ -23546,10 +23576,11 @@ one against yours the same way, never as one line of difference. Two rows of seg
 "On stand", "In hand"), the item's picture at the head of each: armour and toughness, damage and swings a second, speed in
 rock and uses. A bar is the piece's own number in solid segments, then what has been added to it (Temper, a Lord raise, a
 smith's work) in amber on top; this one's row shows green for what it has over yours and hollow amber slots for the Temper
-forging it well would give (as far as yours has, three at least). Numbers read "3" with the addition in amber, "+1".
+forging it well would give (as far as yours has, three at least; none on a weaker piece, whose bar shows only how far short
+it falls, in red). Numbers read "3" with the addition in amber, "+1".
 Only the pieces' own numbers are judged (`Compare.verdict`): red, and only red, is a base piece that is really weaker.
 Under the bars it is said in plain words ("A stronger helmet. Yours is only ahead because you tempered it."; "Forge it
-well and it comes out tempered too." where it can be forged; "Raising yours keeps its Temper." where it does). Hovering
+well and it comes out tempered." where it can be forged and isn't weaker ("too" when yours is tempered); "Raising yours keeps its Temper." where it does). Hovering
 the compare gives the whole of it: yours broken down, what Temper does, what each forging quality gives and how far a
 Forge room takes it. A suit's totals stay on one line, "Whole suit: 16 armour, 2 toughness". On a full panel the words,
 the flavour and the further set bonuses give way in turn to their hover cards before anything is squeezed or cut.
@@ -28348,11 +28379,35 @@ signs as it goes.
 - **Side routes**, never on the way and never required: stride wall (E), swing out on a rope anchor (D), leap gap (C).
   Each has a find at its end, and its crossing is a `Land.Leap` (stride, swing, double) that the walk check takes.
 - A beat's moves are **asked for** (needed) except a chute, rail, pipe, crumble or drop, which are the way's flow.
+- **Run-ups** (plan 4, 7 Dec 2026). Euan: the slides "appear at the bottom of a drop, so you only have like 2 blocks to run
+  and slide, which makes no sense". A slide gate had two cells before it (`SLIDE`, `TEETH`), and so did the landing slide,
+  straight off a drop of three. The rule now, for everything you slide into (slide gate, closing teeth, slide jump, chute,
+  landing slide): **six cells of level, straight, clear floor three wide before the low part** (`Beats.RUN_UP`), and where
+  that starts at the foot of a drop, **five more to land on first** (`LANDING`), so the landing and the slide are two
+  moments. The numbers are the body's: a sprint is at its speed (0.28 a tick) within a block and a half; a slide carries
+  four (`SLIDE_V0` 0.38, half of it gone over 14 ticks), so it can begin up to two and a half short of the low part; what
+  is left of the six is half a second of running to see it and decide. Run off an edge three up and you touch down nearly
+  three out; jump off it and it is five. In a line there are also the two cells of pad before every beat, so a slide has
+  eight (six where a way's own rubble lies at the sides of the pad), and after any beat that comes down (drop and roll, drop to
+  a hang, chain fall) eleven or more.
+  - The landing slide's edge is three long and the whole lane below it is open to the edge's own roof, so the beam at the
+    far end is seen from up there, before the drop (14 off).
+  - The way out of a gate is four (`WAY_OUT`): a slide begun right at it ends three past it.
+  - The dust stays on the last cell before the low part; the first showing (72.6) comes as the run-up begins, and the gold
+    figure runs at it before it slides.
+  - A line may be ten longer than before (50 + 6 a rank, 72.3), so the run-ups don't cost it a beat; one that still doesn't
+    fit loses a beat, and nothing is squeezed.
+  - A landing slide was in half the lines of a run that goes down (both a way down and a thing to do, so it was picked twice
+    as often). It is never twice in a line now, and each one the run has had makes the next three times rarer.
+  - A line turns at most once (a corner run, from A). With ten more cells a line had room for two, and two turns bring it back on
+    itself, so the next line was cut through it: The Unlit Stair on seed 1 couldn't be walked past its first chasm.
+  - `WalkCheck.runUps` reads the run-up off the land as it is painted; the bench prints each one and says TOO SHORT.
+  - A gate already standing keeps its own (its plan is saved with it): only gates that open from now on are plan 4.
 
 **72.3 The composer** (`Composer.java`). It picks every line's beats for the leg's height change and room, the rank and the
 kind's accents, from the run's own `Random` (so the rooms and ways of plan 2 come out unchanged).
 - Beats a line: E 2-3, D 3-4, C 4-5, B 4-6, A 5-7, S 6-8. A beat's size is rank/5, a little either way; a line is no
-  longer than 40 + 6 a rank (cells along).
+  longer than 50 + 6 a rank (cells along; 40 + 6 before plan 4).
 - Never the same beat twice running; every line asks for a move that isn't walking or a sprint jump, and two families from
   C; no family is more than 40% of a run's beats; a kind leans to its families and its signature beat comes once a run (a
   line has a one in three chance of it) at its size + 0.35. A side route in a fifth of lines, a third from D.
@@ -28459,7 +28514,8 @@ on Gentle a caught fall costs half (§70.4).
 - **Rolled crawls**, all seventeen kinds: every way, crossing and shaft (72.3).
 - **The Broodwarren**: from plan 3 the throat starts with a slide under a root of the dead tree (dark oak for the beam,
   pale paper for the dust), laid by hand (`CrawlLand.handBeat`: proved and put in the land as a rolled line is); a lead
-  from the root to it, then the throat goes on down 6 in 13 to the antechamber. The nursery stays the nest's own climb.
+  from the root to it, then the throat goes on down 6 in 13 to the antechamber. The beat has two cells before its root at every
+  plan: the root cave's floor and the lead are the rest of its run-up (72.2). The nursery stays the nest's own climb.
 - **The Hour Crypt and the Wax Galleries** are hand-built halls (the Hour Crypt is the bar, §50.8) and are not changed: beats
   there want their own architecture and shots of their own (a pass of its own).
 - **Open lands** (Amber Reach, the Vine Seat, Saltcomb, Kingsroot, the Quiet Barrow, the countries) are off (§50.9); their
@@ -28475,8 +28531,8 @@ the corner run). A hall tour waits 600 ticks after laying it, so the client has 
 now show the lines. The run logs `[beats] gate ...` for holds standing, a family shown and a line crossed clean.
 
 **72.9 Checks** (`BeatTests`): `beats_each_holds_alone` (every beat at both sizes, its own rank and S, both sides, four
-facings, on plain stone), `beats_crawls_play` (every kind on plan 3 at a rank that turns with the kind, six more at S:
-walks, routes, floats nothing, no needless move, every family has a move on some line (flow is never asked for, so it is
+facings, as before and since the run-ups, on plain stone), `beats_crawls_play` (every kind on today's plan at a rank that turns with the kind, six more at S:
+walks, routes, floats nothing, no needless move, no run-up too short, every family has a move on some line (flow is never asked for, so it is
 counted from the moves, not the asked families), a tenth or less fall back; it logs how many runs got a well and how many
 the shaft of before), `beats_old_plans_unchanged`,
 `beats_skins_keep_their_shapes`, `beats_brood_slide`, `beats_fall_is_caught_under_the_ledges`, `beats_shown_is_saved`.

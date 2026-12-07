@@ -18,7 +18,10 @@ uniform sampler2D CloudNoiseSampler;
 uniform sampler2D HistorySampler;
 uniform sampler2D FrameSampler;
 uniform sampler2D ParamsSampler;
+uniform sampler2D FarDepthSampler;  // far terrain's depth (Far Sight), when it draws
+uniform sampler2D FarTrustSampler;  // whether that depth has proven itself (lens_far_probe)
 
+#include <awaken:lens_far.glsl>
 #include <awaken:lens_frame.glsl>
 #include <awaken:lens_air.glsl>
 #include <awaken:lens_clouds.glsl>
@@ -318,6 +321,14 @@ void main() {
     vec3 p = unproject(frameMat(0), (vec2(px) + 0.5) / InSize, sky ? 1.0e-5 : depth, z01);
     v = normalize(p);
     float scene = sky ? 1.0e9 : length(p), maxD = 5000.0;
+    // far land hides what is behind it as the real chunks do. (Its depth is its own texture, and to the game's it is sky:
+    // every cloud behind a far mountain, or inside it, was drawn across its face.)
+    vec4 p0 = P(0);
+    if (sky && p0.b > 0.5) {
+        float fd = textureLod(FarDepthSampler, texCoord, 0.0).r;
+        int flags = farFlags(p0);
+        if (farHit(fd, flags, texelFetch(FarTrustSampler, ivec2(0), 0))) scene = cloudAlong(farView(fd, flags, P(15), p0.g > 0.5), v);
+    }
     camY = f12.y;
     jitter = ign(gl_FragCoord.xy, f12.w);
     l = f14.xyz;
@@ -429,9 +440,16 @@ void main() {
     float far = cloudBlocks() ? smoothstep(260.0, 1500.0, at) : smoothstep(1500.0, maxD, at);
     // (the Air's far clouds take the fog's colour first and thin out later, so the sky keeps cloud toward the horizon)
     float gone = cloudBlocks() ? smoothstep(520.0, 1500.0, at) * 0.6 : far;
-    L = mix(L, airFar * (1.0 - T), far * (cloudBlocks() ? 0.9 : 0.7)) * (1.0 - gone);
-    T = 1.0 - (1.0 - T) * (1.0 - gone);
-    vec4 res = vec4(L, T);
+    vec4 curve = cloudCurve(), res;
+    if (cloudBlocks() && curve.z > 0.0) {
+        // (while Far Sight draws, the land's own fog in place of that haze: as the near ones, lens_cloud_walk.glsl)
+        res = cloudAir(L, T, v * at, scene - at, curve, 1.0, F(22).xyz, f16.z, P(7).a);
+        res = vec4(res.rgb * (1.0 - gone), 1.0 - (1.0 - res.a) * (1.0 - gone));
+    } else {
+        L = mix(L, airFar * (1.0 - T), far * (cloudBlocks() ? 0.9 : 0.7)) * (1.0 - gone);
+        T = 1.0 - (1.0 - T) * (1.0 - gone);
+        res = vec4(L, T);
+    }
     // last frame's clouds along this ray, found where it first met cloud; lightning shows at once (and fades over a few
     // frames, an afterglow)
     if (f13.w > 0.5) {

@@ -327,6 +327,57 @@ public final class WalkCheck {
     }
 
     /**
+     * What a body has to run on before something it slides into, read off the land as painted (SPEC §72.2): the move, how
+     * many rows of level floor three wide with standing room lead straight to it (counted to {@link #RUN_SEEN}), and whether
+     * they start at the foot of a drop.
+     */
+    public record RunUp(Land.Move move, int cells, boolean drop) {
+        /** Too short: six to run up, and five more to land on where it starts at the foot of a drop. */
+        public boolean tooShort() {
+            return cells < dev.awaken.gates.realms.kit.crawl.Beats.RUN_UP + (drop ? dev.awaken.gates.realms.kit.crawl.Beats.LANDING : 0);
+        }
+    }
+
+    private static final int RUN_SEEN = 16;
+
+    /** The run-up of every slide gate, slide jump and chute in a land's beats. */
+    public static List<RunUp> runUps(Land land) {
+        List<RunUp> out = new ArrayList<>();
+        Cells cells = null;
+        for (Land.Move mv : land.moves()) {
+            boolean chute = mv.move().equals("chute");
+            if (!chute && !mv.move().equals("slide") && !mv.move().equals("slidejump")) continue;
+            if (cells == null) cells = paint(land);
+            int y = mv.y0(), dx = (int) Math.round(-Math.sin(Math.toRadians(mv.yaw()))), dz = (int) Math.round(Math.cos(Math.toRadians(mv.yaw())));
+            // the low part (a chute: its first step down) is within four of where the move starts
+            int k = 0;
+            while (k < 5 && (chute ? level(cells, mv.x0() + dx * k, y, mv.z0() + dz * k) : !cells.at(mv.x0() + dx * k, y + 1, mv.z0() + dz * k))) k++;
+            int x = mv.x0() + dx * k, z = mv.z0() + dz * k, n = 0;
+            while (n < RUN_SEEN) {
+                int rx = x - dx * (n + 1), rz = z - dz * (n + 1);
+                if (!level(cells, rx, y, rz) || !level(cells, rx + dz, y, rz + dx) || !level(cells, rx - dz, y, rz - dx)) break;
+                n++;
+            }
+            // what it starts at: a face two high or more with a floor on top, open to the run below it
+            int bx = x - dx * (n + 1), bz = z - dz * (n + 1);
+            boolean drop = false;
+            for (int h = 0; n < RUN_SEEN && h <= 14; h++) {
+                if (cells.at(bx + dx, y + h, bz + dz)) break;
+                if (cells.at(bx, y + h, bz)) continue;
+                drop = h >= 2 && !cells.at(bx, y + h + 1, bz);
+                break;
+            }
+            out.add(new RunUp(mv, k == 5 ? 0 : n, drop));
+        }
+        return out;
+    }
+
+    /** A whole floor under the feet at {@code y}, and standing room. */
+    private static boolean level(Cells cells, int x, int y, int z) {
+        return cells.at(x, y - 1, z) && !cells.half(x, y - 1, z) && !cells.at(x, y, z) && !cells.at(x, y + 1, z);
+    }
+
+    /**
      * The needed moves of a land's beats that aren't (SPEC §72.4): from each one's start, a walk with no moves and no leaps,
      * kept inside the stretch it belongs to (its Course), and stepping no more than a block up from where the feet really
      * are, still gets to within a cell of its end. Empty when every move a beat asks for is asked for.

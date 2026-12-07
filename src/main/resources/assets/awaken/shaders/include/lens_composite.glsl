@@ -132,17 +132,6 @@ float viewDistance(float depth, float zFar, bool zeroToOne) {
     return 2.0 * zFar * zNear / (ndc * (zFar - zNear) + (zFar + zNear));
 }
 
-// far terrain's view distance from its own projection (forward or reverse Z, built for 0..1 or -1..1 depth). The
-// stored depth comes back to the projection's z through the device's own depth range: Distant Horizons builds a 0..1
-// matrix even where the device maps -1..1 (OpenGL without clip control).
-float farDistance(float depth, float zNear, float zFar, int flags, bool deviceZeroToOne) {
-    bool reverse = (flags & 1) != 0, zeroToOne = (flags & 2) != 0;
-    float z = deviceZeroToOne ? depth : depth * 2.0 - 1.0;
-    if (zeroToOne) return reverse ? zNear * zFar / (z * (zFar - zNear) + zNear) : zNear * zFar / (zFar - z * (zFar - zNear));
-    return reverse ? 2.0 * zFar * zNear / (z * (zFar - zNear) + (zFar + zNear))
-                   : 2.0 * zFar * zNear / ((zFar + zNear) - z * (zFar - zNear));
-}
-
 #ifdef LENS_LIGHT
 // the light buffer (a its one-byte distance) at this pixel: of its 2x2 texels with bilinear weights, those that saw
 // this surface's distance (so a near silhouette doesn't bleed onto the far side), else the closest match
@@ -679,9 +668,7 @@ void main() {
     if (sky && p0.b > 0.5) {
         float fd = texture(FarDepthSampler, texCoord).r;
         if (farHit(fd, flags, farTrust)) {
-            vec4 p15 = P(15);
-            float fNear = (p15.r * 255.0 * 256.0 + p15.g * 255.0) / 16.0, fFar = p15.b * 255.0 * 256.0 + p15.a * 255.0;
-            d = farDistance(fd, max(fNear, 0.05), max(fFar, fNear + 1.0), flags, p0.g > 0.5);
+            d = farView(fd, flags, P(15), p0.g > 0.5);
             sky = false;
             farTerrain = true;
         }
@@ -835,10 +822,9 @@ void main() {
             }
         } else if (farTerrain && F(62).z > 0.0) {
             // Far Sight has laid the Air's fog on its land itself (farsight_air.glsl). Where that land has melted into the
-            // sky, what follows treats it as the sky beside it, or the last ridge would keep an outline. (Its distance
-            // along the view to the line of sight's, by the projection's own w; then over the ground.)
-            float ahead = max(dot(vec3(F(4).w, F(5).w, F(6).w), dirA), 0.2);
-            melted = airMelt(d / ahead * length(dirA.xz), F(62).z);
+            // sky, what follows treats it as the sky beside it, or the last ridge would keep an outline. (By its distance
+            // over the ground.)
+            melted = airMelt(cloudAlong(d, dirA) * length(dirA.xz), F(62).z);
         }
     }
     // Lens 2's clouds (L4), over the sky and over anything farther than where this ray enters their layer
@@ -862,12 +848,15 @@ void main() {
         bool behind = sky;
         if (!sky) {
             vec3 cv = farTerrain ? normalize(unproject(frameMat(0), texCoord, 1.0e-5, F(16).x > 0.5)) : normalize(pRel);
-            float camY = F(12).y, dist = farTerrain ? d : length(pRel);
+            float camY = F(12).y, dist = farTerrain ? cloudAlong(d, cv) : length(pRel);
             if (cp.x > 0.0) {
                 // (the Air's blocks: a thinner layer, lens_clouds.glsl)
                 float base = cp.x - (airK > 0.0 ? 2.0 : 6.0), thick = airK > 0.0 ? 21.0 : 84.0, enter = 1.0e9;
                 if (camY >= base && camY <= base + thick) enter = 0.0;
                 else if (abs(cv.y) > 1.0e-4) enter = (camY < base ? base - camY : base + thick - camY) / cv.y;
+                // (far land nearer than the buffer's first block has none of it in front: at the buffer's size a block in the
+                // sky beside a ridge would lie over the ridge's edge)
+                if (farTerrain && airK > 0.0 && enter >= 0.0) enter = max(enter, CLOUD_NEAR);
                 behind = enter >= 0.0 && dist > enter;
             }
             for (int k = 0; k < 2; k++) {
@@ -890,7 +879,7 @@ void main() {
 #endif
             bool beyond = sky || farTerrain;
             vec3 nv = beyond ? normalize(unproject(frameMat(0), texCoord, 1.0e-5, F(16).x > 0.5)) : normalize(pRel);
-            float reachTo = sky ? 1.0e9 : (farTerrain ? d : length(pRel));
+            float reachTo = sky ? 1.0e9 : (farTerrain ? cloudAlong(d, nv) : length(pRel));
             if (storms > 0) {
                 float stormAt;
                 vec4 sb = stormBlocks(nv, reachTo, stormAt);

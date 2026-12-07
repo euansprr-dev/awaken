@@ -12,6 +12,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import dev.awaken.Awaken;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 import java.util.Optional;
@@ -168,6 +169,28 @@ final class FarPipelines {
             .withCull(false)
             .build();
 
+    static final BindGroupLayout CLOUD_INPUTS = BindGroupLayout.builder()
+            .withUniform("FarFrame", UniformType.UNIFORM_BUFFER)
+            .withUniform("FarLandSampler", UniformType.COMBINED_IMAGE_SAMPLER)
+            .build();
+
+    /** The game's own clouds over far land ({@link FarClouds}): the game's pipeline for them with Far Sight's shader on it. */
+    static final RenderPipeline CLOUDS = RenderPipeline.builder(RenderPipelines.CLOUDS_SNIPPET)
+            .withBindGroupLayout(CLOUD_INPUTS)
+            .withLocation(Awaken.id("pipeline/farsight_clouds"))
+            .withVertexShader(Awaken.id("core/farsight_clouds"))
+            .withFragmentShader(Awaken.id("core/farsight_clouds"))
+            .build();
+
+    /** The same for the game's flat ones (Clouds: Fast), seen from both sides. */
+    static final RenderPipeline FLAT_CLOUDS = RenderPipeline.builder(RenderPipelines.CLOUDS_SNIPPET)
+            .withBindGroupLayout(CLOUD_INPUTS)
+            .withLocation(Awaken.id("pipeline/farsight_flat_clouds"))
+            .withVertexShader(Awaken.id("core/farsight_clouds"))
+            .withFragmentShader(Awaken.id("core/farsight_clouds"))
+            .withCull(false)
+            .build();
+
     static final RenderPipeline BAKE = RenderPipeline.builder()
             .withBindGroupLayout(BAKE_INPUTS)
             .withLocation(Awaken.id("pipeline/farsight_bake"))
@@ -202,7 +225,7 @@ final class FarPipelines {
             .withCull(false)
             .build();
 
-    private static int ok = -1, horizonOk = -1, veiledOk = -1; // -1 unknown, 0 failed, 1 compiled
+    private static int ok = -1, horizonOk = -1, veiledOk = -1, cloudsOk = -1; // -1 unknown, 0 failed, 1 compiled
 
     static void onRegister(RegisterRenderPipelinesEvent e) {
         e.registerOptionalPipeline(TERRAIN);
@@ -213,6 +236,21 @@ final class FarPipelines {
         e.registerOptionalPipeline(VOXELS);
         e.registerOptionalPipeline(VOXELS_PLAIN);
         e.registerOptionalPipeline(HORIZON);
+        e.registerOptionalPipeline(CLOUDS);
+        e.registerOptionalPipeline(FLAT_CLOUDS);
+    }
+
+    /** Whether the clouds' pipelines compiled (without them the game draws its clouds itself, over far land or not). */
+    static boolean cloudsOk() {
+        if (cloudsOk < 0) {
+            try {
+                cloudsOk = RenderSystem.getCompiledPipelineNullable(CLOUDS) != null && RenderSystem.getCompiledPipelineNullable(FLAT_CLOUDS) != null ? 1 : 0;
+            } catch (RuntimeException e) {
+                cloudsOk = 0;
+            }
+            if (cloudsOk == 0) Awaken.LOG.warn("[farsight] the clouds' shader did not load; the game's clouds draw without far land");
+        }
+        return cloudsOk == 1;
     }
 
     /** Whether the cached horizon's composite compiled (without it, Far Sight draws everything live). */
@@ -260,5 +298,6 @@ final class FarPipelines {
         ok = -1;
         horizonOk = -1;
         veiledOk = -1;
+        cloudsOk = -1;
     }
 }

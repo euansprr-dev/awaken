@@ -15,6 +15,8 @@
 const float SB_R = 95.0, SB_SHELF = 125.0, SB_DOWN = 340.0, SB_UP = 70.0, SB_SIDE = 185.0;
 const vec4 SB_FLANK0 = vec4(-118.0, 26.0, 48.0, 170.0), SB_FLANK1 = vec4(-168.0, 48.0, 40.0, 118.0), SB_FLANK2 = vec4(-210.0, 66.0, 32.0, 78.0);
 const vec3 SB_GRID = vec3(CLOUD_CELL, CLOUD_TIER, CLOUD_CELL);
+// how much of the fog made for Far Sight a storm takes beside the layer's clouds (a storm is a landmark: it keeps its shape farther)
+const float STORM_AIR = 0.7;
 
 float sbHash(vec3 p) {
     p = fract(p * 0.3183099 + 0.1);
@@ -217,9 +219,12 @@ vec4 stormBlocks(vec3 v, float scene, out float hit) {
     }
     // into the haze with distance, as the layer's clouds go (a storm is a landmark: it keeps its shape farther)
     float far = smoothstep(320.0, 2600.0, hit);
-    L = mix(L, airFog(v, f22.xyz, f16.z), far * 0.86);
     // a cell building or fading: its blocks come and go whole, the last of it thin
     float alpha = smoothstep(0.02, 0.14, a.w);
+    // (while Far Sight draws, in the land's own fog as the layer's clouds are, at STORM_AIR of theirs)
+    vec4 curve = cloudCurve();
+    if (curve.z > 0.0) return cloudAir(L * alpha, 1.0 - alpha, w, scene - hit, curve, STORM_AIR, f22.xyz, f16.z, 0.0);
+    L = mix(L, airFog(v, f22.xyz, f16.z), far * 0.86);
     return vec4(L * alpha, 1.0 - alpha);
 }
 

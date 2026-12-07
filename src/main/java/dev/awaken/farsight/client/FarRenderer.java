@@ -67,6 +67,8 @@ final class FarRenderer implements AutoCloseable {
     static final int VIEWS = 1 + FarHorizon.MAX_RENDERS;
 
     private final MappableRingBuffer frameUbo = new MappableRingBuffer(() -> "awaken far sight frame", 130, FRAME_SIZE);
+    // the one this frame was drawn with, for what draws after it (the game's clouds, FarClouds)
+    private GpuBuffer frameNow;
     private final int align = Math.max(16, RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment());
     private final MappableRingBuffer drawUbo = new MappableRingBuffer(() -> "awaken far sight draws", 130, VIEWS * MAX_DRAWS * align);
     /** This frame's frame block, built once: the screen's buffer and each horizon slice's (with its own rotation) copy it. */
@@ -809,7 +811,7 @@ final class FarRenderer implements AutoCloseable {
                 .putVec4(fogHides[0], fogHides[1], fogHides[2], fogHides[3])
                 // (FarView stays the last: FarHorizon writes it over for each slice)
                 .putVec4(1f, 0f, 0f, 0f);
-        GpuBuffer frame = frameUbo.currentBuffer();
+        GpuBuffer frame = frameNow = frameUbo.currentBuffer();
         try (var view = frame.map(false, true)) {
             view.data().put(0, frameBytes, 0, FRAME_SIZE);
         }
@@ -1073,6 +1075,15 @@ final class FarRenderer implements AutoCloseable {
     /** The depth texture Lens reads (null before the first frame). */
     GpuTexture depthTexture() {
         return depth;
+    }
+
+    /** That depth to read in a pass, and this frame's block for the shaders (null before the first frame). */
+    GpuTextureView depthView() {
+        return depthView;
+    }
+
+    GpuBuffer frame() {
+        return frameNow;
     }
 
     int memoryBytes() {
