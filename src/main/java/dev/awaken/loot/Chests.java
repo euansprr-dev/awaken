@@ -1,5 +1,6 @@
 package dev.awaken.loot;
 
+import dev.awaken.core.AwakenNet;
 import dev.awaken.core.Later;
 import dev.awaken.core.api.LootApi;
 import dev.awaken.loot.GradedChestBlockEntity.Stash;
@@ -27,7 +28,6 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -152,9 +152,9 @@ public final class Chests implements LootApi.Hooks {
                 int ticks = pref == 1 || record(p).seen(g) >= 3 ? SHORT : g.moment;
                 ItemStack prize = share.prize() >= 0 ? share.items().get(share.prize()) : ItemStack.EMPTY;
                 OPENING.put(p.getUUID(), new Opening(pos, share));
-                PacketDistributor.sendToPlayer(p, new LootNet.Moment(pos, ticks, prize, true));
+                AwakenNet.send(p, new LootNet.Moment(pos, ticks, prize, true));
                 for (ServerPlayer other : level.players()) {
-                    if (other != p && other.distanceToSqr(Vec3.atCenterOf(pos)) < 48 * 48) PacketDistributor.sendToPlayer(other, new LootNet.Moment(pos, ticks, ItemStack.EMPTY, false));
+                    if (other != p && other.distanceToSqr(Vec3.atCenterOf(pos)) < 48 * 48) AwakenNet.send(other, new LootNet.Moment(pos, ticks, ItemStack.EMPTY, false));
                 }
                 level.playSound(null, pos, LootContent.SND_GATHER.get(), SoundSource.BLOCKS, 1F, 1F);
                 if (g == Grade.CROWNED) Later.run(level.getServer(), Math.max(1, ticks / 5), () -> { if (opening(p, pos)) light(level, pos, g, FxKind.NOVA, 1.8, 0.9, 10); }); // the seal shard breaks
@@ -187,7 +187,7 @@ public final class Chests implements LootApi.Hooks {
         ServerLevel level = p.level();
         GradedChestBlockEntity c = at(level, pos);
         if (o == null || c == null || !p.isAlive() || p.distanceToSqr(Vec3.atCenterOf(pos)) > REACH_SQ) {
-            PacketDistributor.sendToPlayer(p, new LootNet.Shut(pos));
+            AwakenNet.send(p, new LootNet.Shut(pos));
             return;
         }
         if (!opened(c.stash(p.getUUID()))) commit(p, c, o.share());
@@ -350,7 +350,7 @@ public final class Chests implements LootApi.Hooks {
         if (s.left() == 0) {
             WATCHING.remove(p.getUUID());
             state(p, c);
-            PacketDistributor.sendToPlayer(p, new LootNet.Shut(c.getBlockPos()));
+            AwakenNet.send(p, new LootNet.Shut(c.getBlockPos()));
             return;
         }
         WATCHING.put(p.getUUID(), c.getBlockPos());
@@ -359,7 +359,7 @@ public final class Chests implements LootApi.Hooks {
         LootRecord rec = record(p);
         boolean hint = !rec.toldTakeAll();
         if (hint) p.setData(LootContent.RECORD, rec.told());
-        PacketDistributor.sendToPlayer(p, new LootNet.ChestView(c.getBlockPos(), c.grade().level, List.copyOf(s.items()), s.prize(),
+        AwakenNet.send(p, new LootNet.ChestView(c.getBlockPos(), c.grade().level, List.copyOf(s.items()), s.prize(),
                 carried.last(), carried.stacks(), carried.stake(), side != null, hint));
         state(p, c);
     }
@@ -374,7 +374,7 @@ public final class Chests implements LootApi.Hooks {
             ServerPlayer o = p.level().getServer().getPlayerList().getPlayer(id);
             if (o != null) others.add(o.getGameProfile().name());
         }
-        PacketDistributor.sendToPlayer(p, new LootNet.ChestState(c.getBlockPos(), opened(s) ? s.left() : -1, sealed == null ? "" : sealed.getString(), others));
+        AwakenNet.send(p, new LootNet.ChestState(c.getBlockPos(), opened(s) ? s.left() : -1, sealed == null ? "" : sealed.getString(), others));
     }
 
     static void ask(ServerPlayer p, LootNet.Ask a) {
@@ -459,8 +459,8 @@ public final class Chests implements LootApi.Hooks {
     static void hit(ServerPlayer p) {
         Opening o = OPENING.remove(p.getUUID());
         BlockPos w = WATCHING.remove(p.getUUID());
-        if (o != null) PacketDistributor.sendToPlayer(p, new LootNet.Shut(o.pos()));
-        else if (w != null) PacketDistributor.sendToPlayer(p, new LootNet.Shut(w));
+        if (o != null) AwakenNet.send(p, new LootNet.Shut(o.pos()));
+        else if (w != null) AwakenNet.send(p, new LootNet.Shut(w));
     }
 
     static void gone(Player p) {
@@ -622,7 +622,7 @@ public final class Chests implements LootApi.Hooks {
         }
         if (keep.size() != rec.open().size()) p.setData(LootContent.RECORD, rec.withOpen(keep));
         BlockPos w = WATCHING.remove(p.getUUID());
-        if (w != null) PacketDistributor.sendToPlayer(p, new LootNet.Shut(w));
+        if (w != null) AwakenNet.send(p, new LootNet.Shut(w));
         OPENING.remove(p.getUUID());
         return out;
     }

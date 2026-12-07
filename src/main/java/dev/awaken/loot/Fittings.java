@@ -72,7 +72,7 @@ final class Fittings {
         }
         ASKED.remove(p.getUUID());
         if (!ArmsApi.fit(weapon, mark)) return true;
-        if (!p.isCreative()) fitting.shrink(1);
+        if (!p.hasInfiniteMaterials()) fitting.shrink(1);
         p.setData(LootContent.RECORD, Chests.record(p).fittedOne());
         p.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         level.playSound(null, anvil, LootContent.SND_FIT.get(), SoundSource.BLOCKS, 1F, 1F);
