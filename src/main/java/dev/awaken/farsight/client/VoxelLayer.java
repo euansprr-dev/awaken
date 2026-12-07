@@ -403,8 +403,16 @@ final class VoxelLayer implements AutoCloseable {
                 reach[l] = Float.MAX_VALUE;
                 continue;
             }
-            float d = (1 << l) * pixelsPerBlockAt1 / PIXELS;
-            for (int k = 0; k < 3; k++) d = (1 << l) * pixelsPerBlockAt1 / PIXELS * (float) Math.exp(-haze * d);
+            float clear = (1 << l) * pixelsPerBlockAt1 / PIXELS, d = clear;
+            for (int k = 0; k < 3; k++) d = clear * (float) Math.exp(-haze * d);
+            if (renderer.fogged()) {
+                // the fog made for Far Sight (SPEC §22 "One air to the horizon") hides far more than that air did. Its root
+                // counts, not all of it, as an edge shows longer than a texture; blocks keep their own size a good way past
+                // the real chunks in any weather, and every level has a stretch of its own
+                float least = l == 0 ? Math.min(d, realWithin + 128f) : reach[l - 1] * 1.5f;
+                for (int k = 0; k < 5; k++) d = clear * (float) Math.sqrt(renderer.seen(d));
+                d = Math.max(d, least);
+            }
             reach[l] = d;
         }
         float dr = pixelsPerBlockAt1 / DETAIL_PIXELS;
@@ -539,6 +547,11 @@ final class VoxelLayer implements AutoCloseable {
     /** The screen's quads by the discarding pipeline and the detail run's (status). */
     String quadsStatus() {
         return " edged=" + screen.edgedQuads + " detail=" + screen.detailQuads;
+    }
+
+    /** Where each level gives way to the next, in blocks (status). */
+    String reachStatus() {
+        return String.format(java.util.Locale.ROOT, " city_levels=[%.0f %.0f %.0f]", reach[0], reach[1], reach[2]);
     }
 
     /** This frame's draw commands on the screen (status). */

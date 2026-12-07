@@ -112,6 +112,7 @@ public final class FarSightClient {
             fogGreen = e.getGreen();
             fogBlue = e.getBlue();
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent.class, FarSightClient::commands);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingIn.class, e -> joinNanos = System.nanoTime());
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             unbind();
@@ -376,6 +377,11 @@ public final class FarSightClient {
         fogEnd = horizon();
         fogStart = fogEnd * 0.5f;
         float fov = Math.max(camera.getFov(), mc.options.fov().get()) + 10f, aspect = (float) main.width / Math.max(1, main.height);
+        // Lens's Air, whose fog this land wears instead of its own air while Lens draws it (SPEC §22 "One air to the horizon"):
+        // what it hides isn't planned
+        float[] lens = FarTerrain.air();
+        float fogEye = (float) (cam.y - level.getSeaLevel()) - dev.awaken.lens.LensFarFog.FLOOR;
+        renderer.air(lens, fogEnd, fogEye);
         renderer.plan(field, cam.x, cam.y, cam.z, e.getModelViewMatrix(), fov, aspect, covered, hidden,
                 mc.level.getMinY(), mc.level.getMaxY(), level.getSeaLevel(), rd * 16);
         renderer.planTrees(field);
@@ -385,7 +391,7 @@ public final class FarSightClient {
         // the cached horizon: what it serves this frame and which slices it draws (before City Sight's plan leaves those out)
         // (held through a Rolling Storm's lightning: its sky flash would stale every slice, a redraw every strike)
         if (!dev.awaken.living.client.StormSky.flashing()) skyLight = cameraNow.attributeProbe().getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, partialTick);
-        lookNow(mc, strength, golden, haze, rain, mistCover);
+        lookNow(mc, strength, golden, haze, rain, mistCover, lens);
         boolean zeroToOne = RenderSystem.getDevice().getDeviceInfo().isZZeroToOne();
         horizon.prepare(renderer, field, cam.x, cam.y, cam.z, e.getModelViewMatrix(), pixelsAt1, camFov, aspect, rd * 16, main.width, main.height, look);
         renderer.leaveServed(horizon);
@@ -406,8 +412,10 @@ public final class FarSightClient {
         renderer.draw(field, main, e.getModelViewMatrix(), cam.x, cam.y, cam.z, sun, strength, sunColour, golden, haze, rain,
                 level.getSeaLevel() + MIST_ABOVE_SEA, MIST_DEPTH, MIST_DENSITY, mistCover, fogStart, fogEnd,
                 hidden, CLIP_BAND, rd * 16, level.getSeaLevel(), RenderSystem.getDevice().getDeviceInfo().isZZeroToOne(), mc.gameRenderer.levelLightmap(),
-                FarLandmarks.current(level.dimension()), voxels, horizon, pixelsAt1);
+                FarLandmarks.current(level.dimension()), voxels, horizon, pixelsAt1, lens);
         renderer.timeEnd();
+        // the real chunks take the same curve from here (Lens reads it after the level)
+        if (lens[FarTerrain.AIR_SHARE] > 0f) FarTerrain.airTaken(fogEnd, fogEye);
         FarTerrain.report(renderer.depthTexture(), FarRenderer.NEAR, FarRenderer.FAR, true, RenderSystem.getDevice().getDeviceInfo().isZZeroToOne());
         // Far Sight hazes its own kilometres (aerial perspective at real scale): Lens keeps only its near haze over it
         FarTerrain.selfHazed(true);
@@ -469,9 +477,10 @@ public final class FarSightClient {
     /**
      * This frame's light and air (FarHorizon#LOOK): the sun, its colour and strength, the haze, rain and valley cloud,
      * Far Sight's horizon fog, the fog's colour, the sky's light and the weather fog, the views and parts being measured,
-     * the gamma; a sight effect (night vision, darkness, blindness) changes the light every frame.
+     * the gamma; a sight effect (night vision, darkness, blindness) changes the light every frame; and Lens's Air, whose
+     * fog the land may wear ({@link #lensLook}).
      */
-    private static void lookNow(Minecraft mc, float strength, float golden, float haze, float rain, float mistCover) {
+    private static void lookNow(Minecraft mc, float strength, float golden, float haze, float rain, float mistCover, float[] lens) {
         float[] l = look;
         l[0] = sun.x;
         l[1] = sun.y;
@@ -503,6 +512,36 @@ public final class FarSightClient {
         boolean sight = player != null && (player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)
                 || player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS) || player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS));
         l[25] = sight ? l[25] + 1f : 0f;
+        lensLook(l, lens);
+    }
+
+    private static final float[] HORIZON = new float[3];
+
+    /**
+     * Lens's Air as the cached horizon checks it: how much of its fog the land wears, and the fog's colour toward the sun
+     * and away from it. The colours and not the sun's place: at dusk they run through gold and violet in a few degrees, by
+     * day they hardly move in an hour. A world with a sky of its own has the land's colours there; then the look's share of
+     * the fog, and its curve, which what the slices leave out goes by too.
+     */
+    private static void lensLook(float[] l, float[] lens) {
+        java.util.Arrays.fill(l, 26, FarHorizon.LOOK, 0f);
+        if (lens[FarTerrain.AIR_SHARE] <= 0f) return;
+        l[26] = lens[FarTerrain.AIR_SHARE];
+        l[27] = lens[FarTerrain.AIR_OWN];
+        float x = lens[FarTerrain.AIR_SUN], y = lens[FarTerrain.AIR_SUN + 1], z = lens[FarTerrain.AIR_SUN + 2], flat = (float) Math.sqrt(x * x + z * z);
+        float hx = flat < 1e-4f ? 1f : x / flat, hz = flat < 1e-4f ? 0f : z / flat;
+        for (int side = 0; side < 2; side++) {
+            float s = side == 0 ? 1f : -1f;
+            dev.awaken.lens.LensAir.horizon(hx * s, hz * s, x, y, z, lens[FarTerrain.AIR_RAIN], HORIZON);
+            System.arraycopy(HORIZON, 0, l, 28 + side * 3, 3);
+        }
+        for (int i = 0; i < 3; i++) {
+            l[34 + i] = lens[FarTerrain.AIR_SKY + i] * l[27];
+            l[37 + i] = lens[FarTerrain.AIR_LAND + i] * l[27];
+        }
+        l[40] = lens[FarTerrain.AIR_DESATURATE];
+        l[41] = lens[FarTerrain.AIR_CURVE];
+        l[42] = lens[FarTerrain.AIR_CURVE + 1];
     }
 
     private static void fog(ViewportEvent.RenderFog e) {
@@ -535,6 +574,20 @@ public final class FarSightClient {
     // seaunder: ring 0's sea drawn under the real chunks (4aa1b25f); seafloor: the far water's own floor (0cbdd9e8)
     // city: City Sight, the real chunks' blocks (Far Sight 3)
     private static final String[] PARTS = {"detail", "trees", "mist", "bake", "pace", "steady", "seaunder", "seafloor", "city"};
+
+    /**
+     * {@code /awaken farsight <what>} (client): the autopilot's own line in play, above all {@code status} and
+     * {@code time parts on}, so a change can be timed on the player's own screen (its averages are since the last status).
+     */
+    private static void commands(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent e) {
+        e.getDispatcher().register(net.minecraft.commands.Commands.literal(Awaken.MODID).then(net.minecraft.commands.Commands.literal("farsight")
+                .then(net.minecraft.commands.Commands.argument("what", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                    String line = autopilot(com.mojang.brigadier.arguments.StringArgumentType.getString(c, "what"));
+                    Awaken.LOG.info("[farsight] {}", line);
+                    Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(net.minecraft.network.chat.Component.literal("Far Sight: " + line));
+                    return 1;
+                }))));
+    }
 
     /** Autopilot: {@code farsight on|off|status|debug <n>}. */
     public static String autopilot(String arg) {
@@ -617,6 +670,8 @@ public final class FarSightClient {
                 cols == 0 ? 0.0 : workers.columnNanos.get() / 1000.0 / cols, cols == 0 ? 0.0 : workers.probes.get() / (double) cols, cols,
                 field.genUploaded, field.genAsked, voxels.resident(), VoxelCapture.captured(), VoxelCapture.fromDisk.get(), dev.awaken.farsight.voxel.VoxelAhead.asked(), voxels.inFlight.get(),
                 voxels.meshed.get() == 0 ? 0.0 : voxels.meshNanos.get() / 1e6 / voxels.meshed.get(), voxels.empty.get(), voxels.chunksDrawn, voxels.quadsDrawn, voxels.commands(),
-                (field.memoryBytes() + renderer.memoryBytes() + voxels.memoryBytes() + horizon.memoryBytes()) >> 20) + FarNear.status() + voxels.quadsStatus() + horizon.status() + split;
+                (field.memoryBytes() + renderer.memoryBytes() + voxels.memoryBytes() + horizon.memoryBytes()) >> 20) + FarNear.status() + voxels.quadsStatus() + horizon.status() + split
+                + (renderer.fogged() ? String.format(Locale.ROOT, " fog=[share %.2f step %.3f scale %.0f]", FarTerrain.air()[FarTerrain.AIR_SHARE], FarTerrain.air()[FarTerrain.AIR_CURVE], FarTerrain.air()[FarTerrain.AIR_CURVE + 1]) : " fog=own")
+                + String.format(Locale.ROOT, " veiled=%d/%d pieces", renderer.screen.veiledPieces, renderer.screen.pieces) + voxels.reachStatus();
     }
 }

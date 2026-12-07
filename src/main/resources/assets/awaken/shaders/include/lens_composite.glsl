@@ -751,6 +751,8 @@ void main() {
     // pixel is "sky"), and how much of the sky's own light the wisps and the clouds have covered there
     vec3 nearGlow = vec3(0.0);
     float skyCover = 0.0;
+    // how far this pixel's far land has melted into the sky at Far Sight's horizon (0: not at all, or no far land)
+    float melted = 0.0;
 #ifdef PROBE_NO_AIR
     if (false) {
 #else
@@ -815,11 +817,28 @@ void main() {
             // the haze.)
             // (Lite has no cover by the pixel: a camera under cover keeps the game's air for all it sees)
             float inside = P(21).r * (lensLite() ? 1.0 : 1.0 - lensOpen);
-            float fog = (1.0 - (1.0 - near) * exp(-t * t * 3.2 * thin)) * clamp((envEnd - 8.0) / rdEnd, 0.0, 1.0) * (1.0 - inside) * airK;
-            vec3 fc = airFog(dirA, f22.xyz, rainA);
-            // (how grey far land goes: the Air's own share, or in a land with its own sky the look's `hazeDesaturate`)
-            c = mix(c, mix(c, vec3(luma(c)), mix(0.3, h.a, airLand().a)), fog);
-            c = mix(c, fc, fog);
+            float lies = 1.0 - (1.0 - near) * exp(-t * t * 3.2 * thin);
+            // While Far Sight draws past the real chunks with the Air's fog on its land, the real chunks wear the fog made
+            // for it too, the one amount and the one colour for both (frame texels 62 z, w and 36, 37 w; SPEC §22 "One air
+            // to the horizon"). With Far Sight off, the Air's own fog as ever: all gone by the end of the real chunks.
+            vec4 f62 = F(62);
+            bool made = f62.z > 0.0;
+            if (made) lies = airBetween(pRel, vec4(F(36).w, F(37).w, f62.zw));
+            float fog = lies * clamp((envEnd - 8.0) / rdEnd, 0.0, 1.0) * (1.0 - inside) * airK;
+            if (made) {
+                c = airLay(c, fog, dirA, f22.xyz, hrA, rainA, h.a);
+            } else {
+                vec3 fc = airFog(dirA, f22.xyz, rainA);
+                // (how grey far land goes: the Air's own share, or in a land with its own sky the look's `hazeDesaturate`)
+                c = mix(c, mix(c, vec3(luma(c)), mix(0.3, h.a, airLand().a)), fog);
+                c = mix(c, fc, fog);
+            }
+        } else if (farTerrain && F(62).z > 0.0) {
+            // Far Sight has laid the Air's fog on its land itself (farsight_air.glsl). Where that land has melted into the
+            // sky, what follows treats it as the sky beside it, or the last ridge would keep an outline. (Its distance
+            // along the view to the line of sight's, by the projection's own w; then over the ground.)
+            float ahead = max(dot(vec3(F(4).w, F(5).w, F(6).w), dirA), 0.2);
+            melted = airMelt(d / ahead * length(dirA.xz), F(62).z);
         }
     }
     // Lens 2's clouds (L4), over the sky and over anything farther than where this ray enters their layer
@@ -937,11 +956,11 @@ void main() {
         // strong as the place's fogGlow
         if (v19.b > 0.0) c = screen(c, texture(ShaftsSampler, texCoord).gba * v19.b * 3.0 * mix(vec3(1.0), hazeColor * 1.6, 0.35));
         // the sky and the haze scatter the light around the sun's direction (warmer and wider at golden hour)
-        if (f14.w > 0.0 && v19.a > 0.0 && (sky || haze > 0.0)) {
+        if (f14.w > 0.0 && v19.a > 0.0 && (sky || haze > 0.0 || melted > 0.0)) {
             vec3 dir = open ? normalize(unproject(frameMat(0), texCoord, 1.0e-5, F(16).x > 0.5)) : normalize(pRel);
             float mu = max(dot(dir, f14.xyz), 0.0);
             vec3 sc = lightColour(p1, sunset) * (pow(mu, 8.0) * 0.25 + pow(mu, 48.0) * 0.35) * f14.w * v19.a * (0.45 + 0.55 * p1.a);
-            c = screen(c, sc * (sky ? 1.0 : haze));
+            c = screen(c, sc * (sky ? 1.0 : max(haze, melted)));
         }
     }
 #endif
@@ -993,7 +1012,7 @@ void main() {
 #ifdef PROBE_NO_GRADE
     c = clamp((c - 0.5) * (g.g * 2.0) + 0.5, 0.0, 1.0);
 #else
-    c = mix(clamp((c - 0.5) * (g.g * 2.0) + 0.5, 0.0, 1.0), filmic(c, g.g * 2.0), classic || sky ? 0.0 : P(17).a);
+    c = mix(clamp((c - 0.5) * (g.g * 2.0) + 0.5, 0.0, 1.0), filmic(c, g.g * 2.0), classic || sky ? 0.0 : P(17).a * (1.0 - melted));
 #endif
 #else
     c = clamp((c - 0.5) * (g.g * 2.0) + 0.5, 0.0, 1.0);

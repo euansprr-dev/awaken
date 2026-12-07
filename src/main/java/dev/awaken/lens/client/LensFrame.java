@@ -164,6 +164,18 @@ final class LensFrame {
         torchColumns = columns;
     }
 
+    // the fog made for Far Sight (texels 62 zw, 36 w and 37 w; SPEC §22 "One air to the horizon"): where the far land that
+    // wears it this frame ends (0: none does, and the near fog is as without it), the eye's height over the fog's floor,
+    // and its curve's step and scale
+    private float farEnd, farEye, farStep, farScale;
+
+    void farFog(float end, float eye, float step, float scale) {
+        farEnd = end;
+        farEye = eye;
+        farStep = step;
+        farScale = scale;
+    }
+
     // dust and fog as air (SPEC §22): this frame's volumes, their centres in the world and the rest as the shader reads it
     private final double[] hazeAt = new double[LensClient.HAZES * 3];
     private final float[] hazeIs = new float[LensClient.HAZES * LensClient.HAZE_FLOATS];
@@ -268,11 +280,12 @@ final class LensFrame {
             boolean on = k < plateCount;
             // (the plates' fourth components are spare: texels 24, 25, 26 carry the land's horizon and 27 its share;
             // 28 the camera's z in the lit air's volume; 29 the development view of the Sun Pass's parts; 30 to 33 the
-            // small shade's reach: the contact shadows' fade, then the ambient shade's; 34 the edge's hold)
+            // small shade's reach: the contact shadows' fade, then the ambient shade's; 34 the edge's hold; 36 and 37 the
+            // curve of the fog made for Far Sight)
             put(t, on ? plates[o] : 0f, on ? plates[o + 1] : 0f, on ? plates[o + 2] : 0f,
-                    k == 0 ? landR : k == 1 ? landK : k == 2 ? contactFrom : k == 3 ? ambientTo : 0f);
+                    k == 0 ? landR : k == 1 ? landK : k == 2 ? contactFrom : k == 3 ? ambientTo : k == 4 ? farStep : 0f);
             put(t + 1, on ? plates[o + 3] : 0f, on ? plates[o + 4] : 0f, on ? plates[o + 5] : 0f,
-                    k == 0 ? landG : k == 1 ? lcz : k == 2 ? contactTo : k == 3 ? edgeHold : 0f);
+                    k == 0 ? landG : k == 1 ? lcz : k == 2 ? contactTo : k == 3 ? edgeHold : k == 4 ? farScale : 0f);
             put(t + 2, on ? plates[o + 6] : 0f, on ? plates[o + 7] : 0f, on ? plates[o + 8] : 0f,
                     k == 0 ? landB : k == 1 ? (paths ? 1f : 0f) : k == 2 ? ambientFrom : 0f);
         }
@@ -308,7 +321,7 @@ final class LensFrame {
         // lightmap's block factor, y the Brightness setting. 63: the window's chunk columns that hold any block light,
         // sixteen bits a component as whole numbers (exact in a float), chunk slot (z & 7) * 8 + (x & 7) from x's bit 0
         put(EAVES, eaves ? 1f : 0f, torch, torchMinY, torchReach);
-        put(EAVES + 1, torchFactor, torchBrightness, 0f, 0f);
+        put(EAVES + 1, torchFactor, torchBrightness, farEnd, farEye);
         put(EAVES + 2, torchColumns & 0xFFFF, (torchColumns >>> 16) & 0xFFFF, (torchColumns >>> 32) & 0xFFFF, (torchColumns >>> 48) & 0xFFFF);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, WIDTH, 1);
 

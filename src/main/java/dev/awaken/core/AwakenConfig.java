@@ -52,18 +52,18 @@ public final class AwakenConfig {
     public static final ModConfigSpec.BooleanValue GATE_REALMS = B.comment("Realms: new gates can be whole places instead of floors (SPEC §50.7).",
                     "Off: new gates are made as before. Realms already standing keep working.")
             .define("gateRealms", false);
-    public static final ModConfigSpec.BooleanValue GATE_OPEN_LANDS = B.comment("Open lands: new gates can be a land under an open sky (SPEC §50.7 and §38.11).",
-                    "Off (12 Nov, until they are fixed): new gates are the dungeon runs, the places under a roof and the cave worlds,",
-                    "and a gate standing on an open land that nobody has entered is made again as one of those. A gate someone has been in keeps what it is.")
+    public static final ModConfigSpec.BooleanValue GATE_OPEN_LANDS = B.comment("Every open land, the older open floor worlds with no way laid through them too (SPEC §50.7 and §38.11).",
+                    "Off: new gates are the dungeon runs, the places under a roof, the cave worlds and the open Realms (gateOpenRealms),",
+                    "and a gate standing on any other open land that nobody has entered is made again. A gate someone has been in keeps what it is.")
             .define("gateOpenLands", false);
     public static final ModConfigSpec.BooleanValue GATE_BEATS = B.comment("Gates in Motion (SPEC §72): new rolled gates lay their ways, crossings and wells as beats,",
                     "short runs of slides, wall runs, mantles, hangs, ropes and swings, each proved by the body's own rules.",
                     "Off, or without the Runner's kit: new gates are made as before (plan version 2). Gates already made keep what they have.")
             .define("gateBeats", true);
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> GATE_OPEN_LANDS_BACK = B.comment(
-                    "Open lands that come back while gateOpenLands is off, one by one, as each is fixed: it passes the open-land",
-                    "check (SPEC §50.9) and has been played or looked at. e.g. \"awaken:saltcomb_flats\"")
-            .defineListAllowEmpty("gateOpenLandsBack", List.of(), () -> "", o -> o instanceof String);
+    public static final ModConfigSpec.BooleanValue GATE_OPEN_REALMS = B.comment(
+                    "Open Realms: the open lands that show you what to do (SPEC §50.9): a light over each Warden, seals on the Lord's",
+                    "door, and a way with fights and climbs on it. Off, with gateOpenLands off too: no gate is an open land.")
+            .define("gateOpenRealms", true);
     public static final ModConfigSpec.BooleanValue GATE_WORLDS_DEPTH = B.comment("Gate Worlds' depth: new gates' places get ground that rises and falls,",
                     "walls and roofs that change with height, and wild growth away from the way (SPEC §38.14).",
                     "Off: new gates are made as before it (content version 6). Gates already made keep what they have.")

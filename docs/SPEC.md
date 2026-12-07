@@ -2725,7 +2725,41 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   and far trees under it dissolve out in the complementary 4×4 dither (the coverage mask carries the same share), so
   wherever the far view's guess differed from the real land it changes gently, never pops.
 - **Levels follow the air**: a City Sight level gives way once its cells span `PIXELS` / transmittance pixels (the air's
-  haze at that distance, 4× in rain): hazier distance needs less detail.
+  haze at that distance, 4× in rain): hazier distance needs less detail. Under the fog made for Far Sight (§22 "One air to
+  the horizon") the root of what that fog leaves to see counts in its place (an edge shows longer than a texture), and
+  never nearer than 128 blocks past the real chunks for a block's own size (or the old reach, if that is nearer) or 1.5
+  times the level before it. At 2160 rows, FOV 70, render distance 16, low land, the levels end at 499 / 875 / 1523 blocks
+  by day, 426 / 725 / 1226 at dusk, 463 / 801 / 1376 by night, 389 / 651 / 1086 in rain (695 / 1272 / 2183 in clear weather
+  without it). `city_levels` in `farsight status`.
+- **Detail follows the fog** (7 Dec; Euan: "you don't need that many details if it's like very foggy"; only under the fog
+  made for Far Sight). By the fog on the thing itself, one number for what is drawn and what isn't (`LensFarFog`):
+  - **The land's blocks** give way to their average from 62% fog to 80% (`veil` in `farsight_terrain.fsh`): the block walk,
+    the grain, the rock picked block by block, the strata, the snow's patches, the sea floor's. Every part fades to the mean
+    of what it replaces, so the colour stays; the land's shape, its snow line and its light stay to the horizon. Where it is
+    whole, none of it is worked out.
+  - **The trees** go from 70% to 80%, each at its own point in that (its place's hash), sinking whole into the ground over
+    two hundredths of fog; the ground's canopy shading comes in as they go. A tree that is gone ends its vertex work before
+    the ground lookups, and a patch's run of trees that all are isn't planned.
+  - **Veiled pieces** (`FarPipelines.TERRAIN_VEILED`, the same shader with `VEILED`): land pieces wholly past 80% (their
+    nearest point and highest top), and past City Sight's masks (2,000 blocks), draw after the others with none of that
+    compiled in and no discard. It must give what the plain shader gives at veil 1. If it doesn't compile, all land draws
+    by the plain one.
+  - **Beside the real chunks nothing goes**, whatever the weather: for this, the fog on a thing starts to count 16 blocks
+    past the render distance and counts whole from 336 past it (`farHides`, `FarRenderer.PAST_REAL`).
+  - Where that falls on low land seen from low land (blocks from the eye, render distance 16):
+
+    | | Blocks start to go | Trees start to go | Both gone |
+    |---|---|---|---|
+    | Day | 620 | 1,010 | 2,240 |
+    | Dusk, dawn | 515 | 550 | 860 |
+    | Night | 540 | 660 | 1,370 |
+    | Rain | 500 | 525 | 580 |
+
+    High land keeps its blocks and its trees longer: by day land 100 above the eye from 1,180 to 5,920. From a height there
+    is less to leave out.
+  - **Not measured.** `/awaken farsight time parts on`, then `/awaken farsight status` twice a few seconds apart with
+    `/awaken lens farfog on` and again with `off` (which brings all of it back): `gpu_ms` and `split_ms` by part, `veiled`
+    pieces, `trees`, the city's levels. `/awaken farsight <what>` (client) is the autopilot's line in play.
 - **Work ahead of the camera**: the far patches' queue ranks from where the camera will be in 1.5 s at its smoothed
   speed (at most 300 blocks ahead), so in fast flight the land ahead comes first.
 - **The opening's card** waits, while City Sight draws, for the far rings and the whole city meshed and up, not for
@@ -2760,7 +2794,9 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
     not under one), the windows of the live ring or past move, the render distance, the target's size or the FOV (by
     a quarter) change. A slice is served while the light and air it was drawn under still hold: sun (about 0.7°),
     strength, colour, haze, rain, valley cloud, Far Sight's fog, the fog's colour (it turns with the view at dawn and
-    dusk), the sky's light (lightning), the weather fog, gamma, debug views and parts; a sight effect never matches. A
+    dusk), the sky's light (lightning), the weather fog, gamma, debug views and parts, and while the land wears Lens's fog
+    (§22 "One air to the horizon") its share, its colour toward the sun and away from it (1.5/255), a land's own sky, the
+    look's desaturation and the fog's curve (its step 0.003, its scale a block); a sight effect never matches. A
     far patch or a City Sight chunk (a mesh up, a dissolve's step, one let go) stales the slices it spans (or starts
     the panorama over, if that patch's land seen from its own distance leaves the band), which stay
     live until that land has been quiet 30 frames (a world still filling in is drawn live, never redrawn again and
@@ -2972,15 +3008,21 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   plants them on ring 1's cells; `docs/perf/far-sight/fs-sheets.jpg`, before above, after below): at four points along
   that edge 101-2,107 pixels of sheet before, none after. A tree planted just past the edge may now stand whole over
   the first real trees beside it, as a real tree there would.
-- **Air** (`farsight_air.glsl`): aerial perspective from an exponential atmosphere at real scale (1e-4 per block at sea
-  level, ×4 in rain; scale height 1500), toward the sun tinted by the sunlight; valley cloud, a patchy slab 40-86 above
+- **Air** (`farsight_air.glsl`): aerial perspective from an exponential atmosphere at real scale (1.5e-4 per block at sea
+  level, ×4 in rain; scale height 500), toward the sun tinted by the sunlight; valley cloud, a patchy slab 40-86 above
   sea level lying among the mountains (a sea of it at dawn, dusk and in rain), sunlit on top, over far ground only; the
   game's weather fog; the horizon melting into the sky at ring 6's reach less its lag (≈14.6 km). While Far Sight draws,
   vanilla's render-distance fog moves out to its horizon and clear-weather fog stretches to 1.6× that (rain brings 85%
-  back; fog under 200 blocks is never thinned).
+  back; fog under 200 blocks is never thinned). This is the land's air without Lens, on Swift and with the Air off. While
+  Lens's Air draws (Lite, Cinematic, Ultra), the land wears a fog made for it in its place (`farAir`, 7 Dec; §22 "One air
+  to the horizon"), and so do the real chunks: the weather fog, then one amount of one colour on both. The aerial
+  perspective isn't laid under it and the horizon's melt is inside its curve. The valley cloud is drawn before either.
 - **Lens**: Far Sight reports its depth through `compat.client.FarTerrain.report` and `FarTerrain.selfHazed`; Lens then
   hazes far terrain only as much as the end of the real chunks (flag 8 in params texel 0) and leaves the kilometres past
   them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds composite over far terrain past their layer.
+  With the Air on, the two agree on one fog through `FarTerrain` (7 Dec): Lens leaves the frame's Air there before the sky
+  is drawn (`air()`), Far Sight fogs its land by it and says so (`airTaken`: where its land ends, the eye's
+  height over the fog's floor), and Lens fogs the real chunks by the same curve in the same frame.
 - **The city** (`FarCity`, 2026-10-26, Euan's play: the ring wall vanished past the render distance): the far store
   learns real chunks as they load or save while far terrain collects, and `FarCollector` keeps track of every loaded
   chunk all along, so those loaded before (Carillon's pregeneration holds ~1,700 through the join, never saving them)
@@ -7080,6 +7122,62 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
     the eye (130-block scale: a haze that thinned over a tree's height left dark crowns on vanished trunks). It is the
     air along the view: only a camera under cover (parameter texel 21) looking at a covered point is left out. Gates
     and underwater keep the game's fog (the environmental-fog factor, as the haze had). The old haze is off under it.
+    While Far Sight draws, the amount is another curve, shared with its land: the next point.
+  - **One air to the horizon** (7 Dec; `LensFarFog`, `lens_far_fog.glsl` `airBetween`, `lens_air.glsl` `airLay`,
+    `farsight_air.glsl` `farAir`, `FarTerrain.air`, `LensClient.giveAir`; frame texels 62 zw, 36 w, 37 w; Lite, Cinematic,
+    Ultra). Euan: "if I have a Farsight on, the fog that we have from both light and cinematic mode doesn't appear in
+    Farsight. So like the fog just basically cuts off", then "maybe we keep it super thick when Farsight is turned off, but
+    when you turn on Farsight, it's customized to make like Farsight work and look really good": very far, and very foggy.
+    - **Two fogs.** Far Sight off: the fog above, all gone by the end of the real chunks, which it hides; not a step of it
+      changed. Far Sight on: a fog made for it, over the real chunks and the far land alike. The first can't serve the
+      second: at 256 blocks by day the last real chunk was 65% fog and the first far land 5%, and carried on, it is whole
+      within a kilometre of the fourteen Far Sight draws.
+    - **The curve**: what is still seen at d blocks is `(1 + d / scale) ^ (-step × thick)`. Each doubling of the distance
+      takes the same share of what is left, so every ridge is a step paler than the one before it all the way out (an
+      exponential hides nothing and then everything). Step and scale by the hour and the rain, mixed as they change: day
+      0.555, 130; dusk and dawn 0.70, 95; night 0.62, 110; rain 0.80, 85; a grade's haze shortens the scale. Over the outer
+      half of Far Sight's reach what is left melts into the sky (squared, so it starts unseen). It goes by blocks: the
+      render distance isn't in it, so moving the seam moves nothing else.
+    - **It lies low** (`thick`): 55% of it in a layer that thins by e every 85 blocks up, 45% over 1,200, both from 12 above
+      the sea, meant along the line of sight. A valley fills, a mountain's foot goes before its peak, and from a height you
+      look out over it. A tree 20 tall differs by two hundredths of fog from foot to crown, so it stays one thing.
+    - **How much** (the eye and the land low, the game's weather fog counted; Far Sight at its full reach, 14.6 km):
+
+      | Blocks | 64 | 100 | 256 | 512 | 1 km | 2 km | 4 km | 8 km | 12 km |
+      |---|---|---|---|---|---|---|---|---|---|
+      | Day | 19% | 27% | 46% | 60% | 71% | 81% | 88% | 93% | 98% |
+      | Dusk, dawn | 29% | 39% | 60% | 73% | 83% | 89% | 94% | 97% | 99% |
+      | Night | 24% | 33% | 53% | 66% | 77% | 85% | 91% | 95% | 98% |
+      | Rain, day | 47% | 56% | 75% | 85% | 92% | 98% | 100% | 100% | 100% |
+      | Far Sight off, day, RD 16 | 20% | 31% | 65% | 90% | 100% | | | | |
+
+      By day a peak 250 above the eye has 53% at 1 km, 73% at 4 km, 83% at 8 km. From 175 up, valleys 56% at 1 km and 76% at
+      4 km, ridges level with the eye 45% and 66%. At Far Sight's near reach (3.5 km) the melt closes it there: 75% at 1 km,
+      87% at 2 km, whole at the end.
+    - **Its colour** (`airLay`, the one function both sides call): the Air's, the way each pixel looks, so warm toward a low
+      sun, cool away from it and dark by night. The land's own colour goes before its shape (greyed by 0.85 × the fog, over
+      the mix), and by clear day the air half way out is a little deeper and bluer than the pale sky at the horizon
+      (0.86, 0.93, 1.04), coming back to the sky's own from 55% fog to 97%, so a ridge stands against the next one. None of
+      that blue at dusk, by night, in rain or in a land with a sky of its own.
+    - **The seam**: the same amount and colour on both sides at any render distance. By day it falls at 31% fog at 8 chunks,
+      40% at 12, 46% at 16, 54% at 24, 60% at 32; at dusk 45, 54, 60, 68, 73.
+    - **What it hides isn't drawn**: §20 "Detail follows the fog" and "Levels follow the air".
+    - **Who lays it**: Far Sight, on its own land; the composite has no fog for far pixels. So it never waits for Lens to
+      trust the far depth, a particle or a pillar of light (neither writes depth) in front of a far hill isn't fogged as the
+      hill, and no texture was added (the composite is at Apple's sixteen). The weather fog comes first on both sides, in
+      the game's colour.
+    - **The last land**: where it has melted (`airMelt`), the composite gives it the sky's own steps: the sun's scatter
+      comes in and the filmic curve goes out, which the sky doesn't have, or the farthest ridge kept an outline a few
+      steps of 255 from the sky. In the bloom far land counts as sky as far as the fog is bright
+      (`lens_prefilter.glsl`): pale with the sky's light, it would have glowed four times the sky beside it.
+    - **Giving way**: by the same share on both sides (the game's fog: blindness, a boss's, a gate's; under cover on
+      Lite), back to Far Sight's own air. Distant Horizons never says it took the Air, so nothing changes with it; nor
+      with Far Sight off, the Air off, or Swift.
+    - **In play**: `/awaken lens farfog off|on|setting|<number>`. Off is all of it off: the fog cut at the seam, Far Sight's
+      thin air, every tree and block. A number is its thickness (1.3: everything in it 1.3 times nearer), to find what to
+      write in `LensFarFog`, where every number is (the layers' stand in `lens_far_fog.glsl` too; the test `lens_far_fog`
+      holds the two together).
+    - Not seen in game: read, compiled and worked out only (Euan tests it himself).
   - **Clouds**: the game's own shapes, soft. Twelve-block cells in one to three tiers of seven (taller toward the
     middle of a group), where the cloud noise at 1536 and 384 blocks a repeat clears `1 - 0.72 cover`. The noise repeats
     every 128 cells, so the whole field of cells is one fixed 128x128 texture (`awaken:lens_cloud_cells`, 16 bits a
@@ -13945,7 +14043,7 @@ open sky, 4 C themes, 5 B and A themes and the rare worlds, 6 polish. Module `ga
   rebuild of unentered older gates dresses the rebuilt plan; picks are saved in the plan (`worlds`: `area`, `floor`, `world`,
   `mood`, `tall`). Never dressed: plans before version 6, the story's ritual, the Ascension trials, plans already dressed.
   Server switches: `gateWorlds` (default on; off, new gates build rooms), `gateWorldsOff` (world ids never picked) and
-  `gateOpenLands` (default off since 12 Nov: no open world is picked, 38.11).
+  `gateOpenLands` (default off since 12 Nov: no open world is picked, 38.11; open Realms have their own, `gateOpenRealms`, §50.7).
 - **Picking** (pure: same plan, Atlas and catalogue give the same picks; its own random stream, so the Director's rolls are
   unchanged): per floor, the open worlds of the floor's theme (the annex's floors use the annex theme): enabled, not switched
   off, not secret, holding the floor's role, and open to the gate's rank (the theme's rank + 1 for deep, + 2 for wonder) or by
@@ -23811,14 +23909,15 @@ nobody has entered (`GateService.unentered`: READY or BUILDING, no party, no ent
 cell; a gate of floors with an open world is dressed again in a fresh cell, as a content rebuild is (no free cell: it stays
 as it is). A gate someone has been in keeps what it is. `/awaken gate realm` still forms any Realm, and switching it on
 brings them back for new gates.
-**Coming back one by one** (the fix, page https://claude.ai/artifact/9ifcnaxemAp1Gc2AF1Jtwt, Euan 12 Nov: "Go ahead with the
-full plan"; §50.9 "Open lands, fixed"). `AwakenConfig.gateOpenLandsBack` (a list of Realm ids, empty by default): with
-`gateOpenLands` off, an open land on the list rolls again for new gates (`Blueprints.back`), on today's plan only
-(`RealmPlan.CURRENT_VERSION`, 2): an unentered gate standing on an older plan of it is still made again at the next start
-(`Realms.openLandOff`). A land goes on the list once it passes the open-land check and has been looked at: Saltcomb Flats,
-the proof land, once Euan has played it (by command, `/awaken gate realm E awaken:saltcomb_flats`); each of the others on
-the check and CI tour shots. Gate Worlds' open floors stay off (§38.11); the Lantern Night Market and the Sky Archipelago
-stay out of the bag while the switch is off, as below.
+**Open Realms back on** (Euan, 7 Dec: "I'm also open to turning the open worlds back on as long as they have direction to
+them. Like, you know what you're supposed to do when you're inside of them. If that was built, then we can turn them back
+on"). `AwakenConfig.gateOpenRealms` (synced, default on; a new key, so an existing `awaken-synced.toml` gains it as true): the
+ten open Realms roll again for new gates, since each has its way laid, its Wardens' lights and its seals (§50.9 "Open lands,
+fixed"). `gateOpenLands` stays off and is now only about the older open floors (§38.11), which have none of that, so the
+Lantern Night Market and the Sky Archipelago stay out of the bag, as below; on, it brings back both. The list
+`gateOpenLandsBack` (one land at a time, 12 Nov to 7 Dec) is gone: `ready` false in its blueprint takes one land out. An
+unentered gate on an open land drawn before the fix (plan version under `RealmPlan.OPEN_LANDS_FIXED`, 2) is still made again
+at the next start (`Realms.openLandOff`). A new gate never opens onto a layout with no way through it (`Realms.leading`, §50.9).
 The theme bag follows the switch (`Director.inBag`): with it off, a theme stays out of the bag at a rank where it has
 nothing under a roof, neither a Realm (`Blueprints.open(theme, rank, false)`, while `gateRealms` is on) nor an ordinary
 floor world (`GateWorlds.roofedWorld`: enabled, not open, everyday, deep or wonder, its rank reached, not in
@@ -24166,8 +24265,8 @@ stone dressed in the land's own stone with a band of its accent; its course catc
   legs), Kingsroot Keep (over the bridge, first fight 24 in), the Quiet Barrow (round the hill's east flank, 3 or 4), the
   Vine Seat (causeway and great stair), and the five rolled lands with their second stretch (the Glass Sea, the High Caps,
   the Cinder Crown, Fallwater Vale, the Hush Tarn; first fight 25 to 53 in). A land comes back by its id, so
-  `realm_open_way` checks every one at seeds 1 to 4 and logs what each lacks; each stays off until Euan's word puts it on
-  `gateOpenLandsBack`.
+  `realm_open_way` checks every one at seeds 1 to 4 and logs what each lacks; they came back
+  together on Euan's word of 7 Dec (`gateOpenRealms`, §50.7).
 
 **Life leans to the way** (`RealmCountry.leans`: designed, plan 2 or later). A cell whose middle is within 70 blocks of the
 way (every walk from one leg to the next, and the land's roads) is quiet on a roll under 35 (50 elsewhere) and holds hunters
@@ -24179,7 +24278,14 @@ for every 600.
 within 60 blocks of the Mouth; no walk between two legs over 90; at least two stretches of movement and one on a way to each
 Warden; each Warden's light in view from the Mouth over the land's ground (a line from head height to somewhere 40 to 140 up
 the pillar). Saltcomb has to pass it (`realm_open_way`, which also checks every line of stones of every open land on today's
-plan, and logs the other lands' answers); a land comes back on `gateOpenLandsBack` (§50.7).
+plan, and logs the other lands' answers); the ten came back on 7 Dec (`gateOpenRealms`, §50.7). Four seeds a land had missed
+the odd layout where the planner finds no room: on 60 gate seeds a land (7 Dec, run 47761493761) 582 of 600 passed on their
+own (Vine Seat 53 of 60, High Caps 56, Amber Reach and the Quiet Barrow 57, Fallwater Vale 59, the other five all 60).
+So a new gate on an open
+land that fails the check at its own seed takes the first of the next eleven that passes (`Realms.leading`, at `attach`; the
+seed is saved in its `RealmRef`; with none, it keeps its own and the log says so). `realm_open_realms_lead` holds it: every
+ready open blueprint, at each of its ranks, has to lead on what a new gate there gets, and on two in three of its own seeds. The check
+takes no time; a land costs its drawing again (Quiet Barrow 0.3 s on the runner, Amber Reach and the High Caps 0.06, the rest under 0.01).
 
 **Plan version 2** (`RealmPlan.CURRENT_VERSION`). All of the above but the lights is drawn only for a gate on plan 2; a gate's
 version is saved with it, so one rolled before keeps its land exactly. The open lands' walk and float checks run on plan 2

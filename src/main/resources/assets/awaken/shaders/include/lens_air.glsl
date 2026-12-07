@@ -69,6 +69,26 @@ vec3 airFog(vec3 dir, vec3 sun, float rain) {
     return airSky(normalize(vec3(dir.x, max(dir.y, 0.0), dir.z) + vec3(1.0e-5, 0.0, 0.0)), sun, rain);
 }
 
+// The fog made for Far Sight (SPEC §22 "One air to the horizon"): how much of it lies on land past and before the real
+// chunks' end is lens_far_fog.glsl's; this is what it does to a colour, the composite's real chunks and Far Sight's own
+// land (farsight_air.glsl) through this one function, so nothing about it can differ where they meet.
+#include <awaken:lens_far_fog.glsl>
+
+// the land's own colour goes before its shape does: by the square, so near land keeps its colour and a far ridge is grey
+const float AIR_GREYS = 0.85;
+// half way out the air is deeper and bluer than the pale sky at the horizon, as it is over real distance, so a ridge
+// stands against the next one; it comes back to the sky's own colour as the last of the land goes
+const vec3 AIR_DISTANT = vec3(0.86, 0.93, 1.04);
+
+// c: the land's colour. fog: how much of it lies here. dir: toward the land. greys: in a land with a sky of its own, the
+// look's `hazeDesaturate` (there the fog is the land's own colour, with no blue laid in it)
+vec3 airLay(vec3 c, float fog, vec3 dir, vec3 sun, vec3 hour, float rain, float greys) {
+    float own = airLand().a;
+    c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), mix(AIR_GREYS * fog, greys, own) * fog);
+    float distant = hour.x * (1.0 - hour.y) * (1.0 - rain) * (1.0 - own) * (1.0 - smoothstep(0.55, 0.97, fog));
+    return mix(c, airFog(dir, sun, rain) * mix(vec3(1.0), AIR_DISTANT, distant), fog);
+}
+
 float airHash(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);

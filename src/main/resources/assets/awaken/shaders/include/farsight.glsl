@@ -24,9 +24,28 @@ layout(std140) uniform FarFrame {
                         // y Sodium's render distance in blocks
     vec4 FarMist;       // valley cloud: x its floor (y), y its depth (blocks), z density per block, w how much of the sky
                         // it covers (0 none .. 1 a cloud sea)
-    vec4 FarView;       // x the screen's footprint per pixel over this target's (1 on screen; more in a cached horizon
+    vec4 FarLens;       // Lens's Air (SPEC §22 "One air to the horizon"): xyz toward its sun (under the horizon by night),
+                        // w how much of its fog this land takes (0: none, Far Sight's own air as without Lens)
+    vec4 FarLensSky;    // rgb the game's sky colour, w the rain as the Air has it
+    vec4 FarLensLand;   // a land with a sky of its own: rgb its horizon, w how far the sky is the land's
+    vec4 FarLensFog;    // the fog's curve (lens_far_fog.glsl): x its step, y its scale (blocks), z the eye's height over the
+                        // fog's floor; w the look's hazeDesaturate
+    vec4 FarDetail;     // what the fog hides isn't drawn (LensFarFog): x, y the fog over which the land's blocks give way to
+                        // their average, z, w the fog over which the trees go
+    vec4 FarView;       // (the last: FarHorizon writes it for each slice) x the screen's footprint per pixel over this target's (1 on screen; more in a cached horizon
                         // slice, which holds more pixels per degree), y 1 drawing a horizon slice
 };
+
+// the fog's curve, as airBetween takes it
+vec4 farCurve() {
+    return vec4(FarLensFog.xy, FarFog.y, FarLensFog.z);
+}
+
+// how much of the fog on a thing counts for leaving its detail out (0 while the land wears Far Sight's own thin air): none
+// of it just past the real chunks, where the far land stands beside them and keeps all it has in any weather
+float farHides(float horizontal) {
+    return FarLens.w * smoothstep(FarDepth.z + 64.0, FarDepth.z + 384.0, horizontal); // FarRenderer.PAST_REAL
+}
 
 float farHeight(float texel) {
     return texel * (65535.0 / 16.0) - 1024.0;

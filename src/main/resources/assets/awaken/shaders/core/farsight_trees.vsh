@@ -3,6 +3,7 @@
 
 #include <minecraft:projection.glsl>
 #include <awaken:farsight.glsl>
+#include <awaken:lens_far_fog.glsl>
 
 // AWAKEN Far Sight 2: far forests, one opaque voxel tree per instance, no vertex buffer. Vertex v is tree v / 20,
 // corner v % 20: five quads, the crown's top and the two crown sides that face the camera, then the trunk's two. A
@@ -11,7 +12,9 @@
 // crown), acacia (a flat wide crown). A predicted tree steps aside where the real chunks' trees are known. Every tree
 // stands on the far mesh exactly as drawn there (meshGround: the ring's corners, real where known, morphed into the
 // coarser ring at the window's edge, split along the mesh's own diagonals), never on the height it was planted at, so
-// no tree floats where the ground has since been learned from the chunks or the city basin lowered it.
+// no tree floats where the ground has since been learned from the chunks or the city basin lowered it. Where the fog made
+// for Far Sight hides them (SPEC §22 "One air to the horizon") trees go, one here and one there, each sinking into the
+// ground over its own short stretch of fog, and the ground's canopy shading (farsight_terrain.fsh) stands for the forest.
 
 uniform usamplerBuffer Trees;      // per tree: position, ground, canopy, shape, crown colour, width
 uniform isamplerBuffer TreeSlots;  // per patch slot: origin x, z (world blocks), ring
@@ -126,6 +129,15 @@ void main() {
     vec4 rp = FarRing[ring];
     ivec2 l = ivec2(floor((p - rp.xy) / rp.z + 0.5));
     if (rp.w < 0.5 || l.x < 0 || l.y < 0 || l.x > 255 || l.y > 255) { hideTree(); return; }
+    // how much of the tree the fog leaves standing, before any of the work on its ground (so by the height it was planted
+    // at, and by one point: a tree goes whole)
+    float stands = 1.0, hides = farHides(length(p));
+    if (hides > 0.0) {
+        float foot = farHeight(float(d.y & 0xFFFFu) / 65535.0) - FarFog.z;
+        float goes = mix(FarDetail.z, FarDetail.w - 0.02, farHash((ivec2(int(d.x & 0xFFFFu), int(d.x >> 16u)) + slot.xy) * 3 + ivec2(19, 7)));
+        stands = 1.0 - smoothstep(goes, goes + 0.02, airBetween(vec3(p.x, foot, p.y), farCurve()) * hides);
+        if (stands <= 0.0) { hideTree(); return; }
+    }
     ivec4 tx = FarTexel[ring];
     ivec2 texel = ivec2((tx.x + l.x) & 255, tx.z + ((tx.y + l.y) & 255));
     if (!generated && texelFetch(GenHeightSampler, texel, 0).r > 0.0) { hideTree(); return; }
@@ -185,6 +197,7 @@ void main() {
         col = vec3(0.33, 0.25, 0.16);
         uv = vec2(-1.0);
     }
+    pos = mix(vec3(p.x, ground, p.y), pos, stands);
     vRel = vec3(pos.x, pos.y - FarFog.z, pos.z);
     vColor = col;
     vFace = vec4(n, sun);
