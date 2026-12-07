@@ -387,6 +387,7 @@ final class GateExteriorTests {
             String first = "";
             try {
                 treesBesideAGate(h, level, ground);
+                hungUnderTheRock(h, level, ground);
                 // these layouts each caught a piece left up: past the cut's reach (4), on a pale oak's hanging moss (7 to 23), a
                 // limb on a stalk of bamboo (16, 86)
                 for (int layout : new int[]{0, 4, 7, 8, 13, 14, 16, 23, 86}) for (int rank = 0; rank <= 6; rank++) {
@@ -479,6 +480,57 @@ final class GateExteriorTests {
         h.assertFalse(GateExterior.fellOld(level, g), "and it looks only once");
         h.assertFalse(level.getBlockState(left).isAir(), "nothing fell the second time");
         g.structurePlaced = false;
+    }
+
+    /**
+     * What hung under a block the gate writes over goes with it: a mangrove propagule under every cell of rock, at a spot
+     * whose S gate leans a fang to the very edge of its reach (where one was left up).
+     */
+    private static void hungUnderTheRock(GameTestHelper h, ServerLevel level, BlockPos ground) {
+        for (int i = 0; i < 64; i++) {
+            BlockPos at = ground.offset(i * 37, 0, i * -53);
+            for (int rank = 0; rank <= 6; rank++) {
+                for (int axis = 0; axis <= 1; axis++) {
+                    int out = 0;
+                    for (Overworld.Placed p : Overworld.blocks(at, axis, rank, false)) {
+                        out = Math.max(out, Math.max(Math.abs(p.pos().getX() - at.getX()), Math.abs(p.pos().getZ() - at.getZ())));
+                    }
+                    h.assertTrue(out <= Overworld.cutReach(rank), "a " + Rank.values()[rank].label + " gate's rock stays within its reach: " + out);
+                }
+            }
+        }
+        BlockPos far = null;
+        for (int i = 0; i < 64 && far == null; i++) {
+            BlockPos at = ground.offset(i % 8, 0, i / 8);
+            for (Overworld.Placed p : Overworld.blocks(at, 0, 6, false)) {
+                if (Math.abs(p.pos().getX() - at.getX()) >= Overworld.cutReach(6)) {
+                    far = at;
+                    break;
+                }
+            }
+        }
+        h.assertTrue(far != null, "a spot whose fang reaches furthest");
+        wipeGrove(level, far);
+        for (BlockPos q : BlockPos.betweenClosed(far.offset(-GROVE, 0, -GROVE), far.offset(GROVE, 0, GROVE))) {
+            level.setBlock(q, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        List<Overworld.Placed> rock = Overworld.blocks(far, 0, 6, false);
+        java.util.Set<BlockPos> taken = rock.stream().map(Overworld.Placed::pos).collect(java.util.stream.Collectors.toSet());
+        BlockState leaf = Blocks.MANGROVE_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        List<BlockPos> hung = new java.util.ArrayList<>();
+        for (BlockPos q : taken) {
+            if (q.getY() < far.getY() + 2 || taken.contains(q.below())) continue;
+            level.setBlock(q, leaf, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            level.setBlock(q.below(), net.minecraft.world.level.block.MangrovePropaguleBlock.createNewHangingPropagule(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            hung.add(q.below());
+        }
+        h.assertTrue(!hung.isEmpty(), "propagules hung under the rock to come");
+        Overworld.place(level, GateExterior.display(far, 0, 6, false), false);
+        for (BlockPos q : hung) {
+            BlockState s = level.getBlockState(q);
+            h.assertTrue(!s.is(Blocks.MANGROVE_PROPAGULE) || s.canSurvive(level, q), "left hanging under the rock: " + q.subtract(far).toShortString());
+        }
+        wipeGrove(level, far);
     }
 
     /** A meadow planted every six blocks with real trees in turn, three stalks of bamboo on the pad. Returns the trees that grew. */

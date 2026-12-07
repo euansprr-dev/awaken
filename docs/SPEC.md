@@ -409,9 +409,10 @@ The first gate's "A gate has opened N m" waits until it stands, so a failed buil
 Now a tree the gate cut comes down whole (`Overworld.fellCut`, every rank and every tree in the game: test
 `gates_trees_fall_whole`). A log stands if a line of wood (logs, a pale oak's Creaking Heart, a mangrove's roots) takes it
 to the ground or to someone's build, and only something solid counts: what grows on bark (hanging moss, cocoa) doesn't, nor
-does a stalk of bamboo. A leaf stands within the game's six steps of such a log, counted through leaves as the game does. What doesn't stand, within 14 blocks past the crater, goes, with
+does a stalk of bamboo. A leaf stands within the game's six steps of such a log, counted through leaves as the game does. What doesn't stand, within 15 blocks past the crater, goes, with
 what grew on it (vines, snow, bee nests, the top of a stalk of bamboo). A tree that still stands only loses what the
-clearing took. Leaves saved as persistent (the Wild Lands' hawthorn, someone's hedge) go only
+clearing took. Whatever hung from or stood on a block the gate wrote its own rock over goes too (a mangrove propagule
+under a leaf a fang took: an S gate's outer fangs lean three blocks past the crater). Leaves saved as persistent (the Wild Lands' hawthorn, someone's hedge) go only
 when their piece touches nothing. The crater no longer burns the top of a short trunk as if it were ground. A gate built
 before this comes down the same way once, the first time all its ground is loaded (`GateExterior.fellOld`, saved as
 `trees_felled`); a gate that had already closed left no record, so a crown it left stays. The two dark blue-veined rocks
