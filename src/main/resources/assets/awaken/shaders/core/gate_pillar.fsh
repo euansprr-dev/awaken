@@ -19,7 +19,7 @@ layout(location = 1) in float trueDepth;
 
 layout(location = 0) out vec4 fragColor;
 
-// far land's view depth from its own projection, as Lens reads it (farDistance, lens_composite.glsl)
+// far land's view depth from its own projection, as Lens reads it (farDistance, lens_far.glsl)
 float farDistance(float depth, int flags) {
     bool reverse = (flags & 1) != 0, zeroToOne = (flags & 2) != 0;
     float zNear = FarPlanes.x, zFar = FarPlanes.y;

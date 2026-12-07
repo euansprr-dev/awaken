@@ -130,6 +130,13 @@ vec4 cloudNearFrom(vec3 v, float scene, float drop) {
     float far = smoothstep(260.0, 1500.0, at), gone = smoothstep(520.0, 1500.0, at) * 0.6;
     // (and in Lite the last of them go before the walk's end, where the layer would stop at a line across the sky)
     if (lite) gone = max(gone, smoothstep(reach - 280.0, reach - 20.0, at));
+    // while Far Sight draws, the land's own fog in place of that haze, and no hard edge where they meet it (cloudAir).
+    // (A mirrored one's place is the cloud's own over the water. On Lite under a roof far land has none of the fog either.)
+    vec4 curve = cloudCurve();
+    if (curve.z > 0.0) {
+        vec4 c = cloudAir(L, T, vec3(v.x * at, v.y * at - drop, v.z * at), scene - at, curve, P(25).r > 0.5 ? 1.0 - P(21).r : 1.0, f22.xyz, f16.z, P(7).a);
+        return vec4(c.rgb * (1.0 - gone), 1.0 - (1.0 - c.a) * (1.0 - gone));
+    }
     L = mix(L, airFog(v, f22.xyz, f16.z) * (1.0 - T), far * 0.9) * (1.0 - gone);
     T = 1.0 - (1.0 - T) * (1.0 - gone);
     return vec4(L, T);

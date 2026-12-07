@@ -21,6 +21,7 @@ static vec2 mk2(float a, float b) { vec2 v = {a, b}; return v; }
 static vec3 mk3(float a) { vec3 v = {a, a, a}; return v; }
 static vec3 mk3(float a, float b, float c) { vec3 v = {a, b, c}; return v; }
 static vec4 mk4(float a, float b, float c, float d) { vec4 v = {a, b, c, d}; return v; }
+static vec4 mk4(vec3 a, float d) { vec4 v = {a.x, a.y, a.z, d}; return v; }
 static float g_max(float a, float b) { return a > b ? a : b; }
 static float g_min(float a, float b) { return a < b ? a : b; }
 static float g_abs(float a) { return __builtin_fabsf(a); }

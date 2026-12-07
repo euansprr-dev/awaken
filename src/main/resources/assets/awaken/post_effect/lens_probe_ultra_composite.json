@@ -2205,6 +2205,16 @@
           "location": "awaken:lens_cloud_cells",
           "width": 128,
           "height": 128
+        },
+        {
+          "sampler_name": "FarDepth",
+          "location": "awaken:lens_far_depth",
+          "width": 1,
+          "height": 1
+        },
+        {
+          "sampler_name": "FarTrust",
+          "target": "awaken:lens_far_probe"
         }
       ],
       "output": "awaken:lens_clouds",
@@ -5356,9 +5366,10 @@
         },
         {
           "sampler_name": "CloudCell",
-          "location": "awaken:lens_cloud_cells",
-          "width": 128,
-          "height": 128
+          "location": "awaken:lens_block_light",
+          "width": 1032,
+          "height": 644,
+          "bilinear": true
         },
         {
           "sampler_name": "AirSky",

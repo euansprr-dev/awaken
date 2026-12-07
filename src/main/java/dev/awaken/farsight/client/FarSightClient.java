@@ -101,6 +101,8 @@ public final class FarSightClient {
                     FarPalette.clear();
                 }));
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterSky.class, FarSightClient::afterSky);
+        modBus.addListener(net.neoforged.neoforge.client.pipeline.RegisterPipelineModifiersEvent.class, FarClouds::onRegister);
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterOpaqueFeatures.class, FarClouds::afterOpaque);
         FarGroundSampler.install(); // the binoculars' range past loaded land (SPEC §39.8)
         // perf build C: Sodium draws the near chunks, City Sight the rest (FarNear), set before anything reads the distance
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre.class, FarNear::frame);
@@ -426,6 +428,8 @@ public final class FarSightClient {
         FarTerrain.report(renderer.depthTexture(), FarRenderer.NEAR, FarRenderer.FAR, true, RenderSystem.getDevice().getDeviceInfo().isZZeroToOne());
         // Far Sight hazes its own kilometres (aerial perspective at real scale): Lens keeps only its near haze over it
         FarTerrain.selfHazed(true);
+        // and the game's own clouds, where it draws them this frame, stand among this land (Lens's do by its depth above)
+        FarClouds.take(e.getLevelRenderState(), renderer);
         lastDrawNanos = System.nanoTime();
         cpuNanos += lastDrawNanos - t0;
         cpuFrames++;

@@ -137,13 +137,46 @@ const float AIR_BLUE_REACH = 4000.0;
 float airBlue(vec3 hour, float rain) { return hour.x * (1.0 - hour.y) * (1.0 - rain) * (1.0 - airLand().a); }
 
 // c: the land's colour. fog: how much of it lies here. p: the land from the eye. greys: in a land with a sky of its own,
-// the look's `hazeDesaturate`
-vec3 airLay(vec3 c, float fog, vec3 p, vec3 sun, vec3 hour, float rain, float greys) {
+// the look's `hazeDesaturate`. tint: how much of the day's blue the air has on it (1: the land's)
+vec3 airLayTint(vec3 c, float fog, vec3 p, vec3 sun, vec3 hour, float rain, float greys, float tint) {
     float blue = airBlue(hour, rain);
     vec3 gone = dot(c, vec3(0.2126, 0.7152, 0.0722)) * mix(vec3(1.0), AIR_BLUED, blue);
     c = mix(c, gone, mix(AIR_GREYS * fog, greys, airLand().a) * fog);
-    float here = blue * (1.0 - smoothstep(0.86, 1.0, fog)) / (1.0 + dot(p, p) * (1.0 / (AIR_BLUE_REACH * AIR_BLUE_REACH)));
+    float here = tint * blue * (1.0 - smoothstep(0.86, 1.0, fog)) / (1.0 + dot(p, p) * (1.0 / (AIR_BLUE_REACH * AIR_BLUE_REACH)));
     return mix(c, airFog(p, sun, rain) * mix(vec3(1.0), AIR_BLUE, here), fog);
+}
+
+vec3 airLay(vec3 c, float fog, vec3 p, vec3 sun, vec3 hour, float rain, float greys) {
+    return airLayTint(c, fog, p, sun, hour, rain, greys, 1.0);
+}
+
+// The clouds stand in that fog with the land (Euan, 7 Dec: "the clouds just look glitched compared to the mountains and the
+// fog"). With a haze of their own, which hardly started before 600 blocks, they were white blocks across a blue range. By
+// the same curve at the cloud's own place, so a cloud and the peak beside it have the same air between them and you. Not
+// the ones overhead: over the ground it comes in from the first of these to the second, and near clouds stay white.
+const float CLOUD_AIR_FROM = 80.0, CLOUD_AIR_FULL = 560.0;
+// (a cloud is the brightest thing out there and stands against the pale sky as much as against a range: a little less of
+// the fog than the land takes, and less of its blue, or the far ones are darker than the sky behind them)
+const float CLOUD_AIR = 0.9, CLOUD_BLUE = 0.65;
+// Where a cloud meets the land it thins out over the last of the way to it, or a solid block is cut along the mountain's
+// surface in a hard line: over this share of its distance, from this many blocks off (a peak beside you keeps its edges).
+const float CLOUD_MEETS = 0.20, CLOUD_MEETS_FROM = 120.0;
+
+// how much of a cloud shows, at blocks off, with the land `behind` blocks behind it on the same line of sight
+float cloudMeets(float at, float behind) {
+    float t = clamp(behind / max((at - CLOUD_MEETS_FROM) * CLOUD_MEETS, 0.01), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+// A cloud in the fog made for Far Sight. L: the light it sends (premultiplied). T: how much of what is behind it shows.
+// p: the cloud from the eye. curve: the fog's (airBetween). share: how much of the fog it takes. Returns both again.
+vec4 cloudAir(vec3 L, float T, vec3 p, float behind, vec4 curve, float share, vec3 sun, float rain, float greys) {
+    float cover = 1.0 - T, ground = length(p.xz), at = length(p);
+    float fog = airBetween(p, curve) * smoothstep(CLOUD_AIR_FROM, CLOUD_AIR_FULL, ground) * (CLOUD_AIR * share);
+    L = airLayTint(L / max(cover, 1.0e-3), fog, p, sun, airHour(sun.y), rain, greys, CLOUD_BLUE);
+    // (gone with the last of the land, and before the far clouds' walk ends, so the layer never stops at a line)
+    cover *= cloudMeets(at, behind) * (1.0 - airMelt(ground, curve.z)) * (1.0 - smoothstep(1800.0, 4600.0, at));
+    return vec4(L * cover, 1.0 - cover);
 }
 
 float airHash(vec3 p) {
