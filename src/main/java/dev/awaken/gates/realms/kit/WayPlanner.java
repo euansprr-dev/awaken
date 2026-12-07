@@ -35,12 +35,15 @@ public final class WayPlanner {
     /**
      * The land's columns, each worked out once for a plan: nothing is built until the plan is whole, so they can't change
      * under it, and a search that finds no room asks for the same ones thousands of times (the Quiet Barrow took a second).
+     * Whether a camp may stand there is kept too, all but the plan's own stops, which come and go as it is laid.
      */
     private static final class Columns implements Ground {
         private static final int UNKNOWN = Integer.MIN_VALUE;
         final Land land;
         final Ground ok;
         final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap tops = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap(), good = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+        /** Why no camp may stand on a column, "" when one may: what is built there, then the ways, the sites and the ground. */
+        final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<String> built = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>(), lie = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
 
         Columns(Land land, Ground ok) {
             this.land = land;
@@ -534,11 +537,32 @@ public final class WayPlanner {
 
     /** Why a camp can't stand here (null: it can): too near the edge, on something built, on the plan, on a way, by a site, bad or uneven ground. */
     private static String unfit(Land land, List<? extends Piece<?>> pieces, Set<String> among, Ground ok, List<int[]> taken, int x, int z) {
+        if (!(ok instanceof Columns c)) {
+            String why = built(land, pieces, among, x, z);
+            return !why.isEmpty() ? why : near(taken, x, z, 14) ? "taken" : none(lie(land, ok, x, z));
+        }
+        long k = Columns.key(x, z);
+        String why = c.built.get(k);
+        if (why == null) c.built.put(k, why = built(land, pieces, among, x, z));
+        if (!why.isEmpty()) return why;
+        if (near(taken, x, z, 14)) return "taken";
+        why = c.lie.get(k);
+        if (why == null) c.lie.put(k, why = lie(land, ok, x, z));
+        return none(why);
+    }
+
+    private static String none(String why) {
+        return why.isEmpty() ? null : why;
+    }
+
+    private static String built(Land land, List<? extends Piece<?>> pieces, Set<String> among, int x, int z) {
         // the land's own edge already stands inside its bounds; a haunt's places keep 12 in from it, and so does a camp
         if (land.edge(x, z) > -12) return "edge";
         Piece<?> by = coveredBy(pieces, x, z, 6, among);
-        if (by != null) return "built " + by.label;
-        if (near(taken, x, z, 14)) return "taken";
+        return by == null ? "" : "built " + by.label;
+    }
+
+    private static String lie(Land land, Ground ok, int x, int z) {
         if (onWay(land, x, z, 8)) return "way";
         for (Land.Site s : land.sites()) if (Math.hypot(s.x() - x, s.z() - z) < s.radius() + 6) return "site";
         int g = top(land, ok, x, z);
@@ -546,7 +570,7 @@ public final class WayPlanner {
             if (!ok.ok(x + dx, z + dz)) return "ground";
             if (Math.abs(top(land, ok, x + dx, z + dz) - g) > 3) return "uneven";
         }
-        return null;
+        return "";
     }
 
     /** Whether something built stands over this ground. A piece the size of the land (a city's pass, its roads) doesn't count. */
