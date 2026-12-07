@@ -322,6 +322,7 @@ public final class SkyRig {
         // the ground sees it
         if (first != null) {
             int opened = 0;
+            var cleared = new it.unimi.dsi.fastutil.longs.LongArrayList();
             BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
             for (int y = ground; y < first.getY(); y++) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
                 if (dx * dx + dz * dz > 5) continue;
@@ -330,9 +331,11 @@ public final class SkyRig {
                 BlockState b = level.getBlockState(m);
                 if (b.is(net.minecraft.tags.BlockTags.LEAVES) || b.is(Blocks.VINE)) {
                     level.setBlock(m, Blocks.AIR.defaultBlockState(), flags);
+                    cleared.add(m.asLong());
                     opened++;
                 }
             }
+            dev.awaken.core.api.Trees.cut(level, cleared);
             if (opened > 0) dev.awaken.Awaken.LOG.info("[ascent] sky platform at {}, {}: {} leaves cleared under the first ring", cx, cz, opened);
         }
         if (stair) rigStair(level, cx, deckY, cz);
@@ -473,6 +476,7 @@ public final class SkyRig {
     public static void rigStair(ServerLevel level, int cx, int deckY, int cz) {
         List<Stone> stones = stairOn(level, cx, deckY, cz);
         int flags = Block.UPDATE_CLIENTS, opened = 0;
+        var cleared = new it.unimi.dsi.fastutil.longs.LongArrayList();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int i = 0; i < stones.size(); i++) {
             Stone s = stones.get(i);
@@ -490,6 +494,7 @@ public final class SkyRig {
                             BlockState b = level.getBlockState(m);
                             if (b.is(net.minecraft.tags.BlockTags.LEAVES) || b.is(Blocks.VINE)) {
                                 level.setBlock(m, Blocks.AIR.defaultBlockState(), flags);
+                                cleared.add(m.asLong());
                                 opened++;
                             }
                         }
@@ -518,6 +523,7 @@ public final class SkyRig {
                 }
             }
         }
+        dev.awaken.core.api.Trees.cut(level, cleared);
         if (opened > 0) dev.awaken.Awaken.LOG.info("[ascent] sky stair at {}, {}: {} leaves cleared", cx, cz, opened);
         dev.awaken.Awaken.LOG.info("[ascent] sky stair placed at {}, {}: {} stones from {} up", cx, cz, stones.size(),
                 stones.isEmpty() ? "-" : stones.getFirst().top());
