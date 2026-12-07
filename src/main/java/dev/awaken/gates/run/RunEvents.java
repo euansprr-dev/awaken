@@ -71,7 +71,11 @@ public final class RunEvents {
         Spoils.forget(p.getUUID());
         LordPay.leave(p);
         RunState run = Runs.run(p);
-        if (run.active()) run.leftAt = dev.awaken.gates.GateService.now(p.level().getServer()); // saved with the player
+        if (run.active()) {
+            run.leftAt = dev.awaken.gates.GateService.now(p.level().getServer()); // saved with the player
+            // a gate can close while you are away, and its chests with it: what you left in them rides in the Satchel (SPEC §73.4)
+            for (net.minecraft.world.item.ItemStack s : dev.awaken.core.api.LootApi.sweep(p, false)) Satchel.add(run.satchel, s);
+        }
     }
 
     public static void onRespawn(ServerPlayer p) {

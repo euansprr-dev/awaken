@@ -85,6 +85,27 @@ public final class Loot {
         return out;
     }
 
+    /**
+     * A graded chest's stacks (SPEC §73.5), never its prize: the cache's roll, more of it as the grade rises (1 Worn to 5
+     * Crowned). Worn is the cache as it was; Banded doubles the shards; Gilded can hold a Core Shard; Horned and Crowned
+     * a Power Core at 15% and 30%.
+     */
+    public static List<ItemStack> graded(Rank rank, Theme theme, RandomSource r, int grade, boolean fortune, double lootBonus) {
+        List<ItemStack> out = new ArrayList<>();
+        int g = Math.max(1, Math.min(5, grade));
+        int rolls = g + r.nextInt(g == 5 ? 3 : 2);
+        if (r.nextDouble() < lootBonus) rolls++;
+        if (fortune) rolls *= 2;
+        for (int i = 0; i < rolls; i++) out.add(rollOne(rank, theme, r));
+        ItemStack sh = shards(rank, r, 1);
+        if (g >= 2) sh.setCount(Math.min(sh.getMaxStackSize(), sh.getCount() * 2));
+        out.add(sh);
+        Item coreShard = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(dev.awaken.Awaken.id("core_shard"));
+        if (g >= 3 && coreShard != Items.AIR && r.nextDouble() < 0.25 + 0.15 * (g - 3)) out.add(new ItemStack(coreShard, g >= 5 ? 2 : 1));
+        if (r.nextDouble() < (g <= 3 ? 0.05 : g == 4 ? 0.15 : 0.30)) addCore(out, rank, r);
+        return out;
+    }
+
     /** What an elite leaves you (straight into the Satchel). */
     public static List<ItemStack> elite(Rank rank, Theme theme, RandomSource r, boolean fortune, boolean coreBias) {
         List<ItemStack> out = new ArrayList<>();

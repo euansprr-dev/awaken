@@ -28121,4 +28121,145 @@ one slab, a shears-only plant dropped to any tool and a block's count was ignore
 - `minecraft:block_state_property` is gone: it is `minecraft:match_block` with `blocks` and `state`.
 - Every generator that writes a loot table passes it through `tools/loot/loot_grammar.py` (`loot26`), and
   `python3 tools/loot/loot_grammar.py check src/main/resources/data` lists any table still in the old grammar (none).
-  The GameTest `loot_grammar` rolls a hoard and breaks a double slab, so a table that slips back fails in the game too.
+  The GameTest `loot_grammar` checks that every table file of ours loads, that a chest table sets its counts and that a
+  double slab drops two, so a table that slips back fails in the game too.
+
+### 73.2 The graded chest (Stage 1)
+
+One block, `awaken:graded_chest`, with `grade` 1 to 5 and `facing`. The grade is in the block state, so a chest's shape
+and its light are the same for everyone; what is inside it, and whether its lid stands open, is each player's own.
+
+| Grade | Name, word | Shape (boxes on the texel grid) | Light | Colour | Moment |
+|---|---|---|---|---|---|
+| 1 | Worn Chest, Common | Low grey boards, an overhanging lid, an iron latch. 12 tall. | 0 | `8D9197` | the lid swings |
+| 2 | Banded Chest, Uncommon | Two bronze bands round body and lid, a round lock. 14 tall. | 0 | `C98A4B` | the lid swings |
+| 3 | Gilded Chest, Rare | An arched lid in three courses, gold corners and lid ends, a lit seam. 15 tall. | 3 | `F2C94C` | 24 ticks |
+| 4 | Horned Chest, Epic | The Gilded shape in dark wood and steel; two bone horns stand on the lid's ends, to 23 texels. | 6 | `B98CFF` | 48 ticks |
+| 5 | Crowned Chest, Legendary | On a stone plinth; black lacquer and gold; five tines on the ridge, a seal shard turning two blocks up. | 9 | `FF8A5C` | 64 ticks |
+
+- **Parts.** The body is the block's model. The lid (all five grades), the lit seam (Gilded and up), a horn, a tine and
+  the shard are part models (`loot_lid_1..5`, `loot_seam_3..5`, `loot_horn`, `loot_tine`, `loot_shard`; items nobody can
+  hold) that `loot/client/GradedChestRenderer` moves. Shapes, textures, models, names and sounds are written by
+  `tools/art/specs/loot_chests.py`; its hinge, horn and tine numbers and the renderer's are the same texels.
+- **Per viewer.** Until you open a chest its lid is shut and its seam lit, whoever else has opened it. Opened, your lid
+  stands at 62 degrees and the seam is dark. A Horned seam breathes; within eight blocks a Horned or Crowned chest you
+  have not opened hums (`loot.hum`, the nearest one only).
+- **It never breaks.** Hardness -1, like the ground of a gate. A chest broken before everyone had opened it would lose
+  their share. (The plan let a world chest break like a chest; decided while building.)
+- **The label** (`ChestLabel`): crosshair on a chest within 5.5 blocks. Its name, its pips from Banded, its word from
+  Gilded, and one line: "Yours to open", "Sealed. Win this room's fight first.", "3 things left", "Emptied"; under it up
+  to three "Mira has opened theirs". Beside the crosshair, never over the chest.
+- **Using it.** Sealed: the chest rattles and the label's line pulses; nothing is rolled. Not opened yet: your share is
+  rolled (73.4) and, for Worn and Banded, or with the moment off, the lid swings and the screen is there. Gilded and up
+  open with the moment. Opened before: the screen at once. Emptied: nothing opens.
+- **The moment.** The server holds the rolled share and sends `Moment` to the opener (with the prize) and to players
+  within 48 blocks (without). Its beats are fractions of its length: the seam's light gathers (to 50%), a Horned chest's
+  horns turn out 22.5 degrees and a Crowned chest's tines lift two texels one after another, ends first (40 to 60%; the
+  shard above spins up and breaks in the first 20%), the lid lifts (55 to 80%), the prize rises half a block and turns
+  once (80 to 100%) with its name on a card under the crosshair. The view is held still (`FirstPerson.holdView`); your
+  hand is the lid touch (`TouchKinds` LID). From the fourth of a grade on it lasts 18 ticks. Using the chest again
+  skips to the prize. A hit breaks it off with the chest still shut and nothing lost. The client setting `chestMoment`
+  (Full, Short, Off) is told to the server by `Pref` on joining and when it changes; the prize is shown either way.
+- **The screen** (`ChestScreen`, numbers in `ChestLayout`): 176 wide; the world stays in view and the game runs on.
+  Head: name left, pips right. Gilded and up: the prize in its own slot with its name and "Rare prize". The chest: nine
+  by two, a third row only for a share of more than eighteen stacks (27 places at most). Below: in a gate "SATCHEL  23
+  stacks", the last nine stacks, and while something is at stake "Dying loses all of it" or "Dying loses half of it";
+  out in the world "YOUR INVENTORY" and the hotbar. A full-width "Take all   Space" button; the first time ever, under
+  it, "Space takes everything."
+  - Left-click a stack: all of it. Right-click: one item. Space or the button: everything, the prize last. E or Escape
+    closes. Every place and the button have a hover state; a stack's tooltip is its own.
+  - A click shows the stack leaving at once (it flies to the bag in five ticks); the server moves it and sends the
+    share back, which replaces what the screen shows. Nothing moves unless that player's screen for that chest is open
+    and they stand within 7 blocks.
+  - The Satchel never refuses. Out in the world, what does not fit your pockets goes back where it lay ("Your pockets
+    are full. The rest stays in the chest.").
+  - Emptied, the screen closes itself after the last flight. A hit closes it at once.
+- **Leftovers.** What you leave in chests you opened stays yours there. Walking out of a gate alive (shrine, exit, the
+  Lord's fall) fetches it into the Satchel before it is banked, and the payout says "From chests you left: N things."
+  Dying loses it with the Satchel; Story keeps half of the stacks. Leaving the game sweeps it into the Satchel at once,
+  because a gate can close and its ground be erased while you are away.
+- **The Lord's hoard.** In a gate of content version 10 a Lord's fall stands one chest where it fell (Gilded at least,
+  73.3; an inner gate's Lord too), with a pillar and a ring of the grade's own light. Each fighter's hoard is theirs in
+  it, owed: opened or not, it is fetched when they leave, and it is never lost to a death, because it was won when the
+  Lord fell. The Marked weapon of the Spoils and a Lord-forged weapon go into it as its prize (the Lord's own last, so it
+  is the one shown), and Arms tells what the weapon is when the prize is taken (`LootApi.prizeTaken`).
+- **Sealed.** A vault's chest until its runes agree ("Set its runes right first."). A Horned or Crowned chest while the
+  room it stands in still has its fight ("Win this room's fight first."). Out in the world a great chest names a deed
+  (`Deeds`, 73.6).
+- **Sounds** are Minecraft's own recordings named in `sounds.json`: `loot.open` (chest), `loot.sealed` (locked chest),
+  `loot.gather` (amethyst resonance, low), `loot.horns` (copper trapdoor), `loot.lid` (ender chest), `loot.prize` (vault
+  eject), `loot.take` (bundle), `loot.hoard` (vault activate), `loot.hum` (beacon loop, half pitch).
+
+### 73.3 Where graded chests stand in a gate, and how often
+
+`GatePlan.CONTENT_VERSION` 10 (`CHESTS_VERSION`): a new gate's caches are graded chests. With `lootGateChests` off new
+gates are made at version 9 and keep the old cache; gates made before keep theirs either way. Twist rewards and elite
+rolls still go straight to the Satchel.
+
+Per cache, by the gate's rank, in percent; the grade is hashed from the room's seed and the cache's place, so a chest
+looks its part from the moment the floor is painted. A vault's chest is Gilded at least.
+
+| Rank | Worn | Banded | Gilded | Horned | Crowned |
+|---|---|---|---|---|---|
+| E | 70 | 24.7 | 5 | 0.3 | 0 |
+| D | 65 | 27.5 | 7 | 0.5 | 0 |
+| C | 60 | 29.65 | 9.5 | 0.8 | 0.05 |
+| B | 55 | 31.8 | 12 | 1.1 | 0.1 |
+| A | 50 | 33.3 | 15 | 1.5 | 0.2 |
+| S and above | 45 | 34.65 | 18 | 2.0 | 0.35 |
+
+A Lord's hoard: Horned 12, 14, 16, 18, 20, 24 percent by rank and Crowned 0, 0.5, 1, 1.5, 2.5, 4; Gilded otherwise.
+Two quiet rules lift it, counted per player in `loot_record` and never shown: after five gates cleared with no Horned
+or Crowned chest opened, the next hoard is Horned; after forty from rank C with no Crowned one, it is Crowned. A hoard
+takes the best grade any fighter is owed. A Realm's herd cache is a graded chest too, its grade by the realm's rank.
+
+What a gate's chest holds beside its prize is the cache's roll by grade (`Loot.graded`): grade plus zero or one rolls
+of the theme's table (zero to two for Crowned; the Loot Bonus perk adds one, Fortune doubles them), essence shards
+(doubled from Banded), from Gilded a Core Shard 25, 40, 55 percent of the time (two in a Crowned chest), and a Power
+Core 5 percent to Gilded, 15 Horned, 30 Crowned.
+
+### 73.4 A share is rolled once, and kept
+
+- **Rolled** on first use from the chest's seed, the gate's seed and the player's id, never ahead and never again:
+  `Chests.roll`. The same chest gives two players different shares and one player the same share however often asked.
+- **Kept** in the chest's block entity (`schemaVersion` 1): where its contents come from (`gate`, `world`, `hoard`), a
+  loot table for a world chest, seed, rank, theme, deed, and per player the stacks (a taken place is empty), which is
+  the prize, and whether they have opened it. Nothing of it is sent to clients; a client is told only its own view.
+  The block entity never ticks.
+- **The player's record**, attachment `awaken:loot_record` (`schemaVersion` 1, kept across death): gates since a Horned
+  and since a Crowned chest, the best grade of the run, openings by grade (the full moment plays the first three times),
+  the chests still holding something of theirs, whether "Space takes everything" was shown, hoards opened, Fittings fitted.
+- **Messages** (`LootNet`): to the client `loot_view` (the screen: stacks, prize, the bag below), `loot_state` (the
+  label and the lid: things left, the sealed line, who else has opened theirs), `loot_moment`, `loot_shut`; to the server
+  `loot_ask` (look, take a place, take one, take all, closed) and `loot_pref`. A client asks about a chest in view at
+  most once in five seconds, within 64 blocks.
+- **A place's side** (`LootApi.Side`): the gates register `GateChests`, which says when a chest there is sealed, what it
+  holds, the rank and theme for its prize, that taken things go into the Satchel, and what the Satchel looks like under
+  the chest. A chest with no side fills from its table and pays into your pockets.
+- **Tasks** (`LootGoals`): "Open a gilded chest", "Open a Gate Lord's hoard", and from Stage 3 "Fit your Fitting to a
+  weapon you forged". No lists of chests to tick off.
+- **Commands**: `/awaken loot chest <grade> [table]`, `hoard <grade>`, `give fitting [mark]`, `give prize <grade>`,
+  `roll <table> [times]`, `record [reset]`.
+
+### 73.5 Prizes
+
+Found gives identity: a prize is something no forge makes. A prize never raises a weapon's tier.
+
+| Grade | Prize |
+|---|---|
+| Worn | none |
+| Banded | 8 percent: a Fitting |
+| Gilded | always one: a Fitting 45, a page 20, a weapon with one Mark 20, a relic or module 15 |
+| Horned | always: a weapon with two Marks 35, two Fittings 25, a page 15, a Power Core 15, an Heirloom 10 |
+| Crowned | an Heirloom, and a Horned prize beside it |
+
+- A **page** is one the player lacks (`EnchantApi.foundPage`), else any; with none, two Core Shards.
+- A **Marked weapon** is in the gate's theme's home style at the gate's rank (`ArmsApi.marked`).
+- A **relic or module**: one of the six old relics, and from rank C as often one of the Frame's modules.
+- An **Heirloom** is one the player lacks (73.9). Until Heirlooms exist, and once every one is owned, a weapon with two
+  Marks stands in.
+- With `lootFittings` off a Fitting becomes a page, and two Fittings a weapon with two Marks.
+
+Tests, one per mechanism: `loot_grammar`, `loot_chest_per_player`, `loot_take_one_and_all`, `loot_left_fetched_on_exit`,
+`loot_lost_on_death`, `loot_reopen_same_after_relog`, `loot_sealed_until_deed`, `loot_moment_breaks_on_hit`,
+`loot_pity_horned` (the quiet rules and the odds), `loot_gate_chest`, `loot_screen_fits`.

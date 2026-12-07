@@ -177,8 +177,57 @@ public final class ArmsIssue implements ArmsApi.Hooks {
     public boolean found(ItemStack stack) {
         ArmsData.Weapon w = ArmsItems.of(stack.getItem());
         if (w == null) return false;
+        if (stack.has(ArmsContent.FITTED.get())) return false; // a Mark fitted to a weapon you made: still a made one (SPEC §73.7)
         Marks.Instance inst = stack.get(ArmsContent.INSTANCE.get());
         return (inst != null && !inst.marks().isEmpty()) || LordForged.byWeapon(w.id()) != null;
+    }
+
+    // ---- chests' prizes and Fittings (SPEC §73.5, §73.7) ----------------------------------------------------------------
+
+    @Override
+    public ItemStack marked(String rankLabel, String themeId, int marks, net.minecraft.util.RandomSource random) {
+        return ArmsSpoils.marked(rankLabel, themeId, marks, random);
+    }
+
+    @Override
+    public java.util.List<String> markIds() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (Marks.Mark m : Marks.all()) out.add(m.id());
+        return out;
+    }
+
+    @Override
+    public String markName(String markId) {
+        Marks.Mark m = Marks.get(markId);
+        return m == null ? "" : m.name();
+    }
+
+    @Override
+    public String markLine(String markId) {
+        Marks.Mark m = Marks.get(markId);
+        return m == null ? "" : Marks.describe(m);
+    }
+
+    @Override
+    public boolean fits(ItemStack weapon) {
+        ArmsData.Weapon w = ArmsItems.of(weapon.getItem());
+        if (w == null || LordForged.byWeapon(w.id()) != null) return false;
+        return weapon.has(ArmsContent.FITTED.get()) || Marks.of(weapon).marks().isEmpty();
+    }
+
+    @Override
+    public String fitted(ItemStack weapon) {
+        String id = weapon.get(ArmsContent.FITTED.get());
+        return id == null ? "" : id;
+    }
+
+    @Override
+    public boolean fit(ItemStack weapon, String markId) {
+        if (!fits(weapon) || Marks.get(markId) == null) return false;
+        Marks.Instance inst = Marks.of(weapon);
+        Marks.put(weapon, new Marks.Instance(Marks.Instance.SCHEMA, java.util.List.of(markId), inst.attunement()));
+        weapon.set(ArmsContent.FITTED.get(), markId);
+        return true;
     }
 
     @Override

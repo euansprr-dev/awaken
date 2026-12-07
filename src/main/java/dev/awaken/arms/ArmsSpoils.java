@@ -119,9 +119,40 @@ final class ArmsSpoils {
         return s;
     }
 
+    /** A chest's Marked weapon (SPEC §73.5): of the rank, in the theme's home style, with one Mark or two. */
+    static ItemStack marked(String rankLabel, String themeId, int marks, RandomSource r) {
+        ItemStack s = stack(rank(rankLabel), ArmsHomes.ofTheme(themeId), r);
+        if (s.isEmpty() || marks >= 2) return s;
+        Marks.Instance inst = Marks.of(s);
+        if (!inst.marks().isEmpty()) Marks.put(s, Marks.Instance.EMPTY.withMark(inst.marks().get(0)));
+        return s;
+    }
+
+    /** A chest's prize left it for the fighter's bag (SPEC §73.5): if it is one of ours, say what it is. */
+    static void taken(ServerPlayer p, ItemStack stack) {
+        ArmsData.Weapon w = ArmsItems.of(stack.getItem());
+        if (w == null) return;
+        LordForged.Forged forged = LordForged.byWeapon(w.id());
+        if (forged != null) {
+            LordForged.tell(p, stack, forged);
+            return;
+        }
+        int marks = Marks.of(stack).marks().size();
+        if (marks == 0) return;
+        ArmsNotices.reward(p, "weapon/spoils/" + java.util.UUID.randomUUID(), "Marked weapon", stack,
+                marks >= 2 ? "You found a weapon with two Marks. Each one adds something extra at a certain moment in a fight."
+                        : "You found a weapon with a Mark. It adds something extra at a certain moment in a fight.",
+                List.of("It went where the rest of the chest went: your Satchel in a gate, your inventory outside one."));
+    }
+
     private static void give(ServerPlayer p, Rank rank, ArmsHomes.@Nullable Home home) {
         ItemStack stack = stack(rank, home, p.getRandom());
         if (stack.isEmpty()) return;
+        // the Lord's hoard just rose as a chest (SPEC §73.2): the weapon waits in it as its prize, and the chest's opening says so
+        if (dev.awaken.core.api.LootApi.intercept(p, stack)) {
+            dev.awaken.progression.Progression.markNewThing(p, "spoils");
+            return;
+        }
         ArmsIssue.giveItem(p, stack);
         ArmsNotices.reward(p, "weapon/spoils/" + java.util.UUID.randomUUID(), "Gate spoils", stack,
                 "You found a weapon with two Marks. Each one adds something extra at a certain moment in a fight.",

@@ -102,6 +102,8 @@ public final class GateChunkGenerator extends ChunkGenerator {
         Arrays.fill(top, Integer.MIN_VALUE);
         // doorway anchors painted in this chunk (an inner gate's): they need their block entity, which sections don't make
         List<BlockPos> anchors = new ArrayList<>(0);
+        // graded chests (SPEC §73.4) keep each player's share in theirs
+        List<BlockPos> chests = new ArrayList<>(0);
         try {
             GatePainter.paint(layout, cell, chunkX, chunkZ, (x, y, z, state) -> {
                 if (y < minY || y > maxY) return;
@@ -116,6 +118,7 @@ public final class GateChunkGenerator extends ChunkGenerator {
                 if (state.getBlock() instanceof GateBlocks.Portal && state.getValue(GateBlocks.Portal.ROLE) == GateBlocks.Portal.Role.ANCHOR) {
                     anchors.add(new BlockPos(chunkX * 16 + x, y, chunkZ * 16 + z));
                 }
+                if (state.hasBlockEntity() && dev.awaken.core.api.LootApi.isChest(state)) chests.add(new BlockPos(chunkX * 16 + x, y, chunkZ * 16 + z));
                 int idx = x + z * 16;
                 if (y > top[idx]) {
                     top[idx] = y;
@@ -126,6 +129,10 @@ public final class GateChunkGenerator extends ChunkGenerator {
             for (LevelChunkSection s : acquired) if (s != null) s.release();
         }
         for (BlockPos a : anchors) chunk.setBlockEntity(new GatePortalBlockEntity(a, chunk.getBlockState(a)));
+        for (BlockPos c : chests) {
+            // painted over later in the same pass (a prop, a wall): no chest there after all
+            if (dev.awaken.core.api.LootApi.isChest(chunk.getBlockState(c))) chunk.setBlockEntity(dev.awaken.core.api.LootApi.blockEntity(c, chunk.getBlockState(c)));
+        }
         Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         for (int i = 0; i < 256; i++) {

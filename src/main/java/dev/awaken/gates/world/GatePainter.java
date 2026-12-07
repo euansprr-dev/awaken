@@ -1136,6 +1136,17 @@ public final class GatePainter {
 
         // ---- features -----------------------------------------------------------------------------------------------
 
+        /** A chest looks at the door you come in by. */
+        private static net.minecraft.core.Direction chestFacing(Room r) {
+            if (r.doors.isEmpty()) return net.minecraft.core.Direction.SOUTH;
+            return switch (r.doors.get(0).side) {
+                case 0 -> net.minecraft.core.Direction.NORTH;
+                case 1 -> net.minecraft.core.Direction.EAST;
+                case 2 -> net.minecraft.core.Direction.SOUTH;
+                default -> net.minecraft.core.Direction.WEST;
+            };
+        }
+
         void features() {
             int x0 = gx * 16, z0 = gz * 16;
             for (Room.Feature ft : r.features) {
@@ -1157,7 +1168,12 @@ public final class GatePainter {
                 switch (ft.kind()) {
                     case SHRINE -> set(bx, y, bz, GatesRegistry.SHRINE.get().defaultBlockState());
                     case SEAL -> set(bx, y, bz, GatesRegistry.SEAL.get().defaultBlockState());
-                    case CACHE, VAULT_CACHE -> set(bx, y, bz, GatesRegistry.CACHE.get().defaultBlockState());
+                    // from version 10 a cache is a graded chest, its grade set here by the gate's rank so it looks its part
+                    // from the start (SPEC §73.3); it faces the room's first door
+                    case CACHE, VAULT_CACHE -> set(bx, y, bz, plan.contentVersion() >= GatePlan.CHESTS_VERSION
+                            ? dev.awaken.core.api.LootApi.chest(dev.awaken.core.api.LootApi.gateGrade(plan.rank().ordinal(), Hash.unit(r.seed, 40 + ft.index(), 7),
+                                    ft.kind() == Room.FeatureKind.VAULT_CACHE), chestFacing(r))
+                            : GatesRegistry.CACHE.get().defaultBlockState());
                     case RUNE -> {
                         int n = r.features(Room.FeatureKind.RUNE).size();
                         set(bx, y, bz, GatesRegistry.RUNE.get().defaultBlockState().setValue(GateBlocks.Rune.LIT, Puzzles.initiallyLit(r, n, ft.index())));

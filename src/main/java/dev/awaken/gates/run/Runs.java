@@ -197,6 +197,7 @@ public final class Runs {
         run.scoutedAtEntry = p.getData(GatesRegistry.MEMORY.get()).scouted.contains(g.id);
         if (!g.plan.ritual()) p.getData(GatesRegistry.MEMORY.get()).sawTheme(g.plan.theme().id); // the bag (SPEC §50.2): going in is what counts
         p.setData(GatesRegistry.RUN.get(), run);
+        dev.awaken.core.api.LootApi.runStarts(p);
         g.party.add(p.getUUID());
         g.inside.add(p.getUUID());
         if (g.inside.size() > 1) company(server, g);
@@ -463,6 +464,10 @@ public final class Runs {
 
     /** Moves the whole Satchel into a PENDING claim (loot moves; nothing is copied). */
     static boolean bankSatchel(ServerPlayer p, GateRecord g, RunState run, String floorLabel, String kind, String note) {
+        // what you left in chests you opened, and what a hoard holds for you, comes with the Satchel (SPEC §73.4)
+        List<ItemStack> left = dev.awaken.core.api.LootApi.sweep(p, false);
+        for (ItemStack s : left) Spoils.toSatchel(p, run, s);
+        if (!left.isEmpty() && note.isEmpty()) note = "From chests you left: " + left.size() + (left.size() == 1 ? " thing." : " things.");
         if (run.satchel.isEmpty() && run.satchelXp <= 0) return true;
         List<ItemStack> items = Satchel.drain(run.satchel);
         double xp = run.satchelXp;
@@ -556,6 +561,7 @@ public final class Runs {
     static void lost(ServerPlayer p, RunState run, String why) {
         MinecraftServer server = p.level().getServer();
         GateRecord g = GateRegistry.get(server).gate(run.gateId);
+        for (ItemStack s : dev.awaken.core.api.LootApi.sweep(p, false)) Spoils.toSatchel(p, run, s); // chests you left things in (SPEC §73.4)
         if (!run.satchel.isEmpty() || run.satchelXp > 0) {
             List<ItemStack> items = Satchel.drain(run.satchel);
             Claim c = new Claim(run.gateId + ":lost" + run.runIndex + "-" + run.startedAt + ":" + p.getUUID(), p.getUUID(), run.gateId,
@@ -604,10 +610,26 @@ public final class Runs {
         Room arena = realm ? null : f.room(f.end);
         if (!realm) Rooms.lock(level, g, f, arena, false);
         long t = now(server);
+        // from version 10 the hoard rises as a chest where the Lord stood, and holds each fighter's share (SPEC §73.2)
+        BlockPos hoard = null;
+        int hoardGrade = 0;
+        if (g.plan.contentVersion() >= GatePlan.CHESTS_VERSION && !g.plan.ritual()) {
+            List<ServerPlayer> fighters = new ArrayList<>();
+            for (ServerPlayer p : level.players()) {
+                RunState run = run(p);
+                if (run.gateId == g.id && (realm || run.area == f.area && run.floor == f.floor)) fighters.add(p);
+            }
+            BlockPos at = lord != null ? lord.blockPosition() : killer != null ? killer.blockPosition() : fighters.isEmpty() ? null : fighters.get(0).blockPosition();
+            if (at != null && !fighters.isEmpty()) {
+                hoardGrade = dev.awaken.core.api.LootApi.hoardGrade(fighters, g.plan.rank().ordinal(), level.getRandom());
+                hoard = dev.awaken.core.api.LootApi.placeHoard(level, at, hoardGrade, g.plan.rank().ordinal(), f.theme.id);
+                if (hoard == null) hoardGrade = 0;
+            }
+        }
         for (ServerPlayer p : level.players()) {
             RunState run = run(p);
             if (run.gateId != g.id || !realm && (run.area != f.area || run.floor != f.floor)) continue;
-            claimLord(p, g, run, f, killer == p, t);
+            claimLord(p, g, run, f, killer == p, t, hoard, hoardGrade);
             // the Sky Leviathan's trial: the Lord fell, the sky is theirs (SPEC §17.18)
             if (main && g.plan.skybornTrial() && !run.riding) dev.awaken.core.api.TrialHooks.done(p, dev.awaken.core.api.TrialHooks.SKYBORN, 0, 0);
         }
@@ -616,7 +638,7 @@ public final class Runs {
         GateRegistry.get(server).setDirty();
     }
 
-    private static void claimLord(ServerPlayer p, GateRecord g, RunState run, FloorLayout f, boolean killer, long t) {
+    private static void claimLord(ServerPlayer p, GateRecord g, RunState run, FloorLayout f, boolean killer, long t, @org.jspecify.annotations.Nullable BlockPos hoardChest, int hoardGrade) {
         boolean main = f.area == 0;
         GatePlan plan = g.plan;
         run.cleared.add(f.area + ":" + f.floor);
@@ -630,7 +652,7 @@ public final class Runs {
                 Progression.perk(p, Perks.LOOT_BONUS));
         boolean core = hoard.stream().anyMatch(Loot::isPowerCore);
         mem.bossesSinceCore = core ? 0 : mem.bossesSinceCore + 1;
-        for (ItemStack s : hoard) Spoils.toSatchel(p, run, s);
+        if (hoardChest == null) for (ItemStack s : hoard) Spoils.toSatchel(p, run, s);
         // first clear (SPEC §50.3): half the whole gate's floors again, once for each theme and rank
         double first = 0;
         if (main && !g.scripted && !plan.ritual() && !plan.leaperTrial() && !plan.skybornTrial() && mem.firstClear(plan.theme().id, plan.rank().label)) {
@@ -640,6 +662,9 @@ public final class Runs {
         double landing = run.satchelXp + first;
         run.satchelXp = 0;
         bankSatchel(p, g, run, label(f.area, f.floor), "boss", "");
+        // the hoard is theirs from now: in the chest to open, and fetched when they walk out if they never do
+        if (hoardChest != null) dev.awaken.core.api.LootApi.owe(p, hoardChest, hoard);
+        if (main) dev.awaken.core.api.LootApi.gateCleared(p, hoardGrade);
         LordPay.start(p, landing);
         if (main) {
             dev.awaken.core.api.ArmsApi.lordSpoils(p, plan.rank().label, plan.theme().id); // Spoils: a weapon of the Lord's style, by rank (docs/arms-progression/PLAN.md §3.7)
@@ -730,10 +755,16 @@ public final class Runs {
             bankSatchel(p, g, run, "c" + label(run.area, run.floor), "clone", "");
         }
         List<ItemStack> kept = satchelOnDeath(run, diff);
+        // what you left in chests goes the Satchel's way (Story keeps half); a fallen Lord's hoard was already won (SPEC §73.4)
+        List<ItemStack> fromChests = diff == AwakenConfig.Difficulty.STORY ? dev.awaken.core.api.LootApi.sweep(p, true) : dev.awaken.core.api.LootApi.forfeit(p);
+        if (!fromChests.isEmpty()) {
+            kept = new ArrayList<>(kept);
+            kept.addAll(fromChests);
+        }
         if (g != null && (!kept.isEmpty() || (diff == AwakenConfig.Difficulty.STORY && run.satchelXp > 0))) {
             double xp = diff == AwakenConfig.Difficulty.STORY ? run.satchelXp * 0.5 : 0;
             if (!Claims.write(p, new Claim(claimId(g, run, "d" + label(run.area, run.floor), p), p.getUUID(), g.id, kept, xp, "death",
-                    "Story mode: half of what you carried is yours."))) keepRefused(p, kept, xp, "death");
+                    diff == AwakenConfig.Difficulty.STORY ? "Story mode: half of what you carried is yours." : "The Lord's hoard was already yours."))) keepRefused(p, kept, xp, "death");
         }
         run.satchelXp = 0;
         if (diff != AwakenConfig.Difficulty.STORY) Progression.fracture(p, FRACTURE_TICKS);
