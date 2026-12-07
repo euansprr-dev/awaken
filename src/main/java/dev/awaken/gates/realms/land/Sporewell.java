@@ -163,7 +163,8 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
         // a ledge over a drop is bare earth, so the mossy stretch that gives way can be told from it
         if (part instanceof Shaft) return m.loam;
         // a lane is trodden earth, and the moss is in the hollows beside it: the way is the dark line between two glows
-        if (walls && part instanceof Sculpt s) return s.hollow(x, y + 1, z) ? m.moss : m.loam;
+        // (not to a ruled edge: it thins out in a hollow's far end and comes a cell into the lane where it is thickest)
+        if (walls && part instanceof Sculpt s) return patch.get(x / 4.5 + 40, z / 4.5) > (s.hollow(x, y + 1, z) ? -0.25 : 0.55) ? m.moss : m.loam;
         if (walls) return patch.get(x / 13.0 + 40, z / 13.0) > 0.0 ? m.moss : m.loam;
         // moss in beds on dark earth (all moss, the floor was one bright speckle from wall to wall)
         return patch.get(x / 9.0 + 40, z / 9.0) > -0.05 ? m.moss : m.loam;

@@ -1071,6 +1071,11 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
         return heartDoor == null || !in(heartDoor, x, y, z);
     }
 
+    /** Whether a cell is where a door shuts. */
+    public final boolean shuts(int x, int y, int z) {
+        return inDoor(x, y, z) || heartDoor != null && in(heartDoor, x, y, z);
+    }
+
     /** Whether a column is five from every door of a room and two and a half off the worn way from each to the middle. */
     private static boolean clearOfDoors(Cave room, int x, int z) {
         for (int[] d : room.doors) {

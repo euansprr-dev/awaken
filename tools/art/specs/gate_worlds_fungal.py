@@ -18,9 +18,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _gw_kit as K  # noqa: E402
 
 RAMPS = {
-    "frock": ["#16101c", "#20172a", "#2b1f37", "#382945", "#463453", "#574263"],
+    "frock": ["#1b1624", "#292136", "#372d47", "#433754", "#504362", "#655779"],
     "fvein": ["#1f6a66", "#36a89a", "#6fe0c8", "#c8fff0"],
-    "floam": ["#0f0a0e", "#181115", "#22191c", "#2d2225", "#392c2e"],
+    "floam": ["#1c151a", "#2a2025", "#392c31", "#47383d", "#54444a"],
     "fmoss": ["#0d2426", "#133638", "#1a4a4a", "#24605c", "#307a70", "#3e9486"],
     "fstem": ["#7c7282", "#968c9b", "#b0a7b4", "#c8c0ca", "#dcd6dd", "#ece8ed"],
     "fcap": ["#22092e", "#331043", "#47185a", "#5d2274", "#762f8e", "#9248a8"],
@@ -34,12 +34,21 @@ def _P():
     return K.px(RAMPS)
 
 
-def tex_rock(P):
-    c = K.noisy(P, "frock", "rock", scale=3, lo=1, span=4)
+def tex_rock(P, n=0):
+    """The gate's stone, which is most of every wall (SPEC 50.9 "Walls"): four of it, mixed by the block's place, so no mark
+    comes back on every block. Only the last has a crack, short and soft, and it is one block in ten."""
     rp = P.ramp("frock")
-    K.lines(c, K.walk(P, "rock-crack", 3, 6, turn=0.6), rp[0])
-    for x, y in ((3, 4), (11, 9), (6, 13)):
-        c.blend(x, y, rp[5], 0.5)
+    rng = P.rng_for("gw", "frock", f"rock-{n}")
+    # fine grain only: a blotch as big as half the block would show every block's edges
+    fine, lie = P.value_noise(16, 16, rng, scale=8, octaves=2), P.value_noise(16, 16, rng, scale=5, octaves=2)
+    c = P.Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            v = 0.55 * fine[y][x] + 0.45 * lie[y][(x // 2) % 16] + (rng.random() - 0.5) * 0.14
+            # levelled, so every one of the four is as bright as the next
+            c.set(x, y, rp[2 if v < 0.36 else 3 if v < 0.62 else 4])
+    if n == 3:
+        K.lines(c, K.walk(P, "rock-crack-soft", 1, 6, turn=0.6), rp[1])
     return c
 
 
@@ -216,6 +225,8 @@ def textures():
     P = _P()
     t = {}
     t["fungal_rock"] = tex_rock(P)
+    for n in (1, 2, 3):
+        t[f"fungal_rock_{n}"] = tex_rock(P, n)
     t["fungal_rock_veined"], t["fungal_rock_veined_glow"] = tex_veined(P)
     t["fungal_loam"] = tex_loam(P)
     t["fungal_moss_top"], t["fungal_moss_top_glow"], t["fungal_moss"], t["fungal_moss_glow"] = tex_moss(P)
@@ -262,7 +273,8 @@ SHELF_GILLS = [(3, 8, 5, 13, 10, 16), (6, 3, 10, 12, 4, 16)]
 
 def models():
     m = {}
-    m["fungal_rock"] = K.cube_model("fungal_rock")
+    for n in ("fungal_rock", "fungal_rock_1", "fungal_rock_2", "fungal_rock_3"):
+        m[n] = K.cube_model(n)
     m["fungal_rock_veined"] = K.cube_model("fungal_rock_veined", glow=True)
     m["fungal_loam"] = K.cube_model("fungal_loam")
     m["fungal_moss"] = K.cube_model("fungal_moss", glow=True, top="fungal_moss_top", bottom="fungal_loam")
@@ -300,6 +312,7 @@ def models():
 
 def states():
     s = {n: K.simple_state(n) for n in BLOCKS if n not in ("glowcap_stem", "spore_puffball")}
+    s["fungal_rock"] = {"variants": {"": [{"model": B + "fungal_rock" + v, "weight": w} for v, w in (("", 3), ("_1", 3), ("_2", 3), ("_3", 1))]}}
     s["glowcap_stem"] = K.axis_state("glowcap_stem")
     s["spore_puffball"] = K.lit_state("spore_puffball")
     s["glowcap_shelf"] = K.carved_state("glowcap_shelf", "facing")

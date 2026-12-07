@@ -65,7 +65,7 @@
       }
     },
     "minecraft:visual/block_light_tint": "#a8f0e0",
-    "minecraft:visual/ambient_light_color": "#2a3038"
+    "minecraft:visual/ambient_light_color": "#363e4c"
   },
   "carvers": [],
   "features": []

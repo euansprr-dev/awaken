@@ -142,7 +142,7 @@ public final class Sculpt extends CrawlLand.Part {
     }
 
     /** Every floor cut in a column (feet2, roof, wet), or an empty list. */
-    List<int[]> floors(int x, int z) {
+    public List<int[]> floors(int x, int z) {
         return cols.getOrDefault(key(x, z), List.of());
     }
 
@@ -161,6 +161,13 @@ public final class Sculpt extends CrawlLand.Part {
     boolean needed(int x, int y, int z) {
         Box[] col = wallCols.get(key(x, z));
         if (col != null) for (Box b : col) if (b.arg != GUARD && y >= b.y0 && y <= b.y1) return true;
+        return false;
+    }
+
+    /** Whether a cell is air some move goes through, or a light's: a skin puts nothing in it. */
+    public boolean kept(int x, int y, int z) {
+        if (inBoxes(keeps, keepCols, x, y, z)) return true;
+        for (int[] l : lights) if (l[0] == x && l[1] == y && l[2] == z) return true;
         return false;
     }
 

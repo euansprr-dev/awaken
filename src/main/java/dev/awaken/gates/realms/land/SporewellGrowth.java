@@ -5,8 +5,10 @@ import dev.awaken.gates.realms.kit.V;
 import dev.awaken.gates.realms.kit.crawl.CrawlLand.Arena;
 import dev.awaken.gates.realms.kit.crawl.CrawlLand.Cave;
 import dev.awaken.gates.realms.kit.crawl.CrawlLand.Part;
+import dev.awaken.gates.realms.kit.crawl.Sculpt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -16,11 +18,12 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * What grows in the Sporewells' rooms, big enough to be planned and not decided cell by cell (SPEC §50.9 "Walls"): great
+ * What grows in the Sporewells, big enough to be planned and not decided cell by cell (SPEC §50.9 "Walls"): great
  * shelves of the fungus standing out of the walls in tiers, glowcaps as tall as the room lets them be, and clusters hanging
  * from the roof. Each is dark on top and alight underneath, and they are the room's light: a few pools with dark between.
  * Everything here stands in a room's own air, joined to its rock or its floor, off the way through it and over the head of
- * anyone who walks under.
+ * anyone who walks under. A lane of beats has its own: a shelf over it every ten or so, one side and then the other, clear of
+ * every cell a move goes through, so each piece of the way is seen by one and the dark is between them.
  */
 final class SporewellGrowth {
     /** One thing grown: its cells, and which of the three blocks each is. */
@@ -35,6 +38,7 @@ final class SporewellGrowth {
     SporewellGrowth(Sporewell land, long seed) {
         this.land = land;
         for (Part p : land.parts) {
+            if (p instanceof Sculpt lane) lane(lane, new Random(seed * 7919 + lane.x0 * 31L + lane.z0));
             if (!(p instanceof Cave room)) continue;
             Random r = new Random(seed * 7919 + room.cx * 31L + room.cz);
             boolean arena = room instanceof Arena;
@@ -120,6 +124,16 @@ final class SporewellGrowth {
             }
         }
         if (!met || land.open(wx, y, wz) || !room.open(lx, y, lz) || Math.hypot(wx - room.cx, wz - room.cz) < 4) return;
+        List<int[]> cells = half(wx, y, wz, lx, lz, size, (a, b, c) -> over(room, a, b, c));
+        if (cells != null) grow(cells);
+    }
+
+    private interface Where {
+        boolean ok(int x, int y, int z);
+    }
+
+    /** Half a round of cap out of the wall at ({@code wx}, {@code wz}) from the cell beside it, where it may be; null when too little of it can. */
+    private @Nullable List<int[]> half(int wx, int y, int wz, int lx, int lz, double size, Where where) {
         // the cells of it that hang together, from the one against the wall
         List<int[]> caps = new ArrayList<>(), cells = new ArrayList<>();
         ArrayDeque<int[]> next = new ArrayDeque<>();
@@ -128,19 +142,59 @@ final class SporewellGrowth {
         seen.add(BlockPos.asLong(lx, 0, lz));
         while (!next.isEmpty()) {
             int[] c = next.poll();
-            if (Math.hypot(c[0] - wx, c[1] - wz) > size || !over(room, c[0], y, c[1])) continue;
+            if (Math.hypot(c[0] - wx, c[1] - wz) > size || !where.ok(c[0], y, c[1])) continue;
             caps.add(c);
             for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (seen.add(BlockPos.asLong(c[0] + d[0], 0, c[1] + d[1]))) next.add(new int[]{c[0] + d[0], c[1] + d[1]});
         }
         // the first cell may be beside rock only at a corner: it has to have rock against a face of it
         boolean held = false;
         for (int[] c : caps) held |= !land.open(c[0] + 1, y, c[1]) || !land.open(c[0] - 1, y, c[1]) || !land.open(c[0], y, c[1] + 1) || !land.open(c[0], y, c[1] - 1);
-        if (caps.size() < 3 || !held) return;
+        if (caps.size() < 3 || !held) return null;
         for (int[] c : caps) {
             cells.add(new int[]{c[0], y, c[1], CAP});
-            if (Math.hypot(c[0] - wx, c[1] - wz) <= size - 0.8 && over(room, c[0], y - 1, c[1])) cells.add(new int[]{c[0], y - 1, c[1], GILLS});
+            if (Math.hypot(c[0] - wx, c[1] - wz) <= size - 0.8 && where.ok(c[0], y - 1, c[1])) cells.add(new int[]{c[0], y - 1, c[1], GILLS});
         }
-        grow(cells);
+        return cells;
+    }
+
+    // ---- over a lane ------------------------------------------------------------------------------------------------
+
+    private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    /** How far one shelf over a lane is from the next (a shelf's light is 12 and carries about eight to the floor). */
+    private static final double APART = 9.5, APART_SAME_SIDE = 15;
+
+    /** Shelves over a lane, each out of the wall on one side, as low as its moves let it be and never under four from the floor. */
+    private void lane(Sculpt lane, Random r) {
+        List<int[]> spots = new ArrayList<>(), made = new ArrayList<>();
+        for (int x = lane.x0; x <= lane.x1; x++) for (int z = lane.z0; z <= lane.z1; z++) for (int[] f : lane.floors(x, z)) for (int d = 0; d < 4; d++) {
+            int air = Part.airFrom(f[0]);
+            for (int y = air + 4; y < f[1]; y++) {
+                if (!overLane(lane, x, y, z) || !overLane(lane, x, y - 1, z)) continue;
+                if (!land.open(x + SIDES[d][0], y, z + SIDES[d][1])) spots.add(new int[]{x, y, z, d, r.nextInt()});
+                break;
+            }
+        }
+        // the order is the roll; what was made so far keeps the next away
+        spots.sort(java.util.Comparator.comparingInt(s -> s[4]));
+        for (int pass = 0; pass < 2; pass++) for (int[] s : spots) {
+            boolean near = false;
+            for (int[] m : made) near |= Math.sqrt(sq(m[0] - s[0]) + sq(m[2] - s[2]) + 2 * sq(m[1] - s[1])) < (m[3] == s[3] && pass == 0 ? APART_SAME_SIDE : APART);
+            if (near) continue;
+            double size = 1.7 + r.nextDouble() * 1.1;
+            List<int[]> cells = half(s[0] + SIDES[s[3]][0], s[1], s[2] + SIDES[s[3]][1], s[0], s[2], size, (x, y, z) -> overLane(lane, x, y, z));
+            if (cells != null && grow(cells)) made.add(s);
+        }
+    }
+
+    private static double sq(double d) {
+        return d * d;
+    }
+
+    /** Whether a shelf may be in a cell over a lane: its air, four or more over the floor it's over (three for what is under a cap), no cell of a move, no beat's piece, no door. */
+    private boolean overLane(Sculpt lane, int x, int y, int z) {
+        if (!lane.open(x, y, z) || lane.kept(x, y, z) || land.shuts(x, y, z)) return false;
+        for (int k = 1; k <= 3; k++) if (!lane.open(x, y - k, z)) return false;
+        return true;
     }
 
     // ---- standing ---------------------------------------------------------------------------------------------------
