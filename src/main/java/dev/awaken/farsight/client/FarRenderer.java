@@ -17,6 +17,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.awaken.compat.client.FarTerrain;
 import dev.awaken.farsight.FarColumns;
 import dev.awaken.farsight.FarLandmarks;
+import dev.awaken.farsight.FarGrove;
 import dev.awaken.farsight.FarTrees;
 import dev.awaken.farsight.Rings;
 import dev.awaken.lens.LensFarFog;
@@ -77,10 +78,10 @@ final class FarRenderer implements AutoCloseable {
     static final int TREE_VERTS = 20, TREE_INDICES = 30, COMMAND_BYTES = 20;
     private final GpuBuffer treeIndices;
     private final MappableRingBuffer treeSlots = new MappableRingBuffer(() -> "awaken far sight tree slots",
-            GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, FarField.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 16);
+            GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, FarForest.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 16);
     private final MappableRingBuffer treeCommands = new MappableRingBuffer(() -> "awaken far sight tree draws",
             GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_INDIRECT_PARAMETERS, VIEWS * TREE_RUNS * COMMAND_BYTES);
-    static final int TREE_RUNS = FarField.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 2;
+    static final int TREE_RUNS = FarForest.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 2;
 
     /**
      * One view's plan: the screen's, or a cached horizon slice's ({@link FarHorizon}). Its pieces (ring, first cell
@@ -431,7 +432,7 @@ final class FarRenderer implements AutoCloseable {
 
     /**
      * Decides this frame's tree runs: for rings 1-4, every patch in view, not wholly under the real chunks and not wholly
-     * inside the finer ring's window (its own trees stand there), draws its predicted run and its real chunks' run.
+     * where the finer ring's own trees stand, draws the trees that stand on it and those still sinking.
      */
     void planTrees(FarField field) {
         planTrees(screen, field, 0);
@@ -442,40 +443,41 @@ final class FarRenderer implements AutoCloseable {
         v.treesDrawn = 0;
         double camY = planCamY;
         float covered = planCovered, hiddenWithin = planHidden;
+        FarForest forest = field.forest;
         for (int r = Math.max(FarTrees.FIRST_RING, fromRing); r <= FarTrees.LAST_RING; r++) {
             if (!field.valid[r]) continue;
             int pb = Rings.patchBlocks(r);
-            // the finer ring's window, blocks from the camera
-            float ix0 = Float.MAX_VALUE, iz0 = Float.MAX_VALUE, ix1 = -Float.MAX_VALUE, iz1 = -Float.MAX_VALUE;
-            if (field.valid[r - 1]) {
-                ix0 = originX[r - 1];
-                iz0 = originZ[r - 1];
-                ix1 = ix0 + Rings.SIZE * Rings.cellSize(r - 1);
-                iz1 = iz0 + Rings.SIZE * Rings.cellSize(r - 1);
-            }
             for (int j = 0; j < Rings.PATCHES; j++) {
                 for (int i = 0; i < Rings.PATCHES; i++) {
                     int px = field.winX[r] + i, pz = field.winZ[r] + j, slot = Rings.slot(px, pz);
-                    int pred = field.treeCount[r][slot * 2], gen = field.treeCount[r][slot * 2 + 1];
-                    if (pred == 0 && gen == 0) continue;
+                    if (!forest.shown(r, px, pz)) continue;
+                    FarGrove grove = forest.grove(r, slot);
+                    int stand = grove.standing.length / FarTrees.INTS, sink = grove.leaving.length / FarTrees.INTS;
+                    if (stand == 0 && sink == 0) continue;
+                    // the finer ring's trees stand on all of it (its four patches there; ring 0 has none, so ring 1's stand in its
+                    // window too). By patch, in whole numbers: this was the finer window's edges in floats against the patch's,
+                    // equal on paper and rounded apart, so along ring 0's edge, 230 to 280 blocks out, whole patches of trees came
+                    // and went from frame to frame as the camera moved (Euan, 2026-12-07: "trees are glitching in and out")
+                    if (r > FarTrees.FIRST_RING && forest.shown(r - 1, px * 2, pz * 2) && forest.shown(r - 1, px * 2 + 1, pz * 2)
+                            && forest.shown(r - 1, px * 2, pz * 2 + 1) && forest.shown(r - 1, px * 2 + 1, pz * 2 + 1)) continue;
                     float ax = originX[r] + i * pb, az = originZ[r] + j * pb, bx = ax + pb, bz = az + pb;
-                    if (ax >= ix0 && az >= iz0 && bx <= ix1 && bz <= iz1) continue;
                     float fx = Math.max(Math.abs(ax), Math.abs(bx)), fz = Math.max(Math.abs(az), Math.abs(bz));
                     if (fx * fx + fz * fz < covered * covered) continue;
                     // up to the tallest far tree (canopy 255 quarter-blocks): a lower box culls a patch whose treetops are in view
-                    // while its ground is just below the frame, and its trees flicker with the camera's pitch
-                    int lo = (field.lo[r][slot] & 0xFFFF) - FarColumns.HEIGHT_BASE - 2, hi = field.top(r, slot) - FarColumns.HEIGHT_BASE + 72;
+                    // while its ground is just below the frame, and its trees flicker with the camera's pitch. And 32 either way,
+                    // as the land's own pieces: the mesh the trees stand on is another ring's in places
+                    int lo = field.bottom(r, slot) - FarColumns.HEIGHT_BASE - 32, hi = field.top(r, slot) - FarColumns.HEIGHT_BASE + 72 + 32;
                     double down = camY - lo;
                     if (fx * fx + fz * fz + down * down < hiddenWithin * (double) hiddenWithin) continue;
                     if (!v.frustum.testAab(ax, (float) (lo - camY), az, bx, (float) (hi - camY), bz)) continue;
                     // every tree on it gone behind the fog (its own ground's height, as the shader takes it: no higher than the top)
                     if (hidden(ax, az, bx, bz, (float) (hi - camY), LensFarFog.TREES_TO)) continue;
                     for (int layer = 0; layer < 2; layer++) {
-                        int n = layer == 0 ? pred : gen;
+                        int n = layer == 0 ? stand : sink;
                         if (n == 0) continue;
                         int k = v.treeDraws++;
                         v.treeCount[k] = n * TREE_INDICES;
-                        v.treeVertex[k] = FarField.treeRun(r, slot, layer == 1) * FarTrees.MAX * TREE_VERTS;
+                        v.treeVertex[k] = FarForest.run(r, slot, layer == 1) * TREE_VERTS;
                         v.treeRing[k] = r;
                         v.treeX[k] = ax;
                         v.treeZ[k] = az;
@@ -612,7 +614,7 @@ final class FarRenderer implements AutoCloseable {
                     int wx = field.winX[r] + i, wz = field.winZ[r] + j;
                     if (!field.has(r, wx, wz)) continue;
                     int slot = Rings.slot(wx, wz);
-                    lo = Math.min(lo, (field.lo[r][slot] & 0xFFFF) - FarColumns.HEIGHT_BASE);
+                    lo = Math.min(lo, field.bottom(r, slot) - FarColumns.HEIGHT_BASE);
                     hi = Math.max(hi, field.top(r, slot) - FarColumns.HEIGHT_BASE);
                 }
             }
@@ -659,7 +661,7 @@ final class FarRenderer implements AutoCloseable {
                 int wx = field.winX[r] + px, wz = field.winZ[r] + pz;
                 if (!field.has(r, wx, wz)) return Long.MIN_VALUE;
                 int slot = Rings.slot(wx, wz);
-                lo = Math.min(lo, (field.lo[r][slot] & 0xFFFF) - FarColumns.HEIGHT_BASE);
+                lo = Math.min(lo, field.bottom(r, slot) - FarColumns.HEIGHT_BASE);
                 hi = Math.max(hi, field.top(r, slot) - FarColumns.HEIGHT_BASE);
             }
         }
@@ -745,7 +747,7 @@ final class FarRenderer implements AutoCloseable {
                 }
             }
         }
-        // the trees' patch origins (every view's runs read them) and each view's indirect draws
+        // the trees' patch origins and how their changes stand (every view's runs read them) and each view's indirect draws
         boolean anyTrees = screen.treeDraws > 0;
         for (int k = 0; k < slices; k++) anyTrees |= horizon.views[k].treeDraws > 0;
         GpuBuffer commands = treeCommands.currentBuffer();
@@ -756,9 +758,9 @@ final class FarRenderer implements AutoCloseable {
                     int pb = Rings.patchBlocks(r);
                     for (int j = 0; j < Rings.PATCHES; j++) {
                         for (int i = 0; i < Rings.PATCHES; i++) {
-                            int px = field.winX[r] + i, pz = field.winZ[r] + j;
-                            int at = ((r - FarTrees.FIRST_RING) * Rings.PATCHES * Rings.PATCHES + Rings.slot(px, pz)) * 16;
-                            d.putInt(at, px * pb).putInt(at + 4, pz * pb).putInt(at + 8, r).putInt(at + 12, 0);
+                            int px = field.winX[r] + i, pz = field.winZ[r] + j, slot = Rings.slot(px, pz);
+                            int at = ((r - FarTrees.FIRST_RING) * Rings.PATCHES * Rings.PATCHES + slot) * 16;
+                            d.putInt(at, px * pb).putInt(at + 4, pz * pb).putInt(at + 8, r).putInt(at + 12, field.forest.state(r, slot));
                         }
                     }
                 }
@@ -875,7 +877,7 @@ final class FarRenderer implements AutoCloseable {
         pass.setUniform("Projection", projection);
         pass.setUniform("Fog", RenderSystem.getShaderFog());
         pass.setUniform("FarFrame", frame);
-        pass.setUniform("Trees", field.trees);
+        pass.setUniform("Trees", field.forest.trees);
         pass.setUniform("TreeSlots", treeSlots.currentBuffer());
         pass.setUniform("ShadeSampler", field.shadeView, nearest);
         pass.setUniform("GenHeightSampler", field.genHeightView, nearest);

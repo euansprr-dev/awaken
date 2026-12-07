@@ -88,6 +88,14 @@ final class VoxelLayer implements AutoCloseable {
     private final Long2IntOpenHashMap slotOf = new Long2IntOpenHashMap();
     private final it.unimi.dsi.fastutil.longs.LongOpenHashSet pinned = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private long quadsKept;
+    /**
+     * How near the farthest chunk let go for want of room lies (blocks), eased out again as there is some: no chunk is read
+     * back from disk past it. Without it the farthest ones were let go, read back within ten seconds, shown and let go
+     * again, over and over, once {@link #MAX_QUADS} was full.
+     */
+    private float room = KEEP;
+    /** Chunks let go for want of room (status). */
+    int crowdedOut;
     private double lastCamX, lastCamZ;
     private final IntArrayList freeSlots = new IntArrayList();
     private int nextSlot;
@@ -346,12 +354,18 @@ final class VoxelLayer implements AutoCloseable {
             order[i] = (long) Math.min(Integer.MAX_VALUE, (long) Math.sqrt(dx * dx + dz * dz)) << 32 | live.getInt(i);
         }
         java.util.Arrays.sort(order);
+        if (quadsKept < MAX_QUADS * 4 / 5) room = Math.min(KEEP, room + 16f);
         for (int i = n - 1; i >= 0; i--) {
             int s = (int) order[i];
             Chunk c = chunks[s];
             long key = ChunkPos.pack(c.cx, c.cz);
             if (pinned.contains(key)) continue;
-            if ((order[i] >>> 32) <= KEEP && quadsKept <= MAX_QUADS) break;
+            float away = order[i] >>> 32;
+            if (away <= KEEP) {
+                if (quadsKept <= MAX_QUADS) break;
+                room = Math.min(room, away - 32f);
+                crowdedOut++;
+            }
             release(c);
             chunks[s] = null;
             live.rem(s);
@@ -363,8 +377,23 @@ final class VoxelLayer implements AutoCloseable {
         }
     }
 
+    /** How far a chunk may lie to be read back from disk (blocks). */
+    float room() {
+        return room;
+    }
+
+    /** What City Sight has of a chunk, in words ({@code farsight look}). */
+    String describe(int cx, int cz) {
+        int s = slotOf.getOrDefault(ChunkPos.pack(cx, cz), -1);
+        Chunk c = s < 0 ? null : chunks[s];
+        if (c == null) return "no blocks of this chunk";
+        return String.format(java.util.Locale.ROOT, "its blocks for %.1f s, %s", (net.minecraft.util.Util.getMillis() - c.appeared) / 1000.0,
+                (coverShown[(cz & 255) << 8 | (cx & 255)] & 255) == 255 ? "drawn" : coverShown[(cz & 255) << 8 | (cx & 255)] == 0 ? "not drawn" : "dissolving in");
+    }
+
     /** Forgets every chunk (a new world, a resource reload). */
     void clear() {
+        room = KEEP;
         for (int s : live) {
             Chunk c = chunks[s];
             if (c != null) release(c);

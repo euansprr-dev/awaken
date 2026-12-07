@@ -7,7 +7,6 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.awaken.Awaken;
 import dev.awaken.farsight.FarColumns;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import dev.awaken.farsight.FarStore;
 import dev.awaken.farsight.FarTrees;
 import dev.awaken.farsight.FarWorkers;
@@ -52,8 +51,8 @@ final class FarField implements AutoCloseable {
     private final AtomicLongArray[] expect = new AtomicLongArray[Rings.RINGS];
     private final boolean[][] asked = new boolean[Rings.RINGS][SLOTS];
     final boolean[][] ready = new boolean[Rings.RINGS][SLOTS];
-    /** Lowest and highest top per slot (whole blocks + {@link FarColumns#HEIGHT_BASE}): predicted, and the generated layer's. */
-    final short[][] lo = new short[Rings.RINGS][SLOTS], hi = new short[Rings.RINGS][SLOTS], genHi = new short[Rings.RINGS][SLOTS];
+    /** Lowest and highest top per slot (whole blocks + {@link FarColumns#HEIGHT_BASE}): predicted, and the generated layer's (0: not in). */
+    private final short[][] lo = new short[Rings.RINGS][SLOTS], hi = new short[Rings.RINGS][SLOTS], genLo = new short[Rings.RINGS][SLOTS], genHi = new short[Rings.RINGS][SLOTS];
     /** Slots still to arrive per ring (hidden ones excluded). */
     final int[] missing = new int[Rings.RINGS];
     /** Generated-layer jobs per slot: 0 none queued, 1 queued, 2 queued and asked again since (run it once more). */
@@ -66,19 +65,8 @@ final class FarField implements AutoCloseable {
     int genAsked, genUploaded;
     volatile int epoch;
 
-    /**
-     * The far forests ({@link FarTrees}): per ring 1-4 slot, two runs of {@link FarTrees#MAX} trees (predicted, then the
-     * real chunks'), 16 bytes each, in one texel buffer the tree shader reads; and how many each run holds.
-     */
-    final GpuBuffer trees;
-    final int[][] treeCount = new int[Rings.RINGS][SLOTS * 2];
-    static final int TREE_BYTES = 16, TREE_RINGS = FarTrees.LAST_RING - FarTrees.FIRST_RING + 1;
-    private final ByteBuffer treeStaging = MemoryUtil.memAlloc(FarTrees.MAX * TREE_BYTES).order(ByteOrder.LITTLE_ENDIAN);
-
-    /** A tree run's index in the buffer (runs of {@link FarTrees#MAX} trees). */
-    static int treeRun(int ring, int slot, boolean generated) {
-        return ((ring - FarTrees.FIRST_RING) * SLOTS + slot) * 2 + (generated ? 1 : 0);
-    }
+    /** The far forests: rings 1-4's trees. */
+    final FarForest forest = new FarForest();
 
     private final ByteBuffer zeros, staging;
     private final FarWorkers.Wanted wanted = this::wanted;
@@ -104,8 +92,6 @@ final class FarField implements AutoCloseable {
         genInfoView = device.createTextureView(genInfo);
         genCrownView = device.createTextureView(genCrown);
         shadeView = device.createTextureView(shade);
-        trees = device.createBuffer(() -> "awaken far sight trees", GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,
-                (long) TREE_RINGS * SLOTS * 2 * FarTrees.MAX * TREE_BYTES);
         for (int r = 0; r < Rings.RINGS; r++) {
             expect[r] = new AtomicLongArray(SLOTS);
             for (int i = 0; i < SLOTS; i++) expect[r].set(i, NONE);
@@ -132,7 +118,8 @@ final class FarField implements AutoCloseable {
                 asked[r][i] = false;
                 genQueued[r][i] = 0;
                 genHi[r][i] = 0;
-                treeCount[r][i * 2] = treeCount[r][i * 2 + 1] = 0;
+                genLo[r][i] = lo[r][i] = hi[r][i] = 0;
+                forest.reset(r, i, 0, 0);
             }
         }
         clearAll();
@@ -181,7 +168,9 @@ final class FarField implements AutoCloseable {
             for (int i = 0; i < Rings.PATCHES; i++) {
                 int px = nx + i, pz = nz + j, slot = Rings.slot(px, pz);
                 long key = Rings.key(px, pz);
-                boolean isHidden = isHidden(px, pz, pb, cx, cz, hidden) || covered(ring, px, pz, pb);
+                // (ring 0 has no trees of its own: ring 1's stand in its window too, so ring 1 is asked for there, after the rest)
+                boolean inside = covered(ring, px, pz, pb);
+                boolean isHidden = isHidden(px, pz, pb, cx, cz, hidden) || inside && ring != FarTrees.FIRST_RING;
                 if (expect[ring].get(slot) != key) {
                     // a slot that held another patch is zeroed now; a fresh one already is (reset clears the atlases)
                     if (expect[ring].getAndSet(slot, key) != NONE) {
@@ -194,19 +183,22 @@ final class FarField implements AutoCloseable {
                     asked[ring][slot] = false;
                     genQueued[ring][slot] = 0;
                     genHi[ring][slot] = 0;
-                    treeCount[ring][slot * 2] = treeCount[ring][slot * 2 + 1] = 0;
+                    // (and the last patch's heights: kept, they culled the new one's trees by the old one's hills)
+                    genLo[ring][slot] = lo[ring][slot] = hi[ring][slot] = 0;
+                    forest.reset(ring, slot, px, pz);
                 }
                 if (ready[ring][slot] || isHidden) continue;
                 missingNow++;
                 if (asked[ring][slot]) continue;
                 asked[ring][slot] = true;
                 // coarsest ring first (the horizon in a second), then nearest the camera
-                float priority = priority(ring, px, pz, camX, camZ);
+                float priority = priority(ring, px, pz, camX, camZ) + (inside ? 512f : 0f);
                 workers.submit(level, ring, px, pz, epoch, priority, wanted);
                 if (store != null && store.mayHave((px * Rings.PATCH - 1) * Rings.cellSize(ring), (pz * Rings.PATCH - 1) * Rings.cellSize(ring),
                         (px + 1) * pb, (pz + 1) * pb)) {
                     genQueued[ring][slot] = 1;
                     genAsked++;
+                    forest.awaitReal(ring, slot);
                     workers.submitGenerated(level, ring, px, pz, epoch, priority - 0.5f, wanted);
                 }
             }
@@ -268,6 +260,7 @@ final class FarField implements AutoCloseable {
                     }
                     genQueued[r][slot] = 1;
                     genAsked++;
+                    forest.awaitReal(r, slot);
                     workers.submitGenerated(level, r, px, pz, epoch, priority(r, px, pz, camX, camZ) - 0.5f, wanted);
                 }
             }
@@ -304,16 +297,17 @@ final class FarField implements AutoCloseable {
             boolean more = genQueued[p.ring][slot] == 2;
             genQueued[p.ring][slot] = 0;
             again = more;
+            forest.arrived(p, slot);
             if (p.range < 0) return true;
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             uploadHeights(enc, genHeight, p.height, x, y);
             upload(enc, genColour, p.colour, x, y);
             upload(enc, genInfo, p.info, x, y);
             upload(enc, genCrown, p.crown, x, y);
-            uploadTrees(enc, p, slot, true);
             genUploaded++;
-            // a built-up patch can stand above its prediction: culling assumes the higher of the two
+            // a built-up patch can stand above its prediction, a valley lie under it: culling takes both
             genHi[p.ring][slot] = (short) (p.range & 0xFFFF);
+            genLo[p.ring][slot] = (short) (p.range >>> 16);
             dirty |= 1 << p.ring;
             return true;
         }
@@ -328,7 +322,7 @@ final class FarField implements AutoCloseable {
         upload(enc, colour, p.colour, x, y);
         upload(enc, info, p.info, x, y);
         upload(enc, crown, p.crown, x, y);
-        uploadTrees(enc, p, slot, false);
+        forest.arrived(p, slot);
         ready[p.ring][slot] = true;
         lo[p.ring][slot] = (short) (p.range >>> 16);
         hi[p.ring][slot] = (short) (p.range & 0xFFFF);
@@ -345,17 +339,6 @@ final class FarField implements AutoCloseable {
         for (int t : texels) staging.putInt(t);
         staging.flip();
         enc.writeToTexture(into, staging, 0, 0, x, y, Rings.PATCH, Rings.PATCH);
-    }
-
-    private void uploadTrees(CommandEncoder enc, FarWorkers.Patch p, int slot, boolean generated) {
-        if (!FarTrees.plants(p.ring)) return;
-        treeCount[p.ring][slot * 2 + (generated ? 1 : 0)] = p.treeCount;
-        if (p.treeCount == 0) return;
-        treeStaging.clear();
-        for (int i = 0; i < p.treeCount * FarTrees.INTS; i++) treeStaging.putInt(p.trees[i]);
-        treeStaging.flip();
-        long at = (long) treeRun(p.ring, slot, generated) * FarTrees.MAX * TREE_BYTES;
-        enc.writeToBuffer(trees.slice(at, (long) p.treeCount * TREE_BYTES), treeStaging);
     }
 
     private void uploadHeights(CommandEncoder enc, GpuTexture into, int[] texels, int x, int y) {
@@ -376,18 +359,23 @@ final class FarField implements AutoCloseable {
         return Math.max(hi[ring][slot] & 0xFFFF, genHi[ring][slot] & 0xFFFF);
     }
 
+    /** The slot's lowest top (whole blocks + base), the generated layer's if that lies lower. */
+    int bottom(int ring, int slot) {
+        int guess = lo[ring][slot] & 0xFFFF, real = genLo[ring][slot] & 0xFFFF;
+        return guess == 0 || real == 0 ? guess + real : Math.min(guess, real);
+    }
+
     int memoryBytes() {
-        return WIDTH * HEIGHT * (2 * 2 + 4 * 7) + (int) trees.size();
+        return WIDTH * HEIGHT * (2 * 2 + 4 * 7) + (int) forest.trees.size();
     }
 
     @Override
     public void close() {
         for (GpuTextureView v : new GpuTextureView[]{heightView, colourView, infoView, crownView, genHeightView, genColourView, genInfoView, genCrownView, shadeView}) v.close();
         for (GpuTexture t : new GpuTexture[]{height, colour, info, crown, genHeight, genColour, genInfo, genCrown, shade}) t.close();
-        trees.close();
+        forest.close();
         MemoryUtil.memFree(zeros);
         MemoryUtil.memFree(staging);
-        MemoryUtil.memFree(treeStaging);
         Awaken.LOG.info("[farsight] released the ring atlases");
     }
 }
