@@ -36,6 +36,8 @@ public final class Growth {
     private static final int STEM = 0, CAP = 1, GILLS = 2, LIGHT = 3;
     /** The light between the pools: unseen, and low enough that a pool still reads as one, so the rock's shape is seen everywhere. */
     private static final BlockState FILL = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 10);
+    /** The same in a kind that grows no pools of its own. */
+    private static final BlockState FILL_ALONE = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12);
     private static final double FILL_APART = 7;
 
     private final GeneratedCrawl<?> land;
@@ -84,7 +86,7 @@ public final class Growth {
 
     /** The dim light, after everything: it is only ever in air that nothing else wanted, so nothing hung is cut short by it. */
     void fill(V v) {
-        for (int[] c : fills) v.add(c[0], c[1], c[2], FILL);
+        for (int[] c : fills) v.add(c[0], c[1], c[2], kind == null ? FILL_ALONE : FILL);
     }
 
     /** Puts it in, if every one of its cells is the room's own air and nothing's there yet. */

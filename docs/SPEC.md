@@ -24407,13 +24407,13 @@ first, then asked for "all the others in that one change": they hold for every r
    gap. A cell of rock stands between it and anything else open. Then `MoveProof` runs again on the line as cut; a line that
    fails keeps its flat walls and the bench names it (`flat walls`). In a kind that was built (`wild()` under 0.5) the same is done
    by rule: recesses one deep between piers a `bay()` apart (5 unless the kind says), under a straight lintel, and a roof one
-   higher between the piers. Nothing with a body stands in a hollow within two cells of a step up (`CrawlLand.underStep`): packed
-   snow or a candle there was a stair beside a mantle, and the bench called the mantle needless.
+   higher between the piers. Nothing with a body, and nothing to climb, stands in a hollow within two cells of a step up
+   (`CrawlLand.underStep`): packed snow or a candle there was a stair beside a mantle, and kelp a ladder, and the bench called the mantle needless.
 4. **The light is in few places.** What is lit is grown or hung in groups with dark between them, each lighting the rock round it,
    over a biome whose ambient light is at or over BAR.md's floor. Each piece of a lane is seen from at least one of them: where
    the next pool is has to be plain from the last one. `Growth` sets the pools in a kind that has something to grow (`growth()`:
    what it stands on, what lies over it, what is lit under it), as shelves out of the walls; and in every kind it sets an unseen
-   light of 10 about every seven blocks, last of all, so the shape of the rock is seen between the pools.
+   light of 10 (12 in a kind that grows nothing) about every seven blocks, last of all, so the shape of the rock is seen between the pools.
 
 What each kind's walls are, and what `inWall` lets into them because it was put there by whoever built the place:
 
