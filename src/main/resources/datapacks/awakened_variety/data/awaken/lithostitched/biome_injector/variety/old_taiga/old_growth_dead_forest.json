@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": [
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga"
+  ],
+  "replacement": "biomesoplenty:old_growth_dead_forest",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": -0.039
+    },
+    "awaken:variety/pick": {
+      "min_inclusive": 0.121,
+      "max_inclusive": 0.262
+    }
+  }
+}

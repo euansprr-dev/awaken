@@ -165,10 +165,11 @@ def build():
             write(f"{PACK}/worldgen/placed_feature/ground/{pid}.json", doc)
             names.append(f"awaken:ground/{pid}")
             count += 1
-        # a biome holder set is one tag, one id or a list of ids: tags and the id list each get a modifier
+        # a group named by ids is the tag awaken:ground/<group>, so a mod's biome can join it (tools/terrain/biomes.py, MODDED)
         ids = [b for b in biomes if not b.startswith("#")]
-        sets = ([ids if len(ids) > 1 else ids[0]] if ids else []) + [b for b in biomes if b.startswith("#")]
-        for k, bs in enumerate(sets):
+        if ids:
+            write(f"{PACK}/tags/worldgen/biome/ground/{group}.json", {"values": [opt(b) for b in ids]})
+        for k, bs in enumerate(([f"#awaken:ground/{group}"] if ids else []) + [b for b in biomes if b.startswith("#")]):
             write(f"{PACK}/neoforge/biome_modifier/ground/floor_{group}{'' if k == 0 else '_' + str(k)}.json", {
                 "type": "neoforge:add_features", "biomes": bs, "features": names, "step": "vegetal_decoration"})
     # the palette as data for the tests

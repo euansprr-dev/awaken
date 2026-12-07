@@ -15,7 +15,8 @@
     "tools": "Profiling.",
     "world": "New terrain (Tectonic). Only ever installed into a fresh game folder (tools/play.sh --pack): it would seam existing worlds.",
     "soundspike": "World sound spike only (docs/sound/PLAN.md §11): Tread Lightly and Immersive Thunder Reforged beside Sound Physics. Never installed by tools/play.sh.",
-    "chill": "Building, decorating and playing together: Euan's picks of 6 Dec 2026 (docs/chill-mods/index.html, SPEC 14.1). Immersive Melodies and Drink Beer Refill wait for a newer NeoForge."
+    "chill": "Building, decorating and playing together: Euan's picks of 6 Dec 2026 (docs/chill-mods/index.html, SPEC 14.1). Immersive Melodies and Drink Beer Refill wait for a newer NeoForge.",
+    "variety": "More to stumble on: Euan's variety picks of 7 Dec 2026 (docs/variety-mods/index.html, SPEC 14.2). Friends and Foes is out (its creatures don't move as well as ours)."
   },
   "mods": [
     {
@@ -247,9 +248,10 @@
     {
       "slug": "puzzles-lib",
       "profiles": [
-        "chill"
+        "chill",
+        "variety"
       ],
-      "why": "Library for the diagonal fences, walls, windows and Straw Statues. Pinned to 26.3.15 (14 Oct): 26.3.19 needs NeoForge 26.3.0.102, newer than ours.",
+      "why": "Library for the diagonal fences, walls, windows and Straw Statues, and for Climate Rivers. Pinned to 26.3.15 (14 Oct): 26.3.19 needs NeoForge 26.3.0.102, newer than ours.",
       "pin": "~26.3.15"
     },
     {
@@ -553,6 +555,209 @@
         "chill"
       ],
       "why": "Fantasy's Furniture set: Bone."
+    },
+    {
+      "slug": "biomes-o-plenty",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Fifty new lands and 13 woods (Euan's variety picks, 7 Dec 2026). Awaken places its overworld lands itself (datapacks/awakened_variety), so its own region weights are 0."
+    },
+    {
+      "slug": "macaws-biomes-o-plenty",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Macaw's roofs, bridges, doors and furniture in Biomes O' Plenty's woods."
+    },
+    {
+      "slug": "nyctophobia",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Dark, foggy lands built from vanilla blocks. Awaken places them itself, like Biomes O' Plenty's."
+    },
+    {
+      "slug": "ecologics",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Coconut palms, walnut woods and small updates to vanilla biomes. Its creatures are switched off (below our animation bar)."
+    },
+    {
+      "slug": "climate-rivers",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Rivers that change with the climate they run through."
+    },
+    {
+      "slug": "snow-under-trees",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Snow on the ground under trees in snowy lands."
+    },
+    {
+      "slug": "alexs-caves-continued",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Six rare cave worlds. Awaken gives it back the dimension Lithostitched's wrapper hides from it (variety.AlexsCaves)."
+    },
+    {
+      "slug": "better-archeology",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Ruins, fossils and artefacts to dig up."
+    },
+    {
+      "slug": "little-joys",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Small things to find while you travel. Its fallen stars are off (we have our own)."
+    },
+    {
+      "slug": "not-enough-trials",
+      "profiles": [
+        "variety"
+      ],
+      "why": "More trial chamber rooms and spawners."
+    },
+    {
+      "slug": "dungeons-and-taverns-ancient-city-overhaul",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Bigger, better ancient cities."
+    },
+    {
+      "slug": "dungeons-and-taverns-stronghold-overhaul",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Bigger, better strongholds."
+    },
+    {
+      "slug": "decubed-dungeons",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Small dungeons that aren't cubes."
+    },
+    {
+      "slug": "moogs-voyager-structures",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Eighty small places across every land."
+    },
+    {
+      "slug": "mbs-moogs-bountiful-structures",
+      "profiles": [
+        "variety"
+      ],
+      "why": "The same for Biomes O' Plenty's lands."
+    },
+    {
+      "slug": "mos-moogs-ocean-structures",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Places on, under and beside the sea."
+    },
+    {
+      "slug": "hopo-better-underwater-ruins",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Better ocean ruins."
+    },
+    {
+      "slug": "hopo-better-ruined-portals",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Better ruined portals, different in each land."
+    },
+    {
+      "slug": "explorify",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Vanilla-style camps, wells and small ruins."
+    },
+    {
+      "slug": "formations-overworld",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Rock formations, graves and ruins."
+    },
+    {
+      "slug": "the-graveyard-fabric",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Crypts, graveyards and the haunted house. Its reaper, wraith and nightmare don't spawn (below our animation bar)."
+    },
+    {
+      "slug": "structure-layout-optimizer",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Makes jigsaw structures place faster, which pays for the new ones."
+    },
+    {
+      "slug": "naturalist",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Real animals with real behaviour. The ones that double ours are off (deer, bears, boars, ducks, insects)."
+    },
+    {
+      "slug": "variants-and-ventures",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Gelid, Thicket, Verdant and Murk: zombies and skeletons of a land, drawn on vanilla's bodies so Fresh Animations moves them."
+    },
+    {
+      "slug": "betternether-neoforge",
+      "profiles": [
+        "variety"
+      ],
+      "why": "A Nether with twenty lands instead of five. Its creatures below our bar are off."
+    },
+    {
+      "slug": "mns-moogs-nether-structures",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Places in the Nether."
+    },
+    {
+      "slug": "lootr",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Each player gets their own loot in found chests. Our one-off chests stay as they are."
+    },
+    {
+      "slug": "crop-and-kettle",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Crops, cooking and kettles."
+    },
+    {
+      "slug": "dawn-of-time",
+      "profiles": [
+        "variety"
+      ],
+      "why": "Building sets from Japan, France, Greece, Persia and the Maya."
     }
   ],
   "configs": [

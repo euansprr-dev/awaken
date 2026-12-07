@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": "minecraft:windswept_forest",
+  "replacement": "biomesoplenty:jade_cliffs",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": 0.0
+    },
+    "awaken:variety/pick": {
+      "max_inclusive": 0.0
+    }
+  }
+}
