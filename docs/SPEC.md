@@ -28100,3 +28100,25 @@ the shaft of before), `beats_old_plans_unchanged`,
 A beat with no shape logs each size it tried and why (`Beats.whyNoShape`, `[beats] no shape:`); a crawl that doesn't walk
 logs where the walk stops on each line (`WalkCheck.stuck`, `[beats] stuck:`: the move whose end nothing stands on, or the
 nearest cell stood in with the columns round it).
+
+## 73. Worth Opening: the loot of AWAKEN and its pack (plan docs/loot/PLAN.md, page https://claude.ai/artifact/LehfnUoBcFjKx5cirnvvWU; Euan approved all twelve decisions on 7 Dec 2026: "all yes, go ahead with the full plan")
+
+Found gives identity, the forge gives power. The forge stays the only way to raise a weapon's tier; chests give what a
+forge cannot make. Module `dev.awaken.loot`, API `dev.awaken.core.api.LootApi`. Built in the plan's stages; each
+stage's rules are written here in the commit that builds it.
+
+### 73.1 Loot tables are written in 26.3's grammar (Stage 0)
+
+Minecraft 26.3 reads `modifier` and `condition` in a loot table, a pool and an entry (`LootTable`, `LootPool`,
+`LootPoolEntryContainer`). 1.21's `functions` and `conditions` are unknown keys to those codecs and are skipped without an
+error: a count is never set and a condition never checked. Until 7 Dec 2026, 833 of our tables were still written the
+old way (44 chest, find and dig tables, where every stack paid one item; 789 block tables, where a double slab dropped
+one slab, a shears-only plant dropped to any tool and a block's count was ignored).
+
+- A function `{"function": T, "conditions": [...], ...}` is `{"type": T, "condition": ..., ...}`. One is written as an
+  object under `modifier`, several as a list.
+- A condition `{"condition": T, ...}` is `{"type": T, ...}`. Several on one thing are one `minecraft:all_of` with `terms`.
+- `minecraft:block_state_property` is gone: it is `minecraft:match_block` with `blocks` and `state`.
+- Every generator that writes a loot table passes it through `tools/loot/loot_grammar.py` (`loot26`), and
+  `python3 tools/loot/loot_grammar.py check src/main/resources/data` lists any table still in the old grammar (none).
+  The GameTest `loot_grammar` rolls a hoard and breaks a double slab, so a table that slips back fails in the game too.

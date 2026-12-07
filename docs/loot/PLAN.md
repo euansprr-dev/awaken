@@ -1,7 +1,8 @@
 # Worth Opening: the loot plan for AWAKEN and its pack
 
 Session `loot-plan`, branch `claude/loot-plan-e6f15f`, 7 Dec 2026. Approval page: https://claude.ai/artifact/LehfnUoBcFjKx5cirnvvWU
-(`docs/loot/page.html`, a private artifact). Status: **a plan, waiting for Euan's answer. Nothing is built.**
+(`docs/loot/page.html`, a private artifact). Status: **approved by Euan, 7 Dec 2026: "all yes, go ahead with the full plan"** (all twelve decisions as recommended;
+decision 10, paid paintings, no). Being built on this branch in the stages of §6; SPEC §73 carries the rules as each lands.
 Tools used for every number below: `tools/loot/` (`roll.py`, `summ.py`, `pace.py`).
 
 ## 1. Understanding and success contract

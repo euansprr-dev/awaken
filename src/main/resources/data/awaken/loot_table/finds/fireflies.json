@@ -3,16 +3,14 @@
     {
       "entries": [
         {
-          "functions": [
-            {
-              "count": {
-                "max": 3,
-                "min": 1,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 3,
+              "min": 1,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:glow_ink_sac",
           "type": "minecraft:item",
           "weight": 1
@@ -23,16 +21,14 @@
     {
       "entries": [
         {
-          "functions": [
-            {
-              "count": {
-                "max": 5,
-                "min": 2,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 5,
+              "min": 2,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:glowstone_dust",
           "type": "minecraft:item",
           "weight": 1
@@ -43,91 +39,79 @@
     {
       "entries": [
         {
-          "functions": [
-            {
-              "count": {
-                "max": 2,
-                "min": 1,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 2,
+              "min": 1,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:bread",
           "type": "minecraft:item",
           "weight": 6
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 3,
-                "min": 1,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 3,
+              "min": 1,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:candle",
           "type": "minecraft:item",
           "weight": 4
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 6,
-                "min": 2,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 6,
+              "min": 2,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:iron_nugget",
           "type": "minecraft:item",
           "weight": 6
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 8,
-                "min": 3,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 8,
+              "min": 3,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:arrow",
           "type": "minecraft:item",
           "weight": 5
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 3,
-                "min": 1,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 3,
+              "min": 1,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:string",
           "type": "minecraft:item",
           "weight": 4
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 2,
-                "min": 1,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 2,
+              "min": 1,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:leather",
           "type": "minecraft:item",
           "weight": 3

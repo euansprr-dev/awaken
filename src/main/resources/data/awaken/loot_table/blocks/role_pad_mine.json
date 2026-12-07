@@ -9,12 +9,10 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:smooth_stone_slab",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": 2
-            }
-          ]
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": 2
+          }
         }
       ],
       "rolls": 1

@@ -508,6 +508,8 @@ def carved_java(table):
 # ---- content ----------------------------------------------------------------------------------------------------------
 
 def write(path, data):
+    import sys as _sys; _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../loot'))
+    from loot_grammar import loot26; data = loot26(path, data)  # loot tables in the 26.3 grammar (SPEC §73.1)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump(data, f, indent=2)
