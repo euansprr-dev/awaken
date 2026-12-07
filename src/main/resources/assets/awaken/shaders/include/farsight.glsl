@@ -24,7 +24,12 @@ layout(std140) uniform FarFrame {
                         // y Sodium's render distance in blocks
     vec4 FarMist;       // valley cloud: x its floor (y), y its depth (blocks), z density per block, w how much of the sky
                         // it covers (0 none .. 1 a cloud sea)
-    vec4 FarView;       // x the screen's footprint per pixel over this target's (1 on screen; more in a cached horizon
+    vec4 FarLens;       // Lens's Air (SPEC §22 "One air to the horizon"): xyz toward its sun (under the horizon by night),
+                        // w how much of its fog this land takes (0: none, Far Sight's own air as without Lens)
+    vec4 FarLensSky;    // rgb the game's sky colour, w the rain as the Air has it
+    vec4 FarLensLand;   // a land with a sky of its own: rgb its horizon, w how far the sky is the land's
+    vec4 FarLensFog;    // x the grade's haze, y the look's hazeDesaturate, z Far Sight's air at the eye, per block
+    vec4 FarView;       // (the last: FarHorizon writes it for each slice) x the screen's footprint per pixel over this target's (1 on screen; more in a cached horizon
                         // slice, which holds more pixels per degree), y 1 drawing a horizon slice
 };
 

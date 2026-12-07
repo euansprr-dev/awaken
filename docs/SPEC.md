@@ -2708,7 +2708,9 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
     not under one), the windows of the live ring or past move, the render distance, the target's size or the FOV (by
     a quarter) change. A slice is served while the light and air it was drawn under still hold: sun (about 0.7°),
     strength, colour, haze, rain, valley cloud, Far Sight's fog, the fog's colour (it turns with the view at dawn and
-    dusk), the sky's light (lightning), the weather fog, gamma, debug views and parts; a sight effect never matches. A
+    dusk), the sky's light (lightning), the weather fog, gamma, debug views and parts, and while the land wears Lens's fog
+    (§22 "One air to the horizon") its share, its colour toward the sun and away from it (1.5/255), a land's own sky, the
+    grade's haze and the look's desaturation; a sight effect never matches. A
     far patch or a City Sight chunk (a mesh up, a dissolve's step, one let go) stales the slices it spans (or starts
     the panorama over, if that patch's land seen from its own distance leaves the band), which stay
     live until that land has been quiet 30 frames (a world still filling in is drawn live, never redrawn again and
@@ -2920,15 +2922,21 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   plants them on ring 1's cells; `docs/perf/far-sight/fs-sheets.jpg`, before above, after below): at four points along
   that edge 101-2,107 pixels of sheet before, none after. A tree planted just past the edge may now stand whole over
   the first real trees beside it, as a real tree there would.
-- **Air** (`farsight_air.glsl`): aerial perspective from an exponential atmosphere at real scale (1e-4 per block at sea
-  level, ×4 in rain; scale height 1500), toward the sun tinted by the sunlight; valley cloud, a patchy slab 40-86 above
+- **Air** (`farsight_air.glsl`): aerial perspective from an exponential atmosphere at real scale (1.5e-4 per block at sea
+  level, ×4 in rain; scale height 500), toward the sun tinted by the sunlight; valley cloud, a patchy slab 40-86 above
   sea level lying among the mountains (a sea of it at dawn, dusk and in rain), sunlit on top, over far ground only; the
   game's weather fog; the horizon melting into the sky at ring 6's reach less its lag (≈14.6 km). While Far Sight draws,
   vanilla's render-distance fog moves out to its horizon and clear-weather fog stretches to 1.6× that (rain brings 85%
-  back; fog under 200 blocks is never thinned).
+  back; fog under 200 blocks is never thinned). This is the land's air without Lens, on Swift and with the Air off. While
+  Lens's Air draws (Lite, Cinematic, Ultra), the land wears the Air's own fog in its place (`farAir`, 7 Dec; §22 "One air
+  to the horizon"): the weather fog, then the fog the real chunks get, amount and colour; the aerial perspective and the
+  horizon's melt are inside that one curve, not laid under it. The valley cloud is drawn before either.
 - **Lens**: Far Sight reports its depth through `compat.client.FarTerrain.report` and `FarTerrain.selfHazed`; Lens then
   hazes far terrain only as much as the end of the real chunks (flag 8 in params texel 0) and leaves the kilometres past
   them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds composite over far terrain past their layer.
+  With the Air on, the two agree on one fog through `FarTerrain` (7 Dec): Lens leaves the frame's Air there before the sky
+  is drawn (`air()`), Far Sight fogs its land by it and says so (`airTaken`: where its land ends, how thick its air is at
+  the eye), and Lens fogs the real chunks by the same curve in the same frame.
 - **The city** (`FarCity`, 2026-10-26, Euan's play: the ring wall vanished past the render distance): the far store
   learns real chunks as they load or save while far terrain collects, and `FarCollector` keeps track of every loaded
   chunk all along, so those loaded before (Carillon's pregeneration holds ~1,700 through the join, never saving them)
@@ -7028,6 +7036,43 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
     the eye (130-block scale: a haze that thinned over a tree's height left dark crowns on vanished trunks). It is the
     air along the view: only a camera under cover (parameter texel 21) looking at a covered point is left out. Gates
     and underwater keep the game's fog (the environmental-fog factor, as the haze had). The old haze is off under it.
+    While Far Sight draws, the amount is another curve, shared with its land: the next point.
+  - **One air to the horizon** (7 Dec; Euan: "if I have a Farsight on, the fog that we have from both light and cinematic
+    mode doesn't appear in Farsight. So like the fog just basically cuts off"; `lens_air.glsl` `airBetween`,
+    `farsight_air.glsl` `farAir`, `FarTerrain.air`, `LensClient.giveAir`; frame texel 62 zw; Lite, Cinematic, Ultra). The
+    composite fogged the real chunks and left far pixels out, and Far Sight's own air is made for kilometres: at 256
+    blocks by day the last real chunk was 65% fog and the first far land 5%. The near fog on the far land would have been
+    no better: it is whole within a kilometre, and Far Sight draws fourteen.
+    - **The curve** (p from the eye, in a straight line; H the hour's and rain's dimness, 0 a clear day to 1 at dusk):
+      a near haze that starts exactly as the Air's does (the same thickening a block: 1/280 by day, 1/150 at H 1, the
+      grade's share, thinner well above the eye) but fills to 55% by day and 70% at H 1 and no more; times Far Sight's
+      atmosphere (its density at the eye, scale height 500); times a melt into the sky over the outer half of Far
+      Sight's reach (squared, so it starts unseen). No render distance in it: the seam is the same wherever it falls.
+    - **How much fog** (the land at the eye's height, all of it: the weather fog too; 14.6 km of reach):
+
+      | | 100 | 256 | 500 | 1 km | 2 km | 4 km | 8 km | 12 km |
+      |---|---|---|---|---|---|---|---|---|
+      | Day | 27% | 47% | 57% | 63% | 69% | 79% | 91% | 98% |
+      | Dusk, dawn | 43% | 65% | 72% | 75% | 80% | 86% | 94% | 99% |
+      | Rain, day | 48% | 69% | 80% | 88% | 96% | 100% | 100% | 100% |
+
+      A peak 150 above the eye has less (4 km by day: 65% of the Air's fog where its valley has 75%), so ranges stand out
+      of their valleys.
+    - **The near look changes** while Far Sight draws (Cinematic and Lite alike, render distance 16): under 64 blocks by
+      a hundredth or two at most by day, 100 blocks 31% to 27%, 256 blocks 65% to 47%; at dusk 49% to 43% and 84% to 65%.
+      The near fog had to leave the kilometres something to thicken with.
+    - **Who lays it**: Far Sight, on its own land, in the Air's colour the way each pixel looks; the composite still has
+      no fog for far pixels. So it never waits for Lens to trust the far depth, a particle or a pillar of light (neither
+      writes depth) in front of a far hill isn't fogged as the hill, and no texture was added (the composite is at
+      Apple's sixteen). The weather fog comes first on both sides, in the game's colour, then the greying, then the mix.
+    - **The last land**: where it has melted (`airMelt`), the composite gives it the sky's own steps: the sun's scatter
+      comes in and the filmic curve goes out, which the sky doesn't have, or the farthest ridge kept an outline a few
+      steps of 255 from the sky. In the bloom far land counts as sky as far as the fog is bright
+      (`lens_prefilter.glsl`): pale with the sky's light, it would have glowed four times the sky beside it.
+    - **Giving way**: by the same share on both sides (the game's fog: blindness, a boss's, a gate's; under cover on
+      Lite), back to Far Sight's own air. Distant Horizons never says it took the Air, so nothing changes with it; nor
+      with Far Sight off, the Air off, or Swift. `/awaken lens farfog off|on|setting` (off: the picture before this).
+    - Not seen in game: read and compiled only (Euan: "fix this only in code and I'll test it myself").
   - **Clouds**: the game's own shapes, soft. Twelve-block cells in one to three tiers of seven (taller toward the
     middle of a group), where the cloud noise at 1536 and 384 blocks a repeat clears `1 - 0.72 cover`. The noise repeats
     every 128 cells, so the whole field of cells is one fixed 128x128 texture (`awaken:lens_cloud_cells`, 16 bits a

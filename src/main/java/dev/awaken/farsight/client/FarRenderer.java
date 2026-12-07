@@ -14,6 +14,7 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.awaken.compat.client.FarTerrain;
 import dev.awaken.farsight.FarColumns;
 import dev.awaken.farsight.FarLandmarks;
 import dev.awaken.farsight.FarTrees;
@@ -57,7 +58,7 @@ final class FarRenderer implements AutoCloseable {
     static final int PIECE = 64, MAX_DRAWS = 256, STRIDE = PIECE + 1, WIDTHS = PIECE / 8;
     private static final int INDICES_PER_CELL = 6;
     static final int FRAME_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().putVec4().get()
-            + Rings.RINGS * 16 * 2 + 5 * 16;
+            + Rings.RINGS * 16 * 2 + 9 * 16;
     /** Views a frame plans: the screen, and the cached horizon's slices drawn this frame. */
     static final int VIEWS = 1 + FarHorizon.MAX_RENDERS;
 
@@ -614,13 +615,14 @@ final class FarRenderer implements AutoCloseable {
      * Draws the planned pieces into the main colour target and Far Sight's depth. {@code sun} is the light's direction
      * (world space); {@code fogStart}/{@code fogEnd} Far Sight's own fog at the horizon; {@code clipStart}/{@code clipBand}
      * where the outer band of the real chunks begins; {@code realWithin} Sodium's render distance in blocks (the shaders
-     * hide far terrain in every loaded section it draws).
+     * hide far terrain in every loaded section it draws). {@code lens}: Lens's Air (FarTerrain#air), whose fog this land wears
+     * in place of Far Sight's own air; {@code airAtEye}: how thick Far Sight's air is at the eye, per block.
      */
     void draw(FarField field, RenderTarget main, Matrix4fc viewRotation, double camX, double camY, double camZ, Vector3f sun,
             float sunStrength, Vector3f sunColour, float golden, float haze, float rain, float mistFloor, float mistDepth, float mistDensity,
             float mistCover, float fogStart, float fogEnd, float clipStart,
             float clipBand, int realWithin, int seaLevel, boolean zeroToOne, GpuTextureView lightmap, List<FarLandmarks.Landmark> landmarks,
-            VoxelLayer voxels, FarHorizon horizon, float pixelsPerTan) {
+            VoxelLayer voxels, FarHorizon horizon, float pixelsPerTan, float[] lens, float airAtEye) {
         depth(main);
         // clip.z = A + B * clip.w: Far Sight's own planes on the game's x, y and w (so view bobbing and FOV still apply)
         float a, b;
@@ -646,7 +648,13 @@ final class FarRenderer implements AutoCloseable {
             u.putIVec4((field.winX[r] * Rings.PATCH) & Rings.MASK, (field.winZ[r] * Rings.PATCH) & Rings.MASK, r * Rings.SIZE, 0);
         }
         u.putVec4(sunColour.x, sunColour.y, sunColour.z, golden).putVec4(haze, AIR_SCALE_HEIGHT, AIR_SUN, rain).putIVec4(cellX, realWithin, cellZ, 0)
-                .putVec4(mistFloor, mistDepth, mistDensity, mistCover).putVec4(1f, 0f, 0f, 0f);
+                .putVec4(mistFloor, mistDepth, mistDensity, mistCover)
+                .putVec4(lens[FarTerrain.AIR_SUN], lens[FarTerrain.AIR_SUN + 1], lens[FarTerrain.AIR_SUN + 2], lens[FarTerrain.AIR_SHARE])
+                .putVec4(lens[FarTerrain.AIR_SKY], lens[FarTerrain.AIR_SKY + 1], lens[FarTerrain.AIR_SKY + 2], lens[FarTerrain.AIR_RAIN])
+                .putVec4(lens[FarTerrain.AIR_LAND], lens[FarTerrain.AIR_LAND + 1], lens[FarTerrain.AIR_LAND + 2], lens[FarTerrain.AIR_OWN])
+                .putVec4(lens[FarTerrain.AIR_GRADE], lens[FarTerrain.AIR_DESATURATE], airAtEye, 0f)
+                // (FarView stays the last: FarHorizon writes it over for each slice)
+                .putVec4(1f, 0f, 0f, 0f);
         GpuBuffer frame = frameUbo.currentBuffer();
         try (var view = frame.map(false, true)) {
             view.data().put(0, frameBytes, 0, FRAME_SIZE);
