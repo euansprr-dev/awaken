@@ -16,6 +16,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class StilledModule {
     private StilledModule() {}
 
+    /**
+     * Sits a figure down where another mod's place had a living person (SPEC §14.2: nobody lives in the wild). Returns where,
+     * or null when there's no room, another sits within 150 blocks, or the Wake has come.
+     */
+    public static net.minecraft.core.@org.jspecify.annotations.Nullable BlockPos sitInside(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at, long seed) {
+        return StilledPlacer.sitInside(level, at, seed);
+    }
+
     public static void init(IEventBus modBus) {
         StilledContent.register(modBus);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {

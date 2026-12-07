@@ -122,7 +122,9 @@ public final class ColumnStore {
                         kind = K_LEAVES;
                     } else {
                         argb = 0xFF000000 | mc.col;
-                        kind = mc == MapColor.SAND ? K_SAND : mc == MapColor.SNOW ? K_SNOW
+                        // leaves and sands of other colours (cherry, maple, black sand) by their tag: their sides shade as leaves and sand
+                        kind = s.is(net.minecraft.tags.BlockTags.LEAVES) ? K_LEAVES : mc == MapColor.SAND || s.is(net.minecraft.tags.BlockTags.SAND) ? K_SAND
+                                : mc == MapColor.SNOW ? K_SNOW
                                 : mc == MapColor.DIRT || mc == MapColor.PODZOL ? K_SOIL
                                 : mc == MapColor.WOOD || mc == MapColor.TERRACOTTA_WHITE || mc == MapColor.COLOR_RED ? K_BUILT : K_STONE;
                     }

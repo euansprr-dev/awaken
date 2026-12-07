@@ -34,6 +34,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.model.quad.BakedColors;
 import org.joml.Vector3f;
@@ -183,7 +184,8 @@ final class DelveRender {
                 for (int v = 0; v < 4; v++) {
                     Vector3fc pv = q.position(v);
                     long uv = q.packedUV(v);
-                    vc.addVertex((float) (pos.getX() + pv.x() + nx - cx), (float) (pos.getY() + pv.y() + ny - cy), (float) (pos.getZ() + pv.z() + nz - cz))
+                    // (less the camera first, in doubles: a float thousands of blocks out rounds the nudge away)
+                    vc.addVertex((float) (pos.getX() - cx + pv.x() + nx), (float) (pos.getY() - cy + pv.y() + ny), (float) (pos.getZ() - cz + pv.z() + nz))
                             .setUv(UVPair.unpackU(uv), UVPair.unpackV(uv)).setColor(C[v]);
                 }
                 n++;
@@ -193,8 +195,9 @@ final class DelveRender {
     }
 
     /**
-     * Light that cares which way a quad faces: (nx, ny, nz) is the quad's own unit normal. A plant's crossed quads stand
-     * at 45 degrees to the nearest axis the game files them under, so a blade facing the flame could read as edge-on.
+     * Light that cares which way a quad faces: (nx, ny, nz) is the quad's own unit normal, or all 0 for a blade (a
+     * plant's upright quad the game shades as if it faced up): the game lights a tuft's blades alike whichever way they
+     * stand, and lit by their turn one blade of a tuft was bright and the one crossing it dark.
      */
     interface QuadLight {
         int at(double x, double y, double z, float nx, float ny, float nz);
@@ -207,12 +210,16 @@ final class DelveRender {
     // the block being drawn: the game draws it opaque (leaves without cutout), the faces it shows, its tint
     private static boolean opaque, tintHas;
     private static int facesKnown, facesShown, tintAt, tintRgb;
+    // where its model stands: the block's corner and, for a plant, the offset the game scatters it by
+    private static double atX, atY, atZ;
 
     /**
      * A block drawn again over itself lit, like {@link #face}, but tinted as the world tints it (grass and leaves come up
      * green, not grey): one face ({@code face} 0-5, a {@link Direction} ordinal) or, with 6, every quad it has. Only the
      * faces the terrain draws (the game's own face culling): with leaves drawn opaque, a leaf's face against the next
-     * leaf is hidden, and lit it showed as a ghost of a leaf that isn't there. Each vertex carries, in UV2, the terrain's
+     * leaf is hidden, and lit it showed as a ghost of a leaf that isn't there. It stands where the terrain's does: grass
+     * and flowers are scattered up to a quarter block off their block's middle, and without that offset the light lay
+     * beside each tuft as a see-through ghost and the tuft stayed dark. Each vertex carries, in UV2, the terrain's
      * sway marker (the quad's baked colour alpha), the face the copy is nudged off and the layer the terrain draws the
      * quad in, for {@link #LIT_SWAY}; the still pass has no UV2 and drops them. Returns the quads drawn.
      */
@@ -227,6 +234,15 @@ final class DelveRender {
         facesShown = 0;
         tintAt = -1;
         looked = 0;
+        atX = pos.getX();
+        atY = pos.getY();
+        atZ = pos.getZ();
+        if (s.hasOffsetFunction()) {
+            Vec3 scatter = s.getOffset(pos);
+            atX += scatter.x;
+            atY += scatter.y;
+            atZ += scatter.z;
+        }
         int n = 0;
         for (BlockStateModelPart part : PARTS) {
             if (face < 6) {
@@ -265,7 +281,9 @@ final class DelveRender {
             float bx = p3.x() - p1.x(), by = p3.y() - p1.y(), bz = p3.z() - p1.z();
             float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
             float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if (len > 1e-6F) {
+            if (d.getAxis().isHorizontal() && q.materialInfo().shadeDirectionOverride() != null) {
+                nx = ny = nz = 0F;   // a blade: lit alike whichever way it stands
+            } else if (len > 1e-6F) {
                 if (nx * d.getStepX() + ny * d.getStepY() + nz * d.getStepZ() < 0F) len = -len;
                 nx /= len;
                 ny /= len;
@@ -278,7 +296,7 @@ final class DelveRender {
             boolean any = false;
             for (int v = 0; v < 4; v++) {
                 Vector3fc pv = q.position(v);
-                C[v] = light.at(pos.getX() + pv.x(), pos.getY() + pv.y(), pos.getZ() + pv.z(), nx, ny, nz);
+                C[v] = light.at(atX + pv.x(), atY + pv.y(), atZ + pv.z(), nx, ny, nz);
                 any |= (C[v] >>> 24) > 1;
             }
             if (!any) continue;
@@ -302,7 +320,7 @@ final class DelveRender {
                 Vector3fc pv = q.position(v);
                 long uv = q.packedUV(v);
                 int marker = baked == null ? 255 : baked.color(v) >>> 24;
-                vc.addVertex((float) (pos.getX() + pv.x() + ox - cx), (float) (pos.getY() + pv.y() + oy - cy), (float) (pos.getZ() + pv.z() + oz - cz))
+                vc.addVertex((float) (atX + pv.x() + ox - cx), (float) (atY + pv.y() + oy - cy), (float) (atZ + pv.z() + oz - cz))
                         .setUv(UVPair.unpackU(uv), UVPair.unpackV(uv)).setLight(flags | marker).setColor(C[v]);
             }
             n++;

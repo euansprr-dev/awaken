@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": [
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills"
+  ],
+  "replacement": "biomesoplenty:highland",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": -0.164
+    },
+    "awaken:variety/pick": {
+      "min_inclusive": -0.201,
+      "max_inclusive": 0.13
+    }
+  }
+}

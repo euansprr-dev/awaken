@@ -25,6 +25,7 @@ final class StilledTests {
 
     static void register() {
         AwakenTests.register("stilled_spots", 20, StilledTests::spots);
+        AwakenTests.register("stilled_sits_in_anothers_place", 40, StilledTests::inside);
         AwakenTests.registerIsolated("stilled_figures", 400, StilledTests::figures);
     }
 
@@ -224,5 +225,29 @@ final class StilledTests {
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).isEmpty()) n++;
         return n;
+    }
+
+    /** Where another mod's place had a living person (SPEC §14.2): a figure on its built floor, and no second one near. */
+    static void inside(GameTestHelper h) {
+        for (int x = 0; x < 5; x++)
+            for (int z = 0; z < 5; z++) {
+                h.setBlock(x, 1, z, net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+                for (int y = 2; y < 5; y++) h.setBlock(x, y, z, net.minecraft.world.level.block.Blocks.AIR);
+            }
+        ServerLevel level = h.getLevel();
+        Stilled data = Stilled.get(level.getServer());
+        BlockPos spot = h.absolutePos(new BlockPos(2, 2, 2));
+        var before = new java.util.HashMap<>(data.placed);
+        data.placed.clear(); // other tests' figures sit a few plots away
+        try {
+            BlockPos at = StilledPlacer.sitInside(level, spot, 77L);
+            h.assertTrue(at != null && level.getBlockEntity(at) instanceof StilledBlockEntity be && be.figure().startsWith("place_"), "a figure sits on a built floor");
+            h.assertTrue(StilledPlacer.sitInside(level, spot.offset(20, 0, 0), 78L) == null, "and no second one near it");
+            level.removeBlock(at, false);
+        } finally {
+            data.placed.clear();
+            data.placed.putAll(before);
+        }
+        h.succeed();
     }
 }

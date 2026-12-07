@@ -178,6 +178,31 @@ public final class Survey {
         return h.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
     }
 
+    /** Who the dry land belongs to (each mod's share of it), then every biome's, largest first: for the log. */
+    public static String shares(Grid g) {
+        int[] n = new int[g.palette().size()];
+        int land = 0;
+        for (int i = 0; i < g.biome().length; i++) {
+            if (g.floor()[i] < g.seaLevel()) continue;
+            n[g.biome()[i]]++;
+            land++;
+        }
+        if (land == 0) return "no land";
+        java.util.Map<String, Integer> whose = new java.util.TreeMap<>(), each = new java.util.TreeMap<>();
+        for (int i = 0; i < n.length; i++) {
+            if (n[i] == 0) continue;
+            whose.merge(g.palette().get(i).split(":")[0], n[i], Integer::sum);
+            each.put(g.palette().get(i), n[i]);
+        }
+        return list(whose, land) + " | " + list(each, land);
+    }
+
+    private static String list(java.util.Map<String, Integer> counts, int of) {
+        return counts.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue())
+                .map(e -> String.format(java.util.Locale.ROOT, "%s %.1f%%", e.getKey(), 100.0 * e.getValue() / of))
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
     /** Writes the grid as compact JSON (schemaVersion 1) for tools/terrain/survey.py. */
     public static Path write(Grid g, Path dir) throws IOException {
         Files.createDirectories(dir);

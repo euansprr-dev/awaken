@@ -40,6 +40,9 @@ void main() {
     vec3 c = (texture(InSampler, texCoord + t * vec2(-1.0, -1.0)).rgb + texture(InSampler, texCoord + t * vec2(1.0, -1.0)).rgb
             + texture(InSampler, texCoord + t * vec2(-1.0, 1.0)).rgb + texture(InSampler, texCoord + t * vec2(1.0, 1.0)).rgb) * 0.25;
     float sky = texture(DepthSampler, texCoord).r < 1.0e-7 ? 1.0 : 0.0;
+    vec4 p0 = P(0);
+    float farDepth = sky > 0.5 && p0.b > 0.5 ? texture(FarDepthSampler, texCoord).r : 0.0;
+    bool farLand = sky > 0.5 && p0.b > 0.5 && farHit(farDepth, farFlags(p0), texelFetch(FarTrustSampler, ivec2(0, 0), 0));
 #ifdef LENS_LIGHT
     // the light the chain's last pass lays over the picture is not in the frame (SPEC §22 "Light over the Air": the
     // power effects are drawn into Lens's layer, never into the frame it reads), and it blooms as the frame does:
@@ -58,7 +61,8 @@ void main() {
         vec3 pw = unproject(frameMat(0), texCoord, sky > 0.5 ? 1.0e-5 : dz, F(16).x > 0.5);
         // (a storm cell's blocks first, as the composite has them: a storm in front of the sun cuts its glow and rays)
         vec3 nv = normalize(pw);
-        float reachTo = sky > 0.5 ? 1.0e9 : length(pw), stormAt;
+        // (far land hides the ones behind it here too, or they glow through the mountain)
+        float reachTo = farLand ? cloudAlong(farView(farDepth, farFlags(p0), P(15), p0.g > 0.5), nv) : (sky > 0.5 ? 1.0e9 : length(pw)), stormAt;
         vec4 sb = stormBlocks(nv, reachTo, stormAt);
         cl = vec4(sb.rgb + sb.a * cl.rgb, sb.a * cl.a);
         if (sb.a < 0.5) reachTo = min(reachTo, stormAt);
@@ -69,9 +73,20 @@ void main() {
     float openLuma = dot(c, vec3(0.2126, 0.7152, 0.0722));
     if (sky > 0.5) c = c * cl.a + cl.rgb;
 #endif
-    vec4 p0 = P(0);
     // far terrain isn't open sky (no sky bloom or light shafts through it), by its own depth once Lens trusts that
-    if (sky > 0.5 && p0.b > 0.5 && farHit(texture(FarDepthSampler, texCoord).r, farFlags(p0), texelFetch(FarTrustSampler, ivec2(0, 0), 0))) sky = 0.0;
+    // skyLit: how much of what is bright here is the sky's own light, which blooms by the look's sky bloom
+    float skyLit = sky;
+    if (farLand) {
+        sky = 0.0;
+        skyLit = 0.0;
+#ifdef LENS_LIGHT
+        // far land that came with the Air's fog on it (SPEC §22 "One air to the horizon"; the real chunks get theirs after
+        // this pass) is pale with the sky's light, not bright of itself: as a surface it would glow four times the sky
+        // beside it and veil the trees in front. By the fog's own brightness, so a far city's lamps glow by night.
+        vec3 fogC = P(10).rgb;
+        if (F(62).z > 0.0) skyLit = smoothstep(0.45, 0.80, max(fogC.r, max(fogC.g, fogC.b)));
+#endif
+    }
     vec4 b = P(6);                    // r bloom strength/2, g threshold, b sky bloom, a shaft strength
     // keyed on the brightest channel, not luminance: Awaken's glows are saturated (pink vortices, blue runes, red
     // eyes) and luminance alone would never let them bloom; plain white surfaces (clouds, snow) bloom less
@@ -82,7 +97,7 @@ void main() {
     float soft = clamp(hi - b.g + knee, 0.0, 2.0 * knee);
     soft = soft * soft / (4.0 * knee + 1.0e-4);
     float w = max(soft, hi - b.g) / max(hi, 1.0e-4);
-    w = clamp(w, 0.0, 1.0) * mix(0.45, 1.0, sat) * mix(1.0, b.b, sky);
+    w = clamp(w, 0.0, 1.0) * mix(0.45, 1.0, sat) * mix(1.0, b.b, skyLit);
     // AWAKEN's glows (bright, saturated, not a warm hue: runes, vortices, the Signal's blue, eyes) bloom more than lit
     // surfaces of the same brightness, by the look's glow (texel 20 a; Lens 2)
     float cool = c.b >= c.g * 0.9 || (c.g > c.r && c.b > c.r) ? 1.0 : 0.0;

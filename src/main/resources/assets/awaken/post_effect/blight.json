@@ -15,7 +15,7 @@
       "output": "swap",
       "uniforms": {
         "BlightConfig": [
-          { "name": "Amount", "type": "float", "value": 0.72 },
+          { "name": "Amount", "type": "float", "value": 0.2 },
           { "name": "Tint", "type": "vec3", "value": [0.86, 0.88, 0.92] }
         ]
       }

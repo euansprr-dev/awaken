@@ -1,0 +1,12 @@
+{
+  "configVersion": 2,
+  "biomeGeneration": {
+    "nyctophobiaBiomeWeight": 0
+  },
+  "biomeFogConfigEntries": {
+    "haunted_forest_fog": {"enabled": false, "density": 0.35, "minY": 63, "maxY": 148},
+    "haunted_lakes_fog": {"enabled": false, "density": 0.3, "minY": 63, "maxY": 128},
+    "eroded_haunted_forest_fog": {"enabled": false, "density": 0.35, "minY": 93, "maxY": 160},
+    "marshlands_fog": {"enabled": false, "density": 0.25, "minY": 55, "maxY": 110}
+  }
+}

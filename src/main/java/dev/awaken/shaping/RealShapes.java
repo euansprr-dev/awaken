@@ -1,9 +1,12 @@
 package dev.awaken.shaping;
 
+import dev.awaken.Awaken;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.BlockGetter;
@@ -54,8 +57,30 @@ public final class RealShapes {
             if (fam.slab() != null) built.putIfAbsent(fam.slab(), fam);
             if (fam.stairs() != null) built.putIfAbsent(fam.stairs(), fam);
         });
+        // other mods' slabs and stairs, found by name: "fir_slab" is cut from "fir_planks", "galena_brick_stairs" from "galena_bricks"
+        for (Block b : BuiltInRegistries.BLOCK) {
+            Identifier id = BuiltInRegistries.BLOCK.getKey(b);
+            boolean slab = b instanceof SlabBlock && id.getPath().endsWith("_slab"), stair = b instanceof StairBlock && id.getPath().endsWith("_stairs");
+            if (!slab && !stair || id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) || id.getNamespace().equals(Awaken.MODID) || built.containsKey(b)) continue;
+            String stem = id.getPath().substring(0, id.getPath().length() - (slab ? "_slab" : "_stairs").length());
+            Block full = named(id, stem + "_planks", stem, stem + "s", stem + "_block");
+            if (full == null || !whole(full.defaultBlockState()) || full.defaultBlockState().hasBlockEntity() || built.containsKey(full)) continue;
+            Family fam = new Family(full, named(id, stem + "_slab") instanceof SlabBlock s ? s : null, named(id, stem + "_stairs") instanceof StairBlock s ? s : null);
+            built.put(full, fam);
+            if (fam.slab() != null) built.put(fam.slab(), fam);
+            if (fam.stairs() != null) built.put(fam.stairs(), fam);
+        }
         families = built;
         return built;
+    }
+
+    /** The first of these names the same mod has a block by. */
+    private static @Nullable Block named(Identifier beside, String... paths) {
+        for (String p : paths) {
+            var b = BuiltInRegistries.BLOCK.getOptional(beside.withPath(p));
+            if (b.isPresent()) return b.get();
+        }
+        return null;
     }
 
     private static boolean whole(BlockState s) {

@@ -104,6 +104,16 @@ public final class Catalogue {
         StatusSections.add(StatusSections.Tab.JOURNAL, new Grid(shelf));
     }
 
+    /** More slots after a fixed category's own (the variety mods' kinds of place, SPEC §14.2). Call once the category is there. */
+    public static void more(StatusSections.Shelf shelf, Supplier<List<Slot>> slots) {
+        Supplier<List<Slot>> own = FIXED.get(shelf);
+        FIXED.put(shelf, () -> {
+            List<Slot> out = new java.util.ArrayList<>(own == null ? List.of() : own.get());
+            out.addAll(slots.get());
+            return out;
+        });
+    }
+
     /** A Codex category that has its own category here (creatures, cave regions): kept off the Lore board. */
     public static void ownShelf(String codexCategory) {
         OWN_SHELF.add(codexCategory);

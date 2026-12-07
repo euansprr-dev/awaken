@@ -64,20 +64,51 @@ public final class Realms {
     }
 
     /**
-     * Whether this gate's Realm is an open land that is switched off: open lands are off and it isn't one brought back, or
-     * it is but was drawn before its fix (an older plan version, SPEC §50.9), so it would be the land Euan didn't enjoy.
+     * Whether this gate's Realm is an open land that is switched off: open lands are off and so are the open Realms, or
+     * they are on but it was drawn before its fix (an older plan version, SPEC §50.9), so it would be the land Euan didn't enjoy.
      */
     public static boolean openLandOff(GateRecord g) {
         if (!openLand(g) || AwakenConfig.GATE_OPEN_LANDS.get()) return false;
         RealmRef r = g.realm.orElseThrow();
-        return !Blueprints.back(r.blueprint()) || r.version() < RealmPlan.OPEN_LANDS_FIXED;
+        return !AwakenConfig.GATE_OPEN_REALMS.get() || r.version() < RealmPlan.OPEN_LANDS_FIXED;
     }
+
+    /** How many layouts a new open land tries for one that leads: about three in a hundred don't (SPEC §50.9). */
+    static final int LEAD_TRIES = 12;
 
     /** Puts a new gate's Realm in place: a cell, and the plan where worldgen threads can read it. */
     public static void attach(MinecraftServer server, GateRecord g, String blueprint) {
         int cell = RealmData.get(server).allocate();
-        g.realm = Optional.of(new RealmRef(blueprint, g.plan.seed(), planVersion(), cell));
-        publish(g);
+        int version = planVersion();
+        Optional<Blueprint> bp = Blueprints.get(blueprint);
+        if (bp.isEmpty()) {
+            g.realm = Optional.of(new RealmRef(blueprint, g.plan.seed(), version, cell));
+            publish(g); // says what is missing
+            return;
+        }
+        RealmPlan plan = leading(blueprint, bp.get(), g.plan.rank(), g.plan.seed(), version);
+        g.realm = Optional.of(new RealmRef(blueprint, plan.seed(), version, cell));
+        RealmCells.put(cell, plan, g.id);
+    }
+
+    /**
+     * The plan a new gate gets: the land at the gate's own seed, or for an open land the first of a few seeds after it whose
+     * run leads you (OpenLandCheck), because on some seeds the planner finds no room for a way (Euan, 7 Dec: open worlds are
+     * welcome "as long as they have direction to them"). The seed is saved in the RealmRef, so the land is the same after a restart.
+     */
+    static RealmPlan leading(String id, Blueprint bp, Rank rank, long seed, int version) {
+        RealmPlan first = RealmPlan.of(id, bp, rank, seed, version);
+        if (!Blueprints.openLand(bp) || leads(first)) return first;
+        for (int i = 1; i < LEAD_TRIES; i++) {
+            RealmPlan next = RealmPlan.of(id, bp, rank, dev.awaken.gates.world.Hash.mix(seed + i), version);
+            if (leads(next)) return next;
+        }
+        Awaken.LOG.warn("[realms] {} at {}: none of {} layouts leads you through, so it keeps its own (seed {})", id, rank.label, LEAD_TRIES, seed);
+        return first;
+    }
+
+    static boolean leads(RealmPlan plan) {
+        return dev.awaken.gates.realms.check.OpenLandCheck.check(plan.land()).problems().isEmpty();
     }
 
     /**

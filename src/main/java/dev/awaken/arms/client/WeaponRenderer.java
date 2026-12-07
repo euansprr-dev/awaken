@@ -39,7 +39,7 @@ final class WeaponRenderer implements SpecialModelRenderer<WeaponRenderer.State>
     /**
      * The blade's live state (0..255 each): its energy and its flash; whether it is the fighter's own in first person;
      * who lays its ribbon (an entity id, -1 for nobody: a stand, a frame); in third person, the arm it is in (0 not
-     * a hand's, 1 right, 2 left) and whose, so a move's wrist turns it ({@link ArmsWrist}); and whether it is the off
+     * a hand's, 1 right, 2 left) and whose, so the fight sets it in the fist ({@link ArmsThird}); and whether it is the off
      * hand's twin of a pair, which lays its own ribbon (round 14); and the enchantment light on it now (SPEC §45.11:
      * {@code EnchantApi.glowBits}, 0 none) in {@code glow}'s low 7 bits, with a forged flaw above them (SPEC §46.7: 1 a
      * burnt tip, 2 a brittle blade) and above that what the rank's acts left (§46.9: the twist's ripples, the runes woken).
@@ -61,17 +61,9 @@ final class WeaponRenderer implements SpecialModelRenderer<WeaponRenderer.State>
                        int outlineColor) {
         WeaponMesh mesh = WeaponMeshes.get(weapon);
         if (mesh == null) return;
-        // third person: the wrist turns the weapon about its grip, its working side into the blow and out of the body
+        // third person: a fighter's weapon in the fist, turned exactly as first person turns it
+        boolean turn = state != null && state.arm() != 0 && ArmsThird.place(state.holder(), state.arm() == 2, poseStack);
         boolean faced = FpSwings.faced3(weapon);
-        boolean turn = state != null && state.arm() != 0 && ArmsWrist.turn(state.holder(), state.arm() == 2, faced, WRIST);
-        if (turn) {
-            // baked in the forged weapon's frame: one turned over in its hold takes it turned over too
-            if (FpSwings.flipped3(weapon)) WRIST.premul(FLIP).mul(FLIP);
-            poseStack.pushPose();
-            Vector3f g = FpSwings.grip3(weapon); // a haft is held down it (the fist's spot, not the item's grip)
-            if (g == null) poseStack.rotateAround(WRIST, GRIP, GRIP, 0.5F);
-            else poseStack.rotateAround(WRIST, g.x, g.y, g.z);
-        }
         // first person, a one-faced head (the Toll's bell, a hook): turned in the fist about its own length into a blow its
         // style's keys land with the other face, on the hands' own clock (ArmsHands.roll); the hand and arm never turn
         float roll = faced && state != null && state.hand() && !state.twin() ? ArmsHands.roll() : 0F;
@@ -118,9 +110,7 @@ final class WeaponRenderer implements SpecialModelRenderer<WeaponRenderer.State>
 
     /** Where the hand closes on every weapon (arms_weapons.HAND: along the item's diagonal, item space). */
     private static final float GRIP = 3F / 16F;
-    private static final Quaternionf WRIST = new Quaternionf(), ROLL = new Quaternionf();
-    /** Half round about the item's diagonal (arms_holds.third_person's turn-over). */
-    private static final Quaternionf FLIP = new Quaternionf(Mth.SQRT_OF_TWO / 2, Mth.SQRT_OF_TWO / 2, 0F, 0F);
+    private static final Quaternionf ROLL = new Quaternionf();
 
     private static final int HALO_SIDES = 10;
     private static final Vector3f AT = new Vector3f(), RIGHT = new Vector3f(), UP = new Vector3f(), SCALE = new Vector3f();
@@ -234,7 +224,7 @@ final class WeaponRenderer implements SpecialModelRenderer<WeaponRenderer.State>
         int glow = dev.awaken.core.api.EnchantApi.glowBits(stack) | forged(stack) << 7;
         State s = resting(stack, glow);
         if (s == null && glow != 0) s = glowOnly(glow); // in a frame, on a stand, in the inventory: still lit
-        return ArmsWrist.marking == 0 ? s : inArm(s, ArmsWrist.marking, ArmsWrist.markedHolder);
+        return ArmsThird.marking == 0 ? s : inArm(s, ArmsThird.marking, ArmsThird.markedHolder);
     }
 
     private static final State[] GLOW_ONLY = new State[2048];

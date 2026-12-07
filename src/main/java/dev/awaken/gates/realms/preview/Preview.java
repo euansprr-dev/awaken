@@ -416,7 +416,9 @@ public final class Preview {
             String[] biome = bp.sky().biomes().getFirst().split(":");
             JsonObject b = JsonParser.parseString(Files.readString(root.resolve("src/main/resources/data").resolve(biome[0]).resolve("worldgen/biome").resolve(biome[1] + ".json"))).getAsJsonObject();
             JsonObject fx = b.getAsJsonObject("effects"), at = b.getAsJsonObject("attributes");
-            looks = new Looks(List.of(root.resolve("src/main/resources/assets"), Path.of("/Volumes/MEDIA/Awaken/.ref/assets/assets")),
+            // Minecraft's own art: the Mac's copy, or wherever this machine unpacked it (the bench on GitHub, gametests.yml)
+            String art = System.getenv("AWAKEN_PREVIEW_ART");
+            looks = new Looks(List.of(root.resolve("src/main/resources/assets"), Path.of(art == null || art.isBlank() ? "/Volumes/MEDIA/Awaken/.ref/assets/assets" : art)),
                     colour(fx, "grass_color", 0x91BD59), colour(fx, "foliage_color", 0x77AB2F), colour(fx, "water_color", 0x3F76E4));
             int s = colour(at, "minecraft:visual/sky_color", 0x78A7FF), f = colour(at, "minecraft:visual/fog_color", 0xC0D8FF);
             sky = new int[]{s >> 16 & 255, s >> 8 & 255, s & 255};

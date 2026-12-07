@@ -59,6 +59,7 @@ public final class CoreModule {
         TICKETS.register(modBus);
         Forces.init(modBus);
         MotionTags.init(modBus);
+        TreeTidy.init(modBus);
         dev.awaken.core.test.AwakenTests.init(modBus);
         dev.awaken.core.api.CoreApi.init(modBus);
         NeoForge.EVENT_BUS.addListener(PlayDays::onServerTick);

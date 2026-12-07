@@ -11,6 +11,11 @@ public final class TerrainModule {
         LandsBlocks.init(modBus);
         dev.awaken.terrain.tree.LandsTrees.init(modBus);
         dev.awaken.terrain.hero.HeroWorldgen.init(modBus);
+        // a giant's blocks are its own, whatever they touch (SPEC §12, "Trees")
+        dev.awaken.core.api.Trees.keep((level, chunk) -> {
+            var cells = dev.awaken.terrain.api.HeroTrees.near(level.structureManager(), chunk);
+            return cells == null ? null : cells::at;
+        });
         dev.awaken.terrain.city.CityBasinSetup.init(modBus);
         dev.awaken.terrain.city.CityBasinTests.register();
         TerrainSounds.init(modBus);

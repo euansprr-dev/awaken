@@ -266,9 +266,51 @@ final class StilledPlacer {
         return null;
     }
 
+    // ---- somebody else's place --------------------------------------------------------------------------------------
+
+    /** Who sat down where another mod's place had somebody living: at rest, or still looking out for someone. */
+    private static final StilledText.Pose[] INDOORS = {StilledText.Pose.WAITING, StilledText.Pose.CURLED, StilledText.Pose.REACHING,
+            StilledText.Pose.LANTERN, StilledText.Pose.BUNDLE};
+
+    /**
+     * A figure where another mod's place had a living person (SPEC §14.2): on whatever floor is there, as near the spot as
+     * there's room, never within {@link StilledSpots#APART} of another and never on ground where the land's own don't sit.
+     * They carry a letter, or nothing. Returns where, or null: the spot stays empty.
+     */
+    static @Nullable BlockPos sitInside(ServerLevel level, BlockPos spot, long seed) {
+        if (dev.awaken.core.api.StoryHooks.colourRestored(level.getServer())) return null;
+        if (HearthHooks.inside(level, spot) || Villages.reserved(level, spot, 0) || CityBasin.reservedWithin(spot.getX(), spot.getZ(), 16)) return null;
+        Stilled data = Stilled.get(level.getServer());
+        for (long o : data.placed.values()) {
+            if (o != Stilled.SKIPPED && Math.hypot(BlockPos.getX(o) - spot.getX(), BlockPos.getZ(o) - spot.getZ()) < StilledSpots.APART) return null;
+        }
+        BlockPos at = null;
+        for (BlockPos p : BlockPos.withinManhattan(spot, 3))
+            if (Math.abs(p.getY() - spot.getY()) <= 1 && dev.awaken.core.api.Ready.loaded(level, p) && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP) && room(level, p)) {
+                at = p.immutable();
+                break;
+            }
+        if (at == null) return null;
+        level.setBlock(at.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(at, StilledContent.STILLED.get().defaultBlockState(), Block.UPDATE_ALL);
+        if (!(level.getBlockEntity(at) instanceof StilledBlockEntity be)) return null;
+        String id = "place_" + Long.toHexString(at.asLong());
+        StilledSpots.Spot s = new StilledSpots.Spot(id, at.getX(), at.getZ(), StilledSpots.Where.CELL, INDOORS[(int) Math.floorMod(seed, (long) INDOORS.length)],
+                StilledText.Look.values()[(int) Math.floorMod(seed >>> 7, 4L)], Math.floorMod(seed >>> 13, 3L) == 0 ? "letter" : "", -1, "", seed);
+        fill(level, data, be, new Ready(s, at, Math.floorMod(seed >>> 17, 8L) * 45F, null));
+        be.changed();
+        data.placed.put(id, at.asLong());
+        data.setDirty();
+        return at;
+    }
+
     static boolean fits(ServerLevel level, BlockPos feet) {
         BlockState under = level.getBlockState(feet.below());
-        if (!natural(under) || !under.isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)) return false;
+        return natural(under) && under.isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP) && room(level, feet);
+    }
+
+    /** Two free cells to sit in. */
+    private static boolean room(ServerLevel level, BlockPos feet) {
         for (BlockPos p : new BlockPos[]{feet, feet.above()}) {
             BlockState s = level.getBlockState(p);
             if (!s.getFluidState().isEmpty() || !(s.isAir() || s.canBeReplaced())) return false;

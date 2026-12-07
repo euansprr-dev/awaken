@@ -14,10 +14,15 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.awaken.compat.client.FarTerrain;
+import dev.awaken.farsight.FarClearing;
 import dev.awaken.farsight.FarColumns;
 import dev.awaken.farsight.FarLandmarks;
+import dev.awaken.farsight.FarGrove;
 import dev.awaken.farsight.FarTrees;
 import dev.awaken.farsight.Rings;
+import dev.awaken.lens.LensAir;
+import dev.awaken.lens.LensFarFog;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MappableRingBuffer;
@@ -57,11 +62,13 @@ final class FarRenderer implements AutoCloseable {
     static final int PIECE = 64, MAX_DRAWS = 256, STRIDE = PIECE + 1, WIDTHS = PIECE / 8;
     private static final int INDICES_PER_CELL = 6;
     static final int FRAME_SIZE = new Std140SizeCalculator().putMat4f().putVec4().putVec4().putVec4().putVec4().get()
-            + Rings.RINGS * 16 * 2 + 5 * 16;
+            + Rings.RINGS * 16 * 2 + 10 * 16;
     /** Views a frame plans: the screen, and the cached horizon's slices drawn this frame. */
     static final int VIEWS = 1 + FarHorizon.MAX_RENDERS;
 
     private final MappableRingBuffer frameUbo = new MappableRingBuffer(() -> "awaken far sight frame", 130, FRAME_SIZE);
+    // the one this frame was drawn with, for what draws after it (the game's clouds, FarClouds)
+    private GpuBuffer frameNow;
     private final int align = Math.max(16, RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment());
     private final MappableRingBuffer drawUbo = new MappableRingBuffer(() -> "awaken far sight draws", 130, VIEWS * MAX_DRAWS * align);
     /** This frame's frame block, built once: the screen's buffer and each horizon slice's (with its own rotation) copy it. */
@@ -75,10 +82,10 @@ final class FarRenderer implements AutoCloseable {
     static final int TREE_VERTS = 20, TREE_INDICES = 30, COMMAND_BYTES = 20;
     private final GpuBuffer treeIndices;
     private final MappableRingBuffer treeSlots = new MappableRingBuffer(() -> "awaken far sight tree slots",
-            GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, FarField.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 16);
+            GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, FarForest.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 16);
     private final MappableRingBuffer treeCommands = new MappableRingBuffer(() -> "awaken far sight tree draws",
             GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_INDIRECT_PARAMETERS, VIEWS * TREE_RUNS * COMMAND_BYTES);
-    static final int TREE_RUNS = FarField.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 2;
+    static final int TREE_RUNS = FarForest.TREE_RINGS * Rings.PATCHES * Rings.PATCHES * 2;
 
     /**
      * One view's plan: the screen's, or a cached horizon slice's ({@link FarHorizon}). Its pieces (ring, first cell
@@ -88,7 +95,9 @@ final class FarRenderer implements AutoCloseable {
     static final class View {
         final int[] ring = new int[MAX_DRAWS], x = new int[MAX_DRAWS], z = new int[MAX_DRAWS], w = new int[MAX_DRAWS], h = new int[MAX_DRAWS];
         final float[] lo = new float[MAX_DRAWS], hi = new float[MAX_DRAWS];
-        int pieces, cells;
+        /** Pieces the fog hides every block of, drawn by {@link FarPipelines#TERRAIN_VEILED}. */
+        final boolean[] veiled = new boolean[MAX_DRAWS];
+        int pieces, cells, veiledPieces;
         final int[] treeCount = new int[TREE_RUNS], treeVertex = new int[TREE_RUNS], treeRing = new int[TREE_RUNS];
         final float[] treeX = new float[TREE_RUNS], treeZ = new float[TREE_RUNS], treeLo = new float[TREE_RUNS], treeHi = new float[TREE_RUNS];
         int treeDraws, treesDrawn;
@@ -100,6 +109,16 @@ final class FarRenderer implements AutoCloseable {
     private double planCamY;
     private float planCovered, planHidden;
     private int planMinY, planMaxY, planReal;
+    // the fog made for Far Sight as this frame's plans see it (air): its share 0 while the land wears Far Sight's own air
+    private float fogShare, fogStep, fogScale, fogEnd, fogEye;
+    /** How much of it hides the land's blocks, from and to, and its trees (LensFarFog#detail). */
+    private final float[] fogHides = new float[4];
+    /**
+     * Beside the real chunks the far land keeps its detail and its trees whatever the fog: of the fog on a thing, none counts
+     * within 64 blocks past where they start to give way (48 inside the render distance), all of it from this far past
+     * there (farsight.glsl's farHides).
+     */
+    static final float PAST_REAL = 384f;
     /** Multi-draw indirect where the backend has it (Vulkan); a draw per run elsewhere (OpenGL 4.1 has none). */
     private final boolean indirect = "Vulkan".equalsIgnoreCase(RenderSystem.getDevice().getDeviceInfo().backendName());
     private GpuTexture depth;
@@ -139,6 +158,18 @@ final class FarRenderer implements AutoCloseable {
     private final long[] sectionChunk = new long[64 * 64];
     private boolean chunksChanged = true, sectionsChanged = true;
     private int sectionTurn;
+    /** Where the far trees give way to the real ones (R8, 256×256 chunks, toroidal). */
+    final FarClearing clearing = new FarClearing();
+    private final GpuTexture clearingTex;
+    private final GpuTextureView clearingView;
+    private final ByteBuffer clearingBytes = MemoryUtil.memCalloc(FarClearing.SIDE * FarClearing.SIDE);
+    private boolean clearingDirty = true;
+    /**
+     * Per chunk slot: the chunk whose surface is known and the lowest and highest section it lies in (from the level's
+     * floor), and the chunk Sodium has built one of those of, which stays so until the chunk goes.
+     */
+    private final long[] surfaceChunk = new long[64 * 64], surfaceBuilt = new long[64 * 64];
+    private final byte[] surfaceLow = new byte[64 * 64], surfaceHigh = new byte[64 * 64];
 
     private int seaLevel = 63;
     private double planX, planZ;
@@ -203,6 +234,10 @@ final class FarRenderer implements AutoCloseable {
         sectionTex = RenderSystem.getDevice().createTexture(() -> "awaken far sight sections", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
                 GpuFormat.R8_UNORM, 64, 64 * SECTIONS, 1, 1);
         sectionsView = RenderSystem.getDevice().createTextureView(sectionTex);
+        forgetSurfaces();
+        clearingTex = RenderSystem.getDevice().createTexture(() -> "awaken far sight tree clearing", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+                GpuFormat.R8_UNORM, FarClearing.SIDE, FarClearing.SIDE, 1, 1);
+        clearingView = RenderSystem.getDevice().createTextureView(clearingTex);
     }
 
     /**
@@ -231,6 +266,7 @@ final class FarRenderer implements AutoCloseable {
                 boolean inside = nx * nx + nz * nz < (double) realWithin * realWithin;
                 if (chunk == null) {
                     slotChunk[slot] = Long.MIN_VALUE;
+                    surfaceChunk[slot] = surfaceBuilt[slot] = Long.MIN_VALUE;
                 } else if (slotChunk[slot] != key || !inside) {
                     slotChunk[slot] = key;
                     slotSince[slot] = now;
@@ -311,6 +347,74 @@ final class FarRenderer implements AutoCloseable {
     /** A new level: no section answers carry over (the same chunk coordinates are another chunk there). */
     void forgetSections() {
         java.util.Arrays.fill(sectionChunk, Long.MIN_VALUE);
+        forgetSurfaces();
+        clearing.reset();
+    }
+
+    private void forgetSurfaces() {
+        java.util.Arrays.fill(surfaceChunk, Long.MIN_VALUE);
+        java.util.Arrays.fill(surfaceBuilt, Long.MIN_VALUE);
+    }
+
+    /**
+     * Starts this frame's {@link #clearing} with the chunks whose trees Sodium draws: within its reach and one of the
+     * sections their surface lies in built (trees stand there; one section is enough, the rest come within a few frames or
+     * lie out of sight). Asked every frame and without a wait, unlike {@link #chunks}, which the land goes by: that counts a
+     * chunk by its sections 48 blocks down too, which Sodium rarely builds, so mostly by its two-second clock.
+     */
+    void clearing(ClientLevel level, LevelRenderer sections, double camX, double camY, double camZ, int realWithin) {
+        clearing.begin();
+        var source = level.getChunkSource();
+        int radius = Math.min(realWithin / 16 + 1, 31), minY = level.getMinY();
+        int cx = Math.floorDiv((int) Math.floor(camX), 16), cz = Math.floorDiv((int) Math.floor(camZ), 16);
+        for (int z = cz - radius; z <= cz + radius; z++) {
+            for (int x = cx - radius; x <= cx + radius; x++) {
+                int slot = ((z & 63) << 6) | (x & 63);
+                long key = ChunkPos.pack(x, z);
+                if (slotChunk[slot] != key) continue; // not loaded, as of the chunk mask's last look
+                if (surfaceChunk[slot] != key) {
+                    var chunk = source.getChunk(x, z, ChunkStatus.FULL, false);
+                    if (chunk == null) continue;
+                    int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+                    for (int i = 0; i < 256; i++) {
+                        int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, i & 15, i >> 4);
+                        low = Math.min(low, top);
+                        high = Math.max(high, top);
+                    }
+                    int last = level.getSectionsCount() - 1;
+                    surfaceLow[slot] = (byte) Math.clamp((low - minY) >> 4, 0, last);
+                    surfaceHigh[slot] = (byte) Math.clamp((high - minY) >> 4, 0, last);
+                    surfaceChunk[slot] = key;
+                }
+                int low = surfaceLow[slot], high = surfaceHigh[slot];
+                if (!FarClearing.reaches(camX, camY, camZ, x, z, minY + low * 16, minY + high * 16 + 16, realWithin)) continue;
+                if (surfaceBuilt[slot] != key) {
+                    var chunk = source.getChunk(x, z, ChunkStatus.FULL, false);
+                    if (chunk == null) continue;
+                    boolean built = false;
+                    for (int s = low; s <= high && !built; s++) {
+                        if (chunk.getSection(s).hasOnlyAir()) continue;
+                        probe.set(x * 16 + 8, minY + s * 16 + 8, z * 16 + 8);
+                        built = sections.isSectionCompiledAndVisible(probe, 0L);
+                    }
+                    if (!built) continue;
+                    surfaceBuilt[slot] = key;
+                }
+                clearing.real(x, z);
+            }
+        }
+    }
+
+    /** After City Sight's plan has added its chunks: moves the {@link #clearing} on, uploaded when it changed. */
+    void clear(double camX, double camZ, int realWithin) {
+        // (every chunk Sodium reaches, and short of those the cached horizon holds trees of, FarHorizon.prepare)
+        boolean moved = clearing.step(net.minecraft.util.Util.getMillis(), Math.floorDiv((int) Math.floor(camX), 16),
+                Math.floorDiv((int) Math.floor(camZ), 16), realWithin / 16 + 2);
+        if (!moved && !clearingDirty) return;
+        clearingDirty = false;
+        clearingBytes.clear();
+        clearingBytes.put(clearing.shares()).flip();
+        RenderSystem.getDevice().createCommandEncoder().writeToTexture(clearingTex, clearingBytes, 0, 0, 0, 0, FarClearing.SIDE, FarClearing.SIDE);
     }
 
     /** Far Sight's depth texture at the main target's size, recreated when the window is. */
@@ -350,6 +454,47 @@ final class FarRenderer implements AutoCloseable {
         planRings(screen, field, 0);
     }
 
+    /**
+     * The fog this frame's land wears, before the plans: Lens's (FarTerrain#air), where the land ends and the eye's height
+     * over the fog's floor. What it hides isn't drawn: {@link #hidden}.
+     */
+    void air(float[] lens, float end, float eye) {
+        fogShare = lens[FarTerrain.AIR_SHARE];
+        fogStep = lens[FarTerrain.AIR_CURVE];
+        fogScale = lens[FarTerrain.AIR_CURVE + 1];
+        fogEnd = end;
+        fogEye = eye;
+        LensFarFog.detail(blue(lens), fogHides);
+    }
+
+    /** How blue Lens's air is now (FarTerrain#air): by clear day, under the overworld's sky. */
+    static float blue(float[] lens) {
+        return LensAir.blue(lens[FarTerrain.AIR_SUN + 1], lens[FarTerrain.AIR_RAIN]) * (1f - lens[FarTerrain.AIR_OWN]);
+    }
+
+    /**
+     * How much of the land still shows through the fog at this distance and the eye's height (1 while the land wears Far
+     * Sight's own air): City Sight picks its levels by it.
+     */
+    float seen(float dist) {
+        return fogShare <= 0f ? 1f : 1f - LensFarFog.amount(fogStep, fogScale, fogEnd, fogEye, dist, dist, 0f) * fogShare;
+    }
+
+    /** Whether this frame's land wears the fog made for Far Sight. */
+    boolean fogged() {
+        return fogShare > 0f;
+    }
+
+    /** Whether at least {@code much} fog lies everywhere on a camera-relative box (its ground rectangle and its top). */
+    private boolean hidden(float ax, float az, float bx, float bz, float top, float much) {
+        if (fogShare <= 0f) return false;
+        float nx = Math.max(0f, Math.max(ax, -bx)), nz = Math.max(0f, Math.max(az, -bz));
+        float near = (float) Math.sqrt(nx * nx + nz * nz);
+        if (near < planHidden + PAST_REAL) return false;
+        // (a hair over, so the shaders' own sum can't fall short of it)
+        return LensFarFog.amount(fogStep, fogScale, fogEnd, fogEye, near, near, top) * fogShare >= much + 0.002f;
+    }
+
     /** Plans a view (its frustum set) from ring {@code fromRing} out, with the screen plan's settings: pieces and tree runs. */
     void planView(View v, FarField field, int fromRing) {
         planRings(v, field, fromRing);
@@ -359,6 +504,7 @@ final class FarRenderer implements AutoCloseable {
     private void planRings(View v, FarField field, int fromRing) {
         v.pieces = 0;
         v.cells = 0;
+        v.veiledPieces = 0;
         for (int r = fromRing; r < Rings.RINGS; r++) {
             if (!field.valid[r]) continue;
             int s = Rings.cellSize(r);
@@ -383,7 +529,7 @@ final class FarRenderer implements AutoCloseable {
 
     /**
      * Decides this frame's tree runs: for rings 1-4, every patch in view, not wholly under the real chunks and not wholly
-     * inside the finer ring's window (its own trees stand there), draws its predicted run and its real chunks' run.
+     * where the finer ring's own trees stand, draws the trees that stand on it and those still sinking.
      */
     void planTrees(FarField field) {
         planTrees(screen, field, 0);
@@ -394,38 +540,41 @@ final class FarRenderer implements AutoCloseable {
         v.treesDrawn = 0;
         double camY = planCamY;
         float covered = planCovered, hiddenWithin = planHidden;
+        FarForest forest = field.forest;
         for (int r = Math.max(FarTrees.FIRST_RING, fromRing); r <= FarTrees.LAST_RING; r++) {
             if (!field.valid[r]) continue;
             int pb = Rings.patchBlocks(r);
-            // the finer ring's window, blocks from the camera
-            float ix0 = Float.MAX_VALUE, iz0 = Float.MAX_VALUE, ix1 = -Float.MAX_VALUE, iz1 = -Float.MAX_VALUE;
-            if (field.valid[r - 1]) {
-                ix0 = originX[r - 1];
-                iz0 = originZ[r - 1];
-                ix1 = ix0 + Rings.SIZE * Rings.cellSize(r - 1);
-                iz1 = iz0 + Rings.SIZE * Rings.cellSize(r - 1);
-            }
             for (int j = 0; j < Rings.PATCHES; j++) {
                 for (int i = 0; i < Rings.PATCHES; i++) {
                     int px = field.winX[r] + i, pz = field.winZ[r] + j, slot = Rings.slot(px, pz);
-                    int pred = field.treeCount[r][slot * 2], gen = field.treeCount[r][slot * 2 + 1];
-                    if (pred == 0 && gen == 0) continue;
+                    if (!forest.shown(r, px, pz)) continue;
+                    FarGrove grove = forest.grove(r, slot);
+                    int stand = grove.standing.length / FarTrees.INTS, sink = grove.leaving.length / FarTrees.INTS;
+                    if (stand == 0 && sink == 0) continue;
+                    // the finer ring's trees stand on all of it (its four patches there; ring 0 has none, so ring 1's stand in its
+                    // window too). By patch, in whole numbers: this was the finer window's edges in floats against the patch's,
+                    // equal on paper and rounded apart, so along ring 0's edge, 230 to 280 blocks out, whole patches of trees came
+                    // and went from frame to frame as the camera moved (Euan, 2026-12-07: "trees are glitching in and out")
+                    if (r > FarTrees.FIRST_RING && forest.shown(r - 1, px * 2, pz * 2) && forest.shown(r - 1, px * 2 + 1, pz * 2)
+                            && forest.shown(r - 1, px * 2, pz * 2 + 1) && forest.shown(r - 1, px * 2 + 1, pz * 2 + 1)) continue;
                     float ax = originX[r] + i * pb, az = originZ[r] + j * pb, bx = ax + pb, bz = az + pb;
-                    if (ax >= ix0 && az >= iz0 && bx <= ix1 && bz <= iz1) continue;
                     float fx = Math.max(Math.abs(ax), Math.abs(bx)), fz = Math.max(Math.abs(az), Math.abs(bz));
                     if (fx * fx + fz * fz < covered * covered) continue;
                     // up to the tallest far tree (canopy 255 quarter-blocks): a lower box culls a patch whose treetops are in view
-                    // while its ground is just below the frame, and its trees flicker with the camera's pitch
-                    int lo = (field.lo[r][slot] & 0xFFFF) - FarColumns.HEIGHT_BASE - 2, hi = field.top(r, slot) - FarColumns.HEIGHT_BASE + 72;
+                    // while its ground is just below the frame, and its trees flicker with the camera's pitch. And 32 either way,
+                    // as the land's own pieces: the mesh the trees stand on is another ring's in places
+                    int lo = field.bottom(r, slot) - FarColumns.HEIGHT_BASE - 32, hi = field.top(r, slot) - FarColumns.HEIGHT_BASE + 72 + 32;
                     double down = camY - lo;
                     if (fx * fx + fz * fz + down * down < hiddenWithin * (double) hiddenWithin) continue;
                     if (!v.frustum.testAab(ax, (float) (lo - camY), az, bx, (float) (hi - camY), bz)) continue;
+                    // every tree on it gone behind the fog (its own ground's height, as the shader takes it: no higher than the top)
+                    if (hidden(ax, az, bx, bz, (float) (hi - camY), fogHides[3])) continue;
                     for (int layer = 0; layer < 2; layer++) {
-                        int n = layer == 0 ? pred : gen;
+                        int n = layer == 0 ? stand : sink;
                         if (n == 0) continue;
                         int k = v.treeDraws++;
                         v.treeCount[k] = n * TREE_INDICES;
-                        v.treeVertex[k] = FarField.treeRun(r, slot, layer == 1) * FarTrees.MAX * TREE_VERTS;
+                        v.treeVertex[k] = FarForest.run(r, slot, layer == 1) * TREE_VERTS;
                         v.treeRing[k] = r;
                         v.treeX[k] = ax;
                         v.treeZ[k] = az;
@@ -446,6 +595,7 @@ final class FarRenderer implements AutoCloseable {
         View v = screen;
         int n = 0;
         v.cells = 0;
+        v.veiledPieces = 0;
         for (int i = 0; i < v.pieces; i++) {
             int r = v.ring[i], s = Rings.cellSize(r);
             float ax = originX[r] + v.x[i] * s, az = originZ[r] + v.z[i] * s;
@@ -457,6 +607,8 @@ final class FarRenderer implements AutoCloseable {
             v.h[n] = v.h[i];
             v.lo[n] = v.lo[i];
             v.hi[n] = v.hi[i];
+            v.veiled[n] = v.veiled[i];
+            if (v.veiled[n]) v.veiledPieces++;
             v.cells += v.w[i] * v.h[i];
             n++;
         }
@@ -523,6 +675,10 @@ final class FarRenderer implements AutoCloseable {
                 v.h[k] = h;
                 v.lo[k] = (float) (lo - camY);
                 v.hi[k] = (float) (hi - camY);
+                // (past City Sight's coverage, whose mask its shader leaves out)
+                v.veiled[k] = Math.max(Math.max(ax, -bx), Math.max(az, -bz)) >= VoxelLayer.COVER && hidden(ax, az, bx, bz, v.hi[k], fogHides[1])
+                        && FarPipelines.veiledOk();
+                if (v.veiled[k]) v.veiledPieces++;
                 v.cells += w * h;
             }
         }
@@ -555,7 +711,7 @@ final class FarRenderer implements AutoCloseable {
                     int wx = field.winX[r] + i, wz = field.winZ[r] + j;
                     if (!field.has(r, wx, wz)) continue;
                     int slot = Rings.slot(wx, wz);
-                    lo = Math.min(lo, (field.lo[r][slot] & 0xFFFF) - FarColumns.HEIGHT_BASE);
+                    lo = Math.min(lo, field.bottom(r, slot) - FarColumns.HEIGHT_BASE);
                     hi = Math.max(hi, field.top(r, slot) - FarColumns.HEIGHT_BASE);
                 }
             }
@@ -602,7 +758,7 @@ final class FarRenderer implements AutoCloseable {
                 int wx = field.winX[r] + px, wz = field.winZ[r] + pz;
                 if (!field.has(r, wx, wz)) return Long.MIN_VALUE;
                 int slot = Rings.slot(wx, wz);
-                lo = Math.min(lo, (field.lo[r][slot] & 0xFFFF) - FarColumns.HEIGHT_BASE);
+                lo = Math.min(lo, field.bottom(r, slot) - FarColumns.HEIGHT_BASE);
                 hi = Math.max(hi, field.top(r, slot) - FarColumns.HEIGHT_BASE);
             }
         }
@@ -614,13 +770,14 @@ final class FarRenderer implements AutoCloseable {
      * Draws the planned pieces into the main colour target and Far Sight's depth. {@code sun} is the light's direction
      * (world space); {@code fogStart}/{@code fogEnd} Far Sight's own fog at the horizon; {@code clipStart}/{@code clipBand}
      * where the outer band of the real chunks begins; {@code realWithin} Sodium's render distance in blocks (the shaders
-     * hide far terrain in every loaded section it draws).
+     * hide far terrain in every loaded section it draws). {@code lens}: Lens's Air (FarTerrain#air), whose fog this land wears
+     * in place of Far Sight's own air (its curve and the eye's height in it from {@link #air}).
      */
     void draw(FarField field, RenderTarget main, Matrix4fc viewRotation, double camX, double camY, double camZ, Vector3f sun,
             float sunStrength, Vector3f sunColour, float golden, float haze, float rain, float mistFloor, float mistDepth, float mistDensity,
             float mistCover, float fogStart, float fogEnd, float clipStart,
             float clipBand, int realWithin, int seaLevel, boolean zeroToOne, GpuTextureView lightmap, List<FarLandmarks.Landmark> landmarks,
-            VoxelLayer voxels, FarHorizon horizon, float pixelsPerTan) {
+            VoxelLayer voxels, FarHorizon horizon, float pixelsPerTan, float[] lens) {
         depth(main);
         // clip.z = A + B * clip.w: Far Sight's own planes on the game's x, y and w (so view bobbing and FOV still apply)
         float a, b;
@@ -646,8 +803,15 @@ final class FarRenderer implements AutoCloseable {
             u.putIVec4((field.winX[r] * Rings.PATCH) & Rings.MASK, (field.winZ[r] * Rings.PATCH) & Rings.MASK, r * Rings.SIZE, 0);
         }
         u.putVec4(sunColour.x, sunColour.y, sunColour.z, golden).putVec4(haze, AIR_SCALE_HEIGHT, AIR_SUN, rain).putIVec4(cellX, realWithin, cellZ, 0)
-                .putVec4(mistFloor, mistDepth, mistDensity, mistCover).putVec4(1f, 0f, 0f, 0f);
-        GpuBuffer frame = frameUbo.currentBuffer();
+                .putVec4(mistFloor, mistDepth, mistDensity, mistCover)
+                .putVec4(lens[FarTerrain.AIR_SUN], lens[FarTerrain.AIR_SUN + 1], lens[FarTerrain.AIR_SUN + 2], lens[FarTerrain.AIR_SHARE])
+                .putVec4(lens[FarTerrain.AIR_SKY], lens[FarTerrain.AIR_SKY + 1], lens[FarTerrain.AIR_SKY + 2], lens[FarTerrain.AIR_RAIN])
+                .putVec4(lens[FarTerrain.AIR_LAND], lens[FarTerrain.AIR_LAND + 1], lens[FarTerrain.AIR_LAND + 2], lens[FarTerrain.AIR_OWN])
+                .putVec4(fogStep, fogScale, fogEye, lens[FarTerrain.AIR_DESATURATE])
+                .putVec4(fogHides[0], fogHides[1], fogHides[2], fogHides[3])
+                // (FarView stays the last: FarHorizon writes it over for each slice)
+                .putVec4(1f, 0f, 0f, 0f);
+        GpuBuffer frame = frameNow = frameUbo.currentBuffer();
         try (var view = frame.map(false, true)) {
             view.data().put(0, frameBytes, 0, FRAME_SIZE);
         }
@@ -680,7 +844,7 @@ final class FarRenderer implements AutoCloseable {
                 }
             }
         }
-        // the trees' patch origins (every view's runs read them) and each view's indirect draws
+        // the trees' patch origins and how their changes stand (every view's runs read them) and each view's indirect draws
         boolean anyTrees = screen.treeDraws > 0;
         for (int k = 0; k < slices; k++) anyTrees |= horizon.views[k].treeDraws > 0;
         GpuBuffer commands = treeCommands.currentBuffer();
@@ -691,9 +855,9 @@ final class FarRenderer implements AutoCloseable {
                     int pb = Rings.patchBlocks(r);
                     for (int j = 0; j < Rings.PATCHES; j++) {
                         for (int i = 0; i < Rings.PATCHES; i++) {
-                            int px = field.winX[r] + i, pz = field.winZ[r] + j;
-                            int at = ((r - FarTrees.FIRST_RING) * Rings.PATCHES * Rings.PATCHES + Rings.slot(px, pz)) * 16;
-                            d.putInt(at, px * pb).putInt(at + 4, pz * pb).putInt(at + 8, r).putInt(at + 12, 0);
+                            int px = field.winX[r] + i, pz = field.winZ[r] + j, slot = Rings.slot(px, pz);
+                            int at = ((r - FarTrees.FIRST_RING) * Rings.PATCHES * Rings.PATCHES + slot) * 16;
+                            d.putInt(at, px * pb).putInt(at + 4, pz * pb).putInt(at + 8, r).putInt(at + 12, field.forest.state(r, slot));
                         }
                     }
                 }
@@ -736,7 +900,7 @@ final class FarRenderer implements AutoCloseable {
             }
             stamp(4 + Rings.RINGS);
             try (RenderPass pass = encoder.createRenderPass(() -> "awaken far sight trees", main.getColorTextureView(), Optional.empty(), depthView, OptionalDouble.empty())) {
-                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap, voxels);
+                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap);
                 marks(pass, frame, markBuffer, marks);
             }
             partsTimed[timerFrame % timers.length] = true;
@@ -747,7 +911,7 @@ final class FarRenderer implements AutoCloseable {
                 terrain(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), draws, lightmap, voxels, 0, Rings.RINGS - 1);
                 // City Sight: the real chunks' blocks, after the terrain (which steps aside where they stand)
                 voxels.draw(pass, projection, frame.slice(0, FRAME_SIZE), lightmap, sectionsView);
-                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap, voxels);
+                trees(pass, screen, 0, field, projection, frame.slice(0, FRAME_SIZE), commands, lightmap);
                 marks(pass, frame, markBuffer, marks);
             }
         }
@@ -763,9 +927,15 @@ final class FarRenderer implements AutoCloseable {
     /** The view's planned terrain pieces of rings {@code from} to {@code to} (view {@code index}'s draw blocks). */
     void terrain(RenderPass pass, View v, int index, FarField field, GpuBufferSlice projection, GpuBufferSlice frame, GpuBuffer draws,
             GpuTextureView lightmap, VoxelLayer voxels, int from, int to) {
-        if (v.pieces == 0) return;
+        // the land with its blocks first (the nearer), then what the fog hides them on, by the shader without them
+        if (v.pieces > v.veiledPieces) terrain(pass, v, index, field, projection, frame, draws, lightmap, voxels, from, to, false);
+        if (v.veiledPieces > 0) terrain(pass, v, index, field, projection, frame, draws, lightmap, voxels, from, to, true);
+    }
+
+    private void terrain(RenderPass pass, View v, int index, FarField field, GpuBufferSlice projection, GpuBufferSlice frame, GpuBuffer draws,
+            GpuTextureView lightmap, VoxelLayer voxels, int from, int to, boolean veiled) {
         GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        pass.setPipeline(RenderSystem.getCompiledPipeline(FarPipelines.TERRAIN));
+        pass.setPipeline(RenderSystem.getCompiledPipeline(veiled ? FarPipelines.TERRAIN_VEILED : FarPipelines.TERRAIN));
         pass.setUniform("Projection", projection);
         pass.setUniform("Fog", RenderSystem.getShaderFog());
         pass.setUniform("FarFrame", frame);
@@ -784,7 +954,7 @@ final class FarRenderer implements AutoCloseable {
         int bound = -1;
         long base = (long) index * MAX_DRAWS * align;
         for (int i = 0; i < v.pieces; i++) {
-            if (v.ring[i] < from || v.ring[i] > to) continue;
+            if (v.veiled[i] != veiled || v.ring[i] < from || v.ring[i] > to) continue;
             int k = v.w[i] / 8 - 1;
             if (k != bound) {
                 pass.setIndexBuffer(widths[k], IndexType.SHORT);
@@ -797,21 +967,20 @@ final class FarRenderer implements AutoCloseable {
 
     /** The view's planned far forests (view {@code index}'s indirect draws). */
     void trees(RenderPass pass, View v, int index, FarField field, GpuBufferSlice projection, GpuBufferSlice frame, GpuBuffer commands,
-            GpuTextureView lightmap, VoxelLayer voxels) {
+            GpuTextureView lightmap) {
         if (v.treeDraws == 0) return;
         GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
         pass.setPipeline(RenderSystem.getCompiledPipeline(FarPipelines.TREES));
         pass.setUniform("Projection", projection);
         pass.setUniform("Fog", RenderSystem.getShaderFog());
         pass.setUniform("FarFrame", frame);
-        pass.setUniform("Trees", field.trees);
+        pass.setUniform("Trees", field.forest.trees);
         pass.setUniform("TreeSlots", treeSlots.currentBuffer());
         pass.setUniform("ShadeSampler", field.shadeView, nearest);
         pass.setUniform("GenHeightSampler", field.genHeightView, nearest);
         pass.setUniform("HeightSampler", field.heightView, nearest);
         pass.setUniform("LightSampler", lightmap, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-        pass.setUniform("ChunkSampler", chunksView, nearest);
-        pass.setUniform("VoxelSampler", voxels.coverageView, nearest);
+        pass.setUniform("ClearingSampler", clearingView, nearest);
         pass.setIndexBuffer(treeIndices, IndexType.SHORT);
         if (indirect) {
             pass.drawIndexedIndirect(commands.slice((long) index * TREE_RUNS * COMMAND_BYTES, (long) v.treeDraws * COMMAND_BYTES), v.treeDraws);
@@ -908,6 +1077,15 @@ final class FarRenderer implements AutoCloseable {
         return depth;
     }
 
+    /** That depth to read in a pass, and this frame's block for the shaders (null before the first frame). */
+    GpuTextureView depthView() {
+        return depthView;
+    }
+
+    GpuBuffer frame() {
+        return frameNow;
+    }
+
     int memoryBytes() {
         return depth == null ? 0 : depth.getWidth(0) * depth.getHeight(0) * 4;
     }
@@ -926,6 +1104,9 @@ final class FarRenderer implements AutoCloseable {
         chunks.close();
         sectionsView.close();
         sectionTex.close();
+        clearingView.close();
+        clearingTex.close();
+        MemoryUtil.memFree(clearingBytes);
         MemoryUtil.memFree(sectionBytes);
         MemoryUtil.memFree(chunkBytes);
         MemoryUtil.memFree(frameBytes);

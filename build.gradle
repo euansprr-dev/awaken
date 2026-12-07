@@ -68,9 +68,13 @@ neoForge {
             // 6 Dec: on the 16 GB Mac ZGC let the heap fill to 93% of 8 GB and macOS compressed 9.4 GB of the game, so a
             // collection paged it back in and frames took a second, even on Lite. ZGC now tries to stay under 5 GB (it still
             // goes to 8 when the game needs it) and hands memory it no longer needs back within a minute; gc.log in the
-            // game folder says how much is really live
-            jvmArgument '-XX:SoftMaxHeapSize=5G'
+            // game folder says how much is really live. -PsoftMax=... to change: play.sh gives it 6 GB with the variety mods
+            jvmArgument "-XX:SoftMaxHeapSize=${project.findProperty('softMax') ?: '5G'}"
             jvmArgument '-XX:ZUncommitDelay=60'
+            // smaller object headers (JDK 25, off by default there): on this Java with ZGC a record of two references takes 26
+            // bytes for 36, a boxed long 18 for 25, others the same. What the whole game saves isn't measured.
+            // -PwideHeaders goes back
+            if (!project.hasProperty('wideHeaders')) jvmArgument '-XX:+UseCompactObjectHeaders'
             jvmArgument '-Xlog:gc:file=gc.log:uptime:filecount=2,filesize=20M'
         }
 
@@ -188,6 +192,12 @@ dependencies {
     // AmbientSounds 6.3.11 and CreativeCore 2.14.24, the builds pack/lock.json pins
     compileOnly "maven.modrinth:ambientsounds:dCMudV9Z"
     compileOnly "maven.modrinth:creativecore:Jyax6gDi"
+    // the variety profile (dev.awaken.variety, SPEC §14.2): version ids, the exact builds pack/lock.json pins (Alex's Caves
+    // Continued 1.1.3, Lithostitched, Lootr 1.25.42.124, Variants and Ventures 1.0.30)
+    compileOnly "maven.modrinth:alexs-caves-continued:Iecn4oWC"
+    compileOnly "maven.modrinth:lithostitched:sQznZoKs"
+    compileOnly "maven.modrinth:lootr:PdFGq3vT"
+    compileOnly "maven.modrinth:variants-and-ventures:jYJddkqq"
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime

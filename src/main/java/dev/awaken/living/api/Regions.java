@@ -52,6 +52,23 @@ public final class Regions {
         return new Region(r.id(), r.name(), r.low(), r.high(), r.heartX(), r.heartZ(), r.commons());
     }
 
+    /** The map's centre ({x, z}: the city's, or spawn's) once the regions are drawn; null before. Safe from any thread. */
+    public static int @org.jspecify.annotations.Nullable [] centreIfReady(net.minecraft.server.MinecraftServer server) {
+        RegionMap map = RegionService.mapIfReady(server);
+        return map == null ? null : new int[]{map.centreX(), map.centreZ()};
+    }
+
+    /**
+     * Whether a wonder (SPEC §21.11) stands within {@code margin} of (x, z). For world generation: a region's first ask
+     * finds its wonder's spot, so never from the server thread. False before the regions are drawn.
+     */
+    public static boolean wonderNear(ServerLevel level, int x, int z, int margin) {
+        RegionMap map = RegionService.mapIfReady(level.getServer());
+        if (map == null) return false;
+        return !dev.awaken.living.wonder.Wonders.near(level.getSeed(), map, dev.awaken.living.wonder.WonderFeature.terrain(level, level.getChunkSource().getGenerator()),
+                x, z, x, z, margin).isEmpty();
+    }
+
     /**
      * A creature's level here: its place's level plus its role's offset, the deep dark's extra, never above what a Hearth
      * nearby allows (min of the place and the highest level among the household online), clamped 1-150.

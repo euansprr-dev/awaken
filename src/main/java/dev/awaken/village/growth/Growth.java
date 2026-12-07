@@ -276,17 +276,22 @@ public final class Growth {
         int ground = o.getY();
         // clear the plot: plants and trees over it, the ground made level at the lane's height
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        var cleared = new it.unimi.dsi.fastutil.longs.LongArrayList();
         for (int x = -1; x <= w; x++)
             for (int z = -1; z <= d; z++) {
                 for (int y = ground + 1; y <= ground + 14; y++) {
                     BlockState s = level.getBlockState(m.set(o.getX() + x, y, o.getZ() + z));
                     if (!s.isAir() && (s.canBeReplaced() || s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES)
-                            || y > ground + 1 && s.is(net.minecraft.tags.BlockTags.DIRT)))
+                            || y > ground + 1 && s.is(net.minecraft.tags.BlockTags.DIRT))) {
                         level.setBlock(m, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        cleared.add(m.asLong());
+                    }
                 }
                 BlockState top = level.getBlockState(m.set(o.getX() + x, ground, o.getZ() + z));
                 if (top.isAir()) level.setBlock(m, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
+        // what the plot took the trunk from under goes with it (SPEC §12, "Trees")
+        dev.awaken.core.api.Trees.cut(level, cleared);
         // the fence and its gate
         int gx = toLane.getStepX() != 0 ? (toLane.getStepX() > 0 ? w : -1) : w / 2, gz = toLane.getStepZ() != 0 ? (toLane.getStepZ() > 0 ? d : -1) : d / 2;
         for (int x = -1; x <= w; x++)

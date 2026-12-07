@@ -2,6 +2,7 @@ package dev.awaken.living.population;
 
 import dev.awaken.living.api.Wildness;
 import dev.awaken.mobs.MobTypes;
+import dev.awaken.variety.api.Variety;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -16,11 +17,13 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * How many live where (SPEC §41.2): herd and pack sizes, how often a herd stands in a cell, and how wary a herd is, all by
  * the wildness band of its home; and which vanilla animals run in herds (the biome's own animals: a wild herd of cows is an
- * aurochs herd, pigs a boar sounder, sheep a flock of wild rams; horses, donkeys and goats as they are).
+ * aurochs herd, pigs a boar sounder, sheep a flock of wild rams; horses, donkeys and goats as they are). Another mod's grazers
+ * join them by tag (SPEC §14.2), the very big ones a few together.
  */
 public final class Herds {
     private Herds() {}
@@ -60,14 +63,30 @@ public final class Herds {
         return FLIGHT[b.ordinal()];
     }
 
-    /** A vanilla herd animal the biome at (x, z) spawns, by its own weights, or null where it has none. */
+    /** A herd's size by its band; the very big ones (elephants, mammoths) a third as many, and never fewer than two. */
+    static int herdSize(String species, Wildness.Band b, RandomSource r) {
+        int n = herdSize(b, r);
+        EntityType<?> t = type(species);
+        return t != null && BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(t).is(Variety.HERDS_LARGE) ? Math.max(2, n / 3) : n;
+    }
+
+    /** A vanilla herd animal (or another mod's grazer) the biome at (x, z) spawns, by its own weights, or null where it has none. */
     static @Nullable String vanillaHerd(ServerLevel level, int x, int z, RandomSource r) {
+        return own(level, x, z, r, t -> VANILLA.contains(t) || BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(t).is(Variety.HERDS));
+    }
+
+    /** Another mod's hunter that lives in the biome at (x, z) and runs in packs (lions on the savanna), or null. */
+    static @Nullable String modPack(ServerLevel level, int x, int z, RandomSource r) {
+        return own(level, x, z, r, t -> BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(t).is(Variety.PACKS));
+    }
+
+    private static @Nullable String own(ServerLevel level, int x, int z, RandomSource r, Predicate<EntityType<?>> wanted) {
         var mobs = level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, new BlockPos(x, 64, z))
                 .getMobsToSpawn(MobCategory.CREATURE);
         List<EntityType<?>> pool = new ArrayList<>();
         for (var w : mobs.unwrap()) {
             EntityType<?> t = w.value().type();
-            if (VANILLA.contains(t)) for (int k = 0; k < Math.max(1, w.weight()); k++) pool.add(t);
+            if (wanted.test(t)) for (int k = 0; k < Math.max(1, w.weight()); k++) pool.add(t);
         }
         if (pool.isEmpty()) return null;
         return BuiltInRegistries.ENTITY_TYPE.getKey(pool.get(r.nextInt(pool.size()))).toString();
@@ -81,11 +100,15 @@ public final class Herds {
     }
 
     /** What a hunter calls a kind, one and many: the wild names of the vanilla herds, ours by id ("frost stag", "frost stags"). */
-    private static final java.util.Map<String, String[]> NAMES = java.util.Map.of(
-            "minecraft:cow", new String[]{"aurochs", "aurochs"}, "minecraft:pig", new String[]{"boar", "boar"},
-            "minecraft:sheep", new String[]{"wild ram", "wild rams"}, "minecraft:horse", new String[]{"wild horse", "wild horses"},
-            "minecraft:donkey", new String[]{"wild donkey", "wild donkeys"}, "minecraft:goat", new String[]{"goat", "goats"},
-            "minecraft:wolf", new String[]{"wolf", "wolves"});
+    private static final java.util.Map<String, String[]> NAMES = java.util.Map.ofEntries(
+            named("minecraft:cow", "aurochs", "aurochs"), named("minecraft:pig", "boar", "boar"),
+            named("minecraft:sheep", "wild ram", "wild rams"), named("minecraft:horse", "wild horse", "wild horses"),
+            named("minecraft:donkey", "wild donkey", "wild donkeys"), named("minecraft:goat", "goat", "goats"),
+            named("minecraft:wolf", "wolf", "wolves"), named("naturalist:ostrich", "ostrich", "ostriches"));
+
+    private static java.util.Map.Entry<String, String[]> named(String species, String one, String many) {
+        return java.util.Map.entry(species, new String[]{one, many});
+    }
 
     public static String name(String species, boolean many) {
         String[] n = NAMES.get(species);

@@ -45,18 +45,14 @@ public final class Blueprints {
     }
 
     /**
-     * As {@link #open(Theme, Rank)}; with {@code openLands} false, never a land under the open sky (SPEC §50.7, Euan's switch
-     * of 12 Nov) but those brought back one by one ({@link #back}).
+     * As {@link #open(Theme, Rank)}; with {@code openLands} false, a land under the open sky only while the open Realms are on
+     * ({@code gateOpenRealms}, SPEC §50.7: they show you what to do).
      */
     public static List<String> open(Theme theme, Rank rank, boolean openLands) {
+        boolean lands = openLands || dev.awaken.core.AwakenConfig.GATE_OPEN_REALMS.get();
         return defs.entrySet().stream().filter(e -> e.getValue().ready() && e.getValue().theme().equals(theme.id) && e.getValue().ranks().contains(rank.label)
-                        && (openLands || !openLand(e.getValue()) || back(e.getKey())))
+                        && (lands || !openLand(e.getValue())))
                 .map(Map.Entry::getKey).toList();
-    }
-
-    /** Whether an open land is back while open lands are off: it is on the list of those fixed (SPEC §50.9, {@code gateOpenLandsBack}). */
-    public static boolean back(String id) {
-        return dev.awaken.core.AwakenConfig.GATE_OPEN_LANDS_BACK.get().contains(id);
     }
 
     /** Whether this blueprint is a land under the open sky (its program says so; nothing is drawn to find out). */
@@ -69,7 +65,7 @@ public final class Blueprints {
         return pick(theme, rank, seen, seed, true);
     }
 
-    /** As {@link #pick(Theme, Rank, Set, long)}; with {@code openLands} false the bag holds no land under the open sky. */
+    /** As {@link #pick(Theme, Rank, Set, long)}; with {@code openLands} false the bag holds open lands only while the open Realms are on. */
     public static Optional<String> pick(Theme theme, Rank rank, Set<String> seen, long seed, boolean openLands) {
         List<String> open = open(theme, rank, openLands);
         if (open.isEmpty()) return Optional.empty();

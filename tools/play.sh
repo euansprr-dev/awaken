@@ -14,6 +14,9 @@
 #   --gradle  starts the game through Gradle's runClient as before 2026-12-06 (the game a child of the Gradle daemon).
 #   --no-chill  leaves out the building, decorating and together mods Euan picked on 6 Dec 2026 (the chill profile,
 #           SPEC 14.1), which --pack installs since his "add it to my play copy" the same day.
+#   --no-variety  leaves out the lands, places, animals and finds Euan picked on 7 Dec 2026 (the variety profile, SPEC
+#           14.2), which --pack installs since then. The new lands only appear in worlds made with it. Don't use this
+#           flag with a world that was played with them: their blocks and animals would be gone from it.
 #   --normal  runs the game at normal priority. By default it runs at high priority (nice -10, Euan 6 Dec: "When I'm
 #           playing that's the priority"): only an admin may raise a priority, so sudo asks for the Mac password once as
 #           play.sh starts (nothing asked when sudo needs none), and without it the game runs at normal priority.
@@ -32,11 +35,12 @@ TOGETHER=""
 HORIZON=""
 VIA_GRADLE=0
 CHILL=",chill"
+VARIETY=",variety"
 HIGH=1
 PRIORITY=-10
 KEEP=""
 for a in "$@"; do
-  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--gradle" ]; then VIA_GRADLE=1; elif [ "$a" = "--no-chill" ]; then CHILL=""; elif [ "$a" = "--normal" ]; then HIGH=0; else ARGS+=("$a"); fi
+  if [ "$a" = "--pack" ]; then PACK_MODE=1; elif [ "$a" = "--together" ]; then TOGETHER=",together"; elif [ "$a" = "--horizon" ]; then HORIZON=",horizon"; elif [ "$a" = "--gradle" ]; then VIA_GRADLE=1; elif [ "$a" = "--no-chill" ]; then CHILL=""; elif [ "$a" = "--no-variety" ]; then VARIETY=""; elif [ "$a" = "--normal" ]; then HIGH=0; else ARGS+=("$a"); fi
 done
 # High priority needs an admin: ask once now, before the install and the build, then keep sudo's ticket fresh until the
 # game is up (a first build can outlast its five minutes)
@@ -65,9 +69,12 @@ if [ ! -f "$PLAY/run/options.txt" ] && [ -f "$REPO/run/options.txt" ]; then cp "
 if [ $PACK_MODE = 1 ]; then
   mkdir -p "$PLAY/run-pack"
   if [ ! -f "$PLAY/run-pack/options.txt" ] && [ -f "$PLAY/run/options.txt" ]; then cp "$PLAY/run/options.txt" "$PLAY/run-pack/options.txt"; fi
-  python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER}${CHILL},world
+  python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER}${CHILL}${VARIETY},world
   echo "Playing the Awakened Pack: $(git -C "$PLAY" log --oneline -1) (game folder run-pack)"
   GAME_ARGS=(-PgameDir=run-pack)
+  # 7 Dec: without the variety mods the game already holds 4.0 to 4.6 GB after a full collection, so with their blocks and
+  # models the collector would sit at its 5 GB aim and never stop
+  [ -z "$VARIETY" ] || GAME_ARGS+=(-PsoftMax=6G)
 else
   echo "Playing $(git -C "$PLAY" log --oneline -1)"
   GAME_ARGS=()

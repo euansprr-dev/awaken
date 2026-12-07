@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "climaterivers:cold_river",
+      "required": false
+    },
+    {
+      "id": "climaterivers:lukewarm_river",
+      "required": false
+    },
+    {
+      "id": "climaterivers:warm_river",
+      "required": false
+    }
+  ]
+}

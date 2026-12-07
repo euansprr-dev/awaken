@@ -52,6 +52,8 @@ public final class DelveClient {
         modBus.addListener(RegisterRenderPipelinesEvent.class, DelveRender::onRegister);
         // held light reaches what stands in it: dropped items, mobs, players, your own hands (SPEC §28.3)
         modBus.addListener(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent.class, TorchGlow::modifiers);
+        // and Lens's day shade spares it as it spares a placed light's (SPEC §22 "Torches in the shade")
+        dev.awaken.lens.client.LensClient.carriedLights(TorchGlow::carried);
         // last on our bus, so a block another mod claimed keeps its own particles
         modBus.addListener(EventPriority.LOWEST, false, RegisterClientExtensionsEvent.class, StrikeFx::register);
         DelveClientConfig.register(modBus);

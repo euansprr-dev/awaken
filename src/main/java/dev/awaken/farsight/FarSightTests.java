@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
@@ -224,7 +225,9 @@ final class FarSightTests {
         // City Sight's mesher (SPEC §20) on a real chunk: a 4-block stone cube shows each face once (merged, whatever
         // the light), a slab its top half a block up, a one-block pillar its top; at level 1 (2-block cells) the cube
         // keeps its silhouette and the pillar, a quarter of its cells, thins out instead of swelling. A fence and a poppy
-        // go in level 0's detail run only (perf build C): the fence as its boxes, the poppy as its cross.
+        // go in level 0's detail run only (perf build C): the fence as its boxes, the poppy as its cross. So do tall grass and
+        // grown wheat, whole cubes by their outline (grey blocks over every far meadow, Euan 2026-12-07), and a vine on two
+        // walls, as its two sheets.
         // The Soft Land's pebbles and twigs are a few pixels' worth of stone: City Sight draws them as nothing (as their bounds they were
         // grey boxes over every far meadow, Euan 2026-10-27), its slabs as the slabs they are, a poppy still as its cross
         AwakenTests.register("farsight_voxels_ground_cover", 20, h -> {
@@ -354,12 +357,26 @@ final class FarSightTests {
             level.setBlockAndUpdate(new BlockPos(x0 + 10, y0, z0 + 2), Blocks.GRASS_BLOCK.defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(x0 + 10, y0 + 1, z0 + 2), Blocks.POPPY.defaultBlockState());
             int poppy = Block.BLOCK_STATE_REGISTRY.getId(Blocks.POPPY.defaultBlockState());
+            // (set without updates: nothing here to hold them up)
+            int as = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+            var tall = Blocks.TALL_GRASS.defaultBlockState();
+            var tallTop = tall.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            var wheat = Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
+            var vine = Blocks.VINE.defaultBlockState().setValue(net.minecraft.world.level.block.VineBlock.NORTH, true)
+                    .setValue(net.minecraft.world.level.block.VineBlock.WEST, true);
+            level.setBlock(new BlockPos(x0 + 6, y0, z0 + 1), tall, as);
+            level.setBlock(new BlockPos(x0 + 6, y0 + 1, z0 + 1), tallTop, as);
+            level.setBlock(new BlockPos(x0 + 6, y0, z0 + 3), wheat, as);
+            level.setBlock(new BlockPos(x0 + 8, y0, z0 + 4), vine, as);
+            byte byOutline = dev.awaken.farsight.voxel.VoxelKinds.kind(Block.BLOCK_STATE_REGISTRY.getId(tall));
+            h.assertTrue(byOutline == dev.awaken.farsight.voxel.VoxelKinds.SOFT, "tall grass outlines a whole cube: " + byOutline);
             // faces carry the light in front of them (a dark room's aren't drawn): the light first
             AwakenTests.awaitLight(h, new BlockPos(x0 - 2, y0, z0 - 2), new BlockPos(x0 + 10, y0 + 8, z0 + 8));
             LevelChunk chunk = level.getChunkAt(new BlockPos(x0, y0, z0));
             VoxelSnapshot snap = VoxelSnapshot.take(level, chunk);
             h.assertTrue(snap != null, "the chunk has blocks");
-            VoxelMesher mesher = new VoxelMesher(looks(poppy));
+            VoxelMesher mesher = new VoxelMesher(looks(poppy, Block.BLOCK_STATE_REGISTRY.getId(tall), Block.BLOCK_STATE_REGISTRY.getId(tallTop),
+                    Block.BLOCK_STATE_REGISTRY.getId(wheat)));
             long t0 = System.nanoTime();
             VoxelMesh mesh = mesher.mesh(snap, 7);
             double ms = (System.nanoTime() - t0) / 1e6;
@@ -378,19 +395,29 @@ final class FarSightTests {
             }
             // the detail run: the poppy's two diagonals and the fence's post, nothing of either among the faces
             int[] st = mesh.starts()[0], q0 = mesh.quads()[0];
-            int crosses = 0, posts = 0;
+            int crosses = 0, posts = 0, grass = 0, crop = 0, sheets = 0;
             for (int q = st[6]; q < st[7]; q++) {
                 int dir = q0[q * 4] >> 18 & 7, qx = (q0[q * 4] & 511) >> 4, qz = (q0[q * 4] >> 9 & 511) >> 4;
                 h.assertTrue((q0[q * 4 + 1] >>> 28 & 1) == 1, "a detail quad says so");
                 if (dir >= 6 && qx == lx + 10) crosses++;
                 else if (dir < 6 && qx == lx + 10 && qz == lz + 6) posts++;
+                // (a diagonal from the near corner starts at z, the other at z + 1)
+                if (dir >= 6 && qx == lx + 6 && qz - (dir - 6) == lz + 1) grass++;
+                if (dir >= 6 && qx == lx + 6 && qz - (dir - 6) == lz + 3) crop++;
+                if (qx == lx + 8 && qz == lz + 4) {
+                    h.assertTrue(dir >= 2 && dir < 6, "a vine's sheets show their sides, not their edges: " + dir);
+                    sheets++;
+                }
             }
+            h.assertTrue(grass == 4 && crop == 2, "tall grass and wheat as crosses: " + grass + " " + crop);
+            h.assertTrue(sheets == 4, "a vine on two walls, each sheet's two sides: " + sheets);
             h.assertTrue(crosses == 2, "the poppy as a cross: " + crosses);
             h.assertTrue(posts >= 5, "the fence's post, its sides and top: " + posts);
             for (int q = 0; q < st[6]; q++) {
                 int qx = (q0[q * 4] & 511) >> 4, qz = (q0[q * 4] >> 9 & 511) >> 4, y16 = q0[q * 4 + 1] & 16383;
                 h.assertTrue(!(qx == lx + 10 && qz == lz + 6 && y16 >= base && y16 < base + 16 && (q0[q * 4] >> 18 & 7) >= 2),
                         "the fence isn't among the faces");
+                h.assertTrue(!(qx == lx + 6 && (qz == lz + 1 || qz == lz + 3) && y16 > base), "a plant isn't among the faces, whatever its outline");
             }
             // kept on disk and read back, the same blocks and light
             try {
@@ -634,7 +661,7 @@ final class FarSightTests {
                 h.assertTrue(planted > 20, "a dense forest plants: " + planted);
                 for (int t = 0; t < planted; t++) {
                     float tall = (out[t * FarTrees.INTS + 1] >> 16 & 255) / 4f, width = (out[t * FarTrees.INTS + 2] >>> 24) / 8f;
-                    float deep = tall - out[t * FarTrees.INTS + 3] / 4f;
+                    float deep = tall - (out[t * FarTrees.INTS + 3] & 255) / 4f;
                     if (tallTrees > 12) {
                         h.assertTrue(width > deep && width >= 0.45f * tall, "a tall tree's crown is a wide cap: " + width + " wide, "
                                 + deep + " deep on a tree " + tall + " tall");
@@ -646,6 +673,10 @@ final class FarSightTests {
             }
             h.succeed();
         });
+
+        AwakenTests.registerIsolated("farsight_trees_same", 20, FarSightTests::treesSame);
+        AwakenTests.registerIsolated("farsight_trees_change_once", 20, FarSightTests::treesChangeOnce);
+        AwakenTests.registerIsolated("farsight_trees_give_way", 20, FarSightTests::treesGiveWay);
 
         AwakenTests.registerIsolated("farsight_trees_basin", 20, h -> {
             // a dense far forest over a ring 3 patch that holds a city basin: no tree in the reserve, every other one on
@@ -683,8 +714,149 @@ final class FarSightTests {
         });
     }
 
-    /** Plain looks for the mesher: a face is its block's id, untinted; {@code cross} is drawn as crossed quads. */
-    private static VoxelMesher.Looks looks(int cross) {
+    /** A flat, dry, dense oak wood over a ring's patch, planted; the trees' count, their ints in {@code out}. */
+    private static int wood(int ring, int px, int pz, int canopy, int[] out) {
+        int n = Rings.PATCH * Rings.PATCH;
+        int[] height = new int[n], colour = new int[n], info = new int[n], crown = new int[n];
+        java.util.Arrays.fill(height, FarColumns.packHeight(80f));
+        java.util.Arrays.fill(info, FarColumns.abgr(0, canopy * 4, 255, 128));
+        java.util.Arrays.fill(crown, FarColumns.abgr(0x2E5A2E, FarPalette.BROADLEAF));
+        return FarTrees.plant(ring, px, pz, height, colour, info, crown, 63, out);
+    }
+
+    /**
+     * A place grows the same trees whichever ring asks (SPEC §20 "Far forests"): every tree a ring stands, the finer ring
+     * stands at the same spot and marks as shared, and it marks no other; and a wood has no bare line along a patch's edge.
+     */
+    private static void treesSame(GameTestHelper h) {
+        int[] out = new int[FarTrees.MAX * FarTrees.INTS], fine = new int[FarTrees.MAX * FarTrees.INTS];
+        for (int ring = FarTrees.FIRST_RING + 1; ring <= FarTrees.LAST_RING; ring++) {
+            for (int[] at : new int[][] {{3, 5}, {-7, 2}, {-41, -18}}) {
+                int planted = wood(ring, at[0], at[1], 6, out), pb = Rings.patchBlocks(ring), fb = Rings.patchBlocks(ring - 1);
+                h.assertTrue(planted > 100 && planted < FarTrees.MAX, "a dense wood plants, with room to spare: " + planted + " in ring " + ring);
+                java.util.Map<Long, int[]> coarse = new java.util.HashMap<>();
+                boolean edge = false;
+                for (int t = 0; t < planted; t++) {
+                    int lx = out[t * FarTrees.INTS] & 0xFFFF, lz = out[t * FarTrees.INTS] >>> 16;
+                    edge |= lx >= (pb - Rings.cellSize(ring)) * 16;
+                    coarse.put(Rings.key(at[0] * pb * 16 + lx, at[1] * pb * 16 + lz), java.util.Arrays.copyOfRange(out, t * FarTrees.INTS, (t + 1) * FarTrees.INTS));
+                }
+                h.assertTrue(coarse.size() == planted && edge, "each spot once, and the cells along the patch's edge stand trees too");
+                int shared = 0;
+                for (int q = 0; q < 4; q++) {
+                    int px = at[0] * 2 + (q & 1), pz = at[1] * 2 + (q >> 1), n = wood(ring - 1, px, pz, 6, fine);
+                    for (int t = 0; t < n; t++) {
+                        int i = t * FarTrees.INTS;
+                        int[] same = coarse.get(Rings.key(px * fb * 16 + (fine[i] & 0xFFFF), pz * fb * 16 + (fine[i] >>> 16)));
+                        h.assertTrue((same != null) == ((fine[i + 3] & FarTrees.SHARED) != 0), "ring " + (ring - 1) + " marks the trees ring " + ring + " has, and no others");
+                        if (same == null) continue;
+                        shared++;
+                        h.assertTrue(same[1] == fine[i + 1] && same[2] == fine[i + 2] && (same[3] & 255) == (fine[i + 3] & 255), "and they are the same trees");
+                    }
+                }
+                h.assertTrue(shared == planted, "every tree of ring " + ring + " stands in ring " + (ring - 1) + ": " + shared + " of " + planted);
+            }
+        }
+        h.succeed();
+    }
+
+    /**
+     * A far patch's trees change once and gently (SPEC §20 "Far forests"): nothing stands before both layers are in; taking
+     * over from the coarser ring the shared trees stand at once and the rest grow; real chunks learned one by one are one
+     * change, later; a spot that still has its tree keeps it untouched; and the same land again changes nothing.
+     */
+    private static void treesChangeOnce(GameTestHelper h) {
+        int ring = 1, ints = FarTrees.INTS;
+        int[] guess = new int[FarTrees.MAX * ints], real = new int[FarTrees.MAX * ints], tall = new int[FarTrees.MAX * ints];
+        int n = wood(ring, 3, 5, 6, guess), shared = 0;
+        for (int t = 0; t < n; t++) if ((guess[t * ints + 3] & FarTrees.SHARED) != 0) shared++;
+        short[] none = new short[Rings.PATCH], half = new short[Rings.PATCH];
+        java.util.Arrays.fill(half, 0, 8, (short) -1); // the real chunks know the patch's first eight rows of cells
+        FarGrove g = new FarGrove();
+        g.reset(3, 5, true);
+        g.awaitReal();
+        g.predicted(guess, n, 1000);
+        h.assertFalse(g.tend(ring, 1000, true) || g.shown, "nothing stands while the real chunks' layer is on its way");
+        g.real(real, 0, none, 1010);
+        h.assertTrue(g.tend(ring, 1010, true) && g.shown && g.standing.length == n * ints && g.grownFrom == shared, "the shared trees stand at once: " + g.grownFrom + " of " + n + ", shared " + shared);
+        h.assertTrue(g.share(1010) == 0f && g.share(1010 + FarGrove.GROW_MS) == 1f, "and the rest grow");
+        h.assertFalse(g.tend(ring, 1010 + FarGrove.GROW_MS, true), "the growing ends with nothing to upload");
+        h.assertTrue(g.grownFrom == n && g.began == 0, "and all of them stand");
+        // the real chunks: the same wood in their half, told twice; then taller trees there
+        int m = 0, cell = Rings.cellSize(ring) * 16;
+        for (int t = 0; t < n; t++) if ((guess[t * ints] >>> 16) / cell < 8) System.arraycopy(guess, t * ints, real, m++ * ints, ints);
+        h.assertTrue(m > 20 && m < n, "half the patch: " + m + " of " + n);
+        g.real(real, m, half, 10_000);
+        h.assertFalse(g.tend(ring, 20_000, false), "the same trees learned from the real chunks change nothing");
+        int all = wood(ring, 3, 5, 12, tall), k = 0;
+        for (int t = 0; t < all; t++) if ((tall[t * ints] >>> 16) / cell < 8) System.arraycopy(tall, t * ints, real, k++ * ints, ints);
+        g.real(real, 0, half, 30_000);
+        g.real(real, k, half, 30_500);
+        h.assertFalse(g.tend(ring, 30_000 + FarGrove.WAIT_MS - 1, false), "a change waits for the chunks after it");
+        h.assertTrue(g.tend(ring, 30_000 + FarGrove.WAIT_MS, false) && g.changes == 2, "and takes them together");
+        h.assertTrue(g.grownFrom == n - m && g.grew == k && g.sank == m, "the other half stands untouched, the new trees grow and the old ones sink: " + g.grownFrom + ", " + g.grew + ", " + g.sank);
+        g.real(real, m, none, 32_600);
+        h.assertFalse(g.tend(ring, 33_000, false), "the next change waits for this one");
+        h.succeed();
+    }
+
+    /**
+     * The camera comes up on a chunk at a walk, a run and two flights, render distance 8: the far trees on it go once, as the
+     * real ones are drawn, and never stand again while they are, through City Sight's dissolve and as it hands the chunk over.
+     */
+    private static void treesGiveWay(GameTestHelper h) {
+        int reach = 128, cx = 20, frame = 16;
+        for (double speed : new double[] {4.3, 12, 30, 60}) {
+            // City Sight's copy: up long ago, dissolving in as the chunk is reached, or none at all
+            for (int city = 0; city < 3; city++) {
+                FarClearing c = new FarClearing();
+                String how = speed + " blocks a second, " + (city == 0 ? "City Sight has it" : city == 1 ? "City Sight gets it late" : "no City Sight");
+                long inside = -1, real = -1;
+                int was = 0;
+                double x = 0;
+                for (long t = 0; x < cx * 16 - 8; t += frame) {
+                    x = 100 + speed * t / 1000.0;
+                    boolean in = FarClearing.reaches(x, 80, 8, cx, 0, 64, 80, reach);
+                    if (in && inside < 0) inside = t;
+                    // the game's own chunks: built a tenth of a second after they reach it; City Sight waits a quarter more, then
+                    // leaves the chunk to them once all of it is in reach
+                    boolean built = in && t >= inside + 100, left = built && t >= inside + 350 && cx * 16 + 16 - x < reach - 2;
+                    int fade = city == 0 ? 255 : city == 1 && inside >= 0 ? (int) Math.min(255, (t - inside) * 255 / 1000) : 0;
+                    c.begin();
+                    if (built || left) c.real(cx, 0);
+                    if (!left && fade > 0) c.dissolving(cx, 0, fade);
+                    c.step(t, (int) Math.floor(x) >> 4, 0, reach / 16 + 2);
+                    int gone = c.gone(cx, 0);
+                    h.assertTrue(gone >= was, how + ": the far trees stand again at " + t + " ms, " + gone + " after " + was);
+                    was = gone;
+                    if ((built || fade == 255) && real < 0) real = t;
+                    if (real >= 0 && t >= real + FarClearing.SINK_MS + frame) h.assertTrue(gone == 255, how + ": still there " + (t - real) + " ms on");
+                    if (!in && fade == 0) h.assertTrue(gone == 0, how + ": gone before anything real is drawn");
+                    h.assertTrue(c.gone(cx + 1, 0) == 0 && c.gone(cx, 1) == 0, how + ": the next chunks' trees stand");
+                }
+                h.assertTrue(was == 255, how + ": gone by the time the camera is there");
+            }
+        }
+        // out of the game's reach with no copy of it: they grow back over a while; a chunk far off, and a jump, at once
+        FarClearing c = new FarClearing();
+        c.begin();
+        c.real(3, 0);
+        c.step(1000, 0, 0, 10);
+        c.begin();
+        c.dissolving(40, 0, 255);
+        c.step(1000 + FarClearing.GROW_MS / 2, 0, 0, 10);
+        h.assertTrue(Math.abs(c.gone(3, 0) - 127) <= 2, "half grown back half way: " + c.gone(3, 0));
+        h.assertTrue(c.gone(40, 0) == 255, "a chunk past the near ones goes by City Sight's dissolve alone");
+        c.begin();
+        c.step(1000 + FarClearing.GROW_MS / 2 + 16, 500, 0, 10);
+        h.assertTrue(c.gone(3, 0) == 0, "a jump eases nothing");
+        // from too high over it, the game draws none of its surface
+        h.assertTrue(FarClearing.reaches(0, 200, 0, 2, 0, 64, 80, reach) && !FarClearing.reaches(0, 220, 0, 2, 0, 64, 80, reach), "by height too");
+        h.succeed();
+    }
+
+    /** Plain looks for the mesher: a face is its block's id, untinted; {@code plants} are drawn as crossed quads. */
+    private static VoxelMesher.Looks looks(int... plants) {
         return new VoxelMesher.Looks() {
             @Override
             public int face(int id, int dir) {
@@ -702,8 +874,9 @@ final class FarSightTests {
             }
 
             @Override
-            public boolean cross(int id) {
-                return id == cross;
+            public int[] plant(int id) {
+                for (int p : plants) if (p == id) return new int[]{id & 0xFFFF, id & 0xFFFF};
+                return null;
             }
         };
     }

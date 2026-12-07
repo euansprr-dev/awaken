@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": "minecraft:stony_peaks",
+  "replacement": "biomesoplenty:volcano",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": 0.121
+    }
+  }
+}

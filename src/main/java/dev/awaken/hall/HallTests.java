@@ -2,16 +2,28 @@ package dev.awaken.hall;
 
 import dev.awaken.Awaken;
 import dev.awaken.armour.ArmourForge;
+import dev.awaken.armour.ArmourItems;
 import dev.awaken.armour.ArmourSet;
 import dev.awaken.armour.net.ArmourPayloads;
 import dev.awaken.arms.ArmsApiAccess;
+import dev.awaken.core.api.Lasting;
 import dev.awaken.core.test.AwakenTests;
 import dev.awaken.delve.forged.ForgedPicks;
 import dev.awaken.delve.forged.PickForm;
+import dev.awaken.gear.GearItems;
+import dev.awaken.gear.HunterTier;
+import dev.awaken.gear.Piece;
+import dev.awaken.hearth.Upgrades;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorType;
 
 /** The wall tells the same truth as the Armoury's list, and a niche changes as the player does (SPEC §52). */
 final class HallTests {
@@ -20,6 +32,7 @@ final class HallTests {
     static void register() {
         AwakenTests.register("hall_wall", 40, HallTests::wall);
         AwakenTests.register("hall_suits", 40, HallTests::suits);
+        AwakenTests.register("hall_compare", 20, HallTests::compare);
     }
 
     private static void wall(GameTestHelper h) {
@@ -73,6 +86,32 @@ final class HallTests {
         ArmourForge.track(p, null);
         h.assertTrue(ArmourForge.hall(p, null).tracked().isEmpty(), "and can be let go");
         h.succeed();
+    }
+
+    /** A tempered old helm never reads as the better one, and a helm tempered under older numbers is raised (SPEC §52, §44.3). */
+    private static void compare(GameTestHelper h) {
+        ItemStack mine = new ItemStack(ArmourItems.item(ArmourSet.BELLGUARD, ArmorType.HELMET)), next = GearItems.stack(HunterTier.D, Piece.HELMET);
+        Upgrades.applyTemper(mine, 2);
+        Compare.Part[] a = helm(next), b = helm(mine);
+        h.assertTrue(a[0].total() == b[0].total(), "tempered, yours has as much armour: " + a[0] + " against " + b[0]);
+        h.assertTrue(Compare.verdict(a, b) == Compare.Verdict.BETTER, "the new rank's own helm is stronger, got " + Compare.verdict(a, b));
+        h.assertTrue(Compare.heldUpByAdding(a, b), "and yours only keeps up by its Temper");
+
+        ItemStack old = GearItems.stack(HunterTier.D, Piece.HELMET);
+        for (var e : old.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+            if (!e.attribute().equals(Attributes.ARMOR)) continue;
+            old.set(DataComponents.ATTRIBUTE_MODIFIERS, old.get(DataComponents.ATTRIBUTE_MODIFIERS)
+                    .withModifierAdded(Attributes.ARMOR, new AttributeModifier(e.modifier().id(), 2, e.modifier().operation()), e.slot()));
+        }
+        Upgrades.applyTemper(old, 1);
+        h.assertTrue(helm(old)[0].own() == 2, "a helm saved under the old numbers, got " + helm(old)[0]);
+        Lasting.raiseOld(old);
+        h.assertTrue(helm(old)[0].own() == 3 && helm(old)[0].added() == Upgrades.TEMPER_ARMOUR, "raised, its Temper kept: " + helm(old)[0]);
+        h.succeed();
+    }
+
+    private static Compare.Part[] helm(ItemStack s) {
+        return new Compare.Part[]{Compare.of(s, Attributes.ARMOR, EquipmentSlot.HEAD, 0), Compare.of(s, Attributes.ARMOR_TOUGHNESS, EquipmentSlot.HEAD, 0)};
     }
 
     private static boolean flags(ArmourPayloads.Offers o, ArmourSet set, int slot, int flag) {

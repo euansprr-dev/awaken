@@ -74,6 +74,47 @@ public final class FarTerrain {
         return selfHazed && active() && System.nanoTime() - selfHazedNanos < 200_000_000L;
     }
 
+    /**
+     * Lens's Air for a far renderer that lays the Air's fog on its own land (SPEC §22 "One air to the horizon"): where its
+     * values stand in {@link #air()}. The sun is the Air's own (under the horizon by night); the sky's and the land's
+     * colours count only in a world with a sky of its own ({@link #AIR_OWN}). {@link #AIR_CURVE}: the fog's curve now, its
+     * step and its scale (LensFarFog).
+     */
+    public static final int AIR_SHARE = 0, AIR_SUN = 1, AIR_SKY = 4, AIR_RAIN = 7, AIR_LAND = 8, AIR_OWN = 11, AIR_CURVE = 12, AIR_DESATURATE = 14,
+            AIR_VALUES = 15;
+    // (one thread: Lens writes it as the fog is set up, the far renderer reads it after the sky, Lens reads what it took
+    // after the level)
+    private static final float[] air = new float[AIR_VALUES];
+    private static float airEnd, airEye;
+
+    /**
+     * This frame's Air, for Lens to fill before the far renderer draws and for it to read ({@link #AIR_SHARE}: how much
+     * of the Air's fog far land takes, 0 while Lens draws none).
+     */
+    public static float[] air() {
+        return air;
+    }
+
+    /** Lens, at the start of every frame whether or not it is on: no Air for far land, and none taken yet. */
+    public static void noAir() {
+        air[AIR_SHARE] = 0f;
+        airEnd = airEye = 0f;
+    }
+
+    /**
+     * The far renderer, once it has drawn this frame's land with the Air's fog on it: where that land ends (blocks over the
+     * ground) and the eye's height over the fog's floor. Lens then fogs the real chunks by the same curve. A far renderer
+     * that never says so (Distant Horizons) leaves the Air's fog as it is without one.
+     */
+    public static void airTaken(float end, float eye) {
+        airEnd = end;
+        airEye = eye;
+    }
+
+    /** Where the land drawn with the Air's fog this frame ends, 0 when none was. */
+    public static float airEnd() { return airEnd; }
+    public static float airEye() { return airEye; }
+
     private static volatile float renderDistanceFogEnd = -1f;
 
     /**

@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "dawnoftimebuilder:big_flower_pot",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:ikebana_flower_pot",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:marble_big_flower_pot",
+      "required": false
+    }
+  ]
+}

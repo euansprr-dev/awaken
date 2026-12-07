@@ -12,6 +12,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import dev.awaken.Awaken;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 import java.util.Optional;
@@ -66,6 +67,24 @@ final class FarPipelines {
             .withCull(false)
             .build();
 
+    /**
+     * The far land where the fog made for Far Sight hides its blocks ({@link FarRenderer.View#veiled}): the same shader with
+     * the block walk, the grain, the patches and the masks of the near land not compiled in, and no discard.
+     */
+    static final RenderPipeline TERRAIN_VEILED = RenderPipeline.builder()
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withBindGroupLayout(TERRAIN_INPUTS)
+            .withLocation(Awaken.id("pipeline/farsight_terrain_veiled"))
+            .withVertexShader(Awaken.id("core/farsight_terrain"))
+            .withFragmentShader(Awaken.id("core/farsight_terrain"))
+            .withShaderDefine("VEILED")
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+            .withCull(false)
+            .build();
+
     static final BindGroupLayout TREE_INPUTS = BindGroupLayout.builder()
             .withUniform("FarFrame", UniformType.UNIFORM_BUFFER)
             .withUniform("Trees", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_UINT)
@@ -74,8 +93,7 @@ final class FarPipelines {
             .withUniform("GenHeightSampler", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("HeightSampler", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("LightSampler", UniformType.COMBINED_IMAGE_SAMPLER)
-            .withUniform("ChunkSampler", UniformType.COMBINED_IMAGE_SAMPLER)
-            .withUniform("VoxelSampler", UniformType.COMBINED_IMAGE_SAMPLER)
+            .withUniform("ClearingSampler", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
 
     /** Far forests: opaque voxel trees from the tree buffer, after the terrain, into the same targets. */
@@ -151,6 +169,28 @@ final class FarPipelines {
             .withCull(false)
             .build();
 
+    static final BindGroupLayout CLOUD_INPUTS = BindGroupLayout.builder()
+            .withUniform("FarFrame", UniformType.UNIFORM_BUFFER)
+            .withUniform("FarLandSampler", UniformType.COMBINED_IMAGE_SAMPLER)
+            .build();
+
+    /** The game's own clouds over far land ({@link FarClouds}): the game's pipeline for them with Far Sight's shader on it. */
+    static final RenderPipeline CLOUDS = RenderPipeline.builder(RenderPipelines.CLOUDS_SNIPPET)
+            .withBindGroupLayout(CLOUD_INPUTS)
+            .withLocation(Awaken.id("pipeline/farsight_clouds"))
+            .withVertexShader(Awaken.id("core/farsight_clouds"))
+            .withFragmentShader(Awaken.id("core/farsight_clouds"))
+            .build();
+
+    /** The same for the game's flat ones (Clouds: Fast), seen from both sides. */
+    static final RenderPipeline FLAT_CLOUDS = RenderPipeline.builder(RenderPipelines.CLOUDS_SNIPPET)
+            .withBindGroupLayout(CLOUD_INPUTS)
+            .withLocation(Awaken.id("pipeline/farsight_flat_clouds"))
+            .withVertexShader(Awaken.id("core/farsight_clouds"))
+            .withFragmentShader(Awaken.id("core/farsight_clouds"))
+            .withCull(false)
+            .build();
+
     static final RenderPipeline BAKE = RenderPipeline.builder()
             .withBindGroupLayout(BAKE_INPUTS)
             .withLocation(Awaken.id("pipeline/farsight_bake"))
@@ -185,16 +225,32 @@ final class FarPipelines {
             .withCull(false)
             .build();
 
-    private static int ok = -1, horizonOk = -1; // -1 unknown, 0 failed, 1 compiled
+    private static int ok = -1, horizonOk = -1, veiledOk = -1, cloudsOk = -1; // -1 unknown, 0 failed, 1 compiled
 
     static void onRegister(RegisterRenderPipelinesEvent e) {
         e.registerOptionalPipeline(TERRAIN);
+        e.registerOptionalPipeline(TERRAIN_VEILED);
         e.registerOptionalPipeline(BAKE);
         e.registerOptionalPipeline(MARKS);
         e.registerOptionalPipeline(TREES);
         e.registerOptionalPipeline(VOXELS);
         e.registerOptionalPipeline(VOXELS_PLAIN);
         e.registerOptionalPipeline(HORIZON);
+        e.registerOptionalPipeline(CLOUDS);
+        e.registerOptionalPipeline(FLAT_CLOUDS);
+    }
+
+    /** Whether the clouds' pipelines compiled (without them the game draws its clouds itself, over far land or not). */
+    static boolean cloudsOk() {
+        if (cloudsOk < 0) {
+            try {
+                cloudsOk = RenderSystem.getCompiledPipelineNullable(CLOUDS) != null && RenderSystem.getCompiledPipelineNullable(FLAT_CLOUDS) != null ? 1 : 0;
+            } catch (RuntimeException e) {
+                cloudsOk = 0;
+            }
+            if (cloudsOk == 0) Awaken.LOG.warn("[farsight] the clouds' shader did not load; the game's clouds draw without far land");
+        }
+        return cloudsOk == 1;
     }
 
     /** Whether the cached horizon's composite compiled (without it, Far Sight draws everything live). */
@@ -208,6 +264,19 @@ final class FarPipelines {
             if (horizonOk == 0) Awaken.LOG.warn("[farsight] the cached horizon's shader did not load; Far Sight draws everything live");
         }
         return horizonOk == 1;
+    }
+
+    /** Whether the veiled land's pipeline compiled (without it every piece draws by {@link #TERRAIN}, which looks the same). */
+    static boolean veiledOk() {
+        if (veiledOk < 0) {
+            try {
+                veiledOk = RenderSystem.getCompiledPipelineNullable(TERRAIN_VEILED) != null ? 1 : 0;
+            } catch (RuntimeException e) {
+                veiledOk = 0;
+            }
+            if (veiledOk == 0) Awaken.LOG.warn("[farsight] the veiled land's shader did not load; all far land draws with its detail");
+        }
+        return veiledOk == 1;
     }
 
     /** Whether both pipelines compiled; checked once per resource load (a failed one would recompile every lookup). */
@@ -228,5 +297,7 @@ final class FarPipelines {
     static void recheck() {
         ok = -1;
         horizonOk = -1;
+        veiledOk = -1;
+        cloudsOk = -1;
     }
 }

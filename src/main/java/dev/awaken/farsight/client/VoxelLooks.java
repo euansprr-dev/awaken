@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -30,7 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * City Sight's looks (SPEC §20): each block face's sprite in the block atlas, as the game's own baked model gives it
- * (the quad facing that way, else the model's particle sprite), with its tint index, cut-out and glow. Looks are
+ * (the quad facing that way, else the model's particle sprite as the model wears it), with its tint index, cut-out and
+ * glow, and a standing plant's two sheets. Looks are
  * numbered as first met and kept in a table the shaders read: per look the sprite's rectangle in the atlas, its
  * flags and its average colour (what a cut-out texture's holes take at a distance). Worker threads ask, the render
  * thread uploads the table when it grows. Rebuilt with the models (a resource reload).
@@ -65,38 +67,99 @@ final class VoxelLooks implements VoxelMesher.Looks {
     }
 
     private final ConcurrentHashMap<Long, Integer> windows = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Integer, Boolean> crosses = new ConcurrentHashMap<>();
+    /** Per state, its plant's sheets ({@link #NO_PLANT}: it isn't one). */
+    private final ConcurrentHashMap<Integer, int[]> plants = new ConcurrentHashMap<>();
+    private static final int[] NO_PLANT = new int[0];
+    /** A standing plant's sheets lie this near its middle (blocks): a crop's are 0.25 off it, a vine's or ladder's 0.45. */
+    private static final float INSIDE = 0.4f;
+    /** A plant's second texture (its flowers, its seed heads) gets a sheet of its own from this share of the first's. */
+    private static final float SECOND = 0.3f;
 
-    /** Whether the state's model is a plant's cross: quads, none of them on a cube face, every one standing diagonally. */
+    /**
+     * A standing plant: a model with quads, every one an upright sheet inside the block, on a diagonal (grass, flowers, ferns,
+     * cobwebs), or cut out along an axis in a block you walk through, both axes or beside diagonals (crops, a stem, a
+     * sunflower's head; never a pane, a metal fence or a hung cloth). Its two sheets wear the texture that covers the most,
+     * one of them the next if that covers enough to show: our wild plants lay their flowers untinted over tinted leaves, and
+     * some have nothing but the overlay.
+     */
     @Override
-    public boolean cross(int id) {
-        Boolean known = crosses.get(id);
-        if (known != null) return known;
-        boolean cross = false;
-        try {
-            BlockState state = Block.BLOCK_STATE_REGISTRY.byId(id);
-            if (state != null) {
-                BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
-                List<BlockStateModelPart> parts = new ArrayList<>();
-                model.collectParts(RandomSource.create(42L), parts);
-                int diagonal = 0, other = 0;
-                for (BlockStateModelPart p : parts) {
-                    for (Direction d : Direction.values()) other += p.getQuads(d).size();
-                    for (BakedQuad q : p.getQuads(null)) {
-                        org.joml.Vector3f a = new org.joml.Vector3f(q.position(1)).sub(q.position(0)), b = new org.joml.Vector3f(q.position(2)).sub(q.position(0));
-                        org.joml.Vector3f n = a.cross(b);
-                        float len = n.length();
-                        if (len > 1e-6f && Math.abs(n.y) / len < 0.2f && Math.abs(n.x) / len > 0.3f && Math.abs(n.z) / len > 0.3f) diagonal++;
-                        else other++;
-                    }
-                }
-                cross = diagonal > 0 && other == 0;
+    public int @Nullable [] plant(int id) {
+        int[] known = plants.get(id);
+        if (known == null) {
+            known = NO_PLANT;
+            try {
+                known = sheets(id);
+            } catch (RuntimeException e) {
+                // a model that can't be read here: by its outline, as any other block
             }
-        } catch (RuntimeException e) {
-            cross = false;
+            plants.put(id, known);
         }
-        crosses.put(id, cross);
-        return cross;
+        return known == NO_PLANT ? null : known;
+    }
+
+    private int[] sheets(int id) {
+        BlockState state = Block.BLOCK_STATE_REGISTRY.byId(id);
+        if (state == null) return NO_PLANT;
+        List<BakedQuad> quads = quads(parts(model(state)));
+        // per texture (and tint): its look, and how much it covers
+        java.util.LinkedHashMap<Integer, Float> cover = new java.util.LinkedHashMap<>();
+        boolean diagonal = false, alongX = false, alongZ = false;
+        Vector3f n = new Vector3f();
+        for (BakedQuad q : quads) {
+            float area = new Vector3f(q.position(2)).sub(q.position(0)).cross(new Vector3f(q.position(3)).sub(q.position(1)), n).length() * 0.5f;
+            if (area < 1e-6f) return NO_PLANT;
+            n.normalize();
+            if (Math.abs(n.y) < 0.2f && Math.abs(n.x) > 0.3f && Math.abs(n.z) > 0.3f) {
+                diagonal = true;
+            } else {
+                Vector3f mid = new Vector3f(q.position(0)).add(q.position(2)).mul(0.5f).sub(0.5f, 0.5f, 0.5f);
+                if (Math.abs(n.y) > 0.5f || Math.abs(mid.dot(n)) > INSIDE || q.materialInfo().layer() == ChunkSectionLayer.SOLID) return NO_PLANT;
+                if (Math.abs(n.x) > Math.abs(n.z)) alongZ = true;
+                else alongX = true;
+            }
+            cover.merge(look(q, state, false), area * opaque(q.materialInfo().sprite()), Float::sum);
+        }
+        if (!diagonal && !(alongX && alongZ)) return NO_PLANT;
+        if ((alongX || alongZ) && !state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) return NO_PLANT;
+        int first = -1, second = -1;
+        float most = 0f, next = 0f;
+        for (var e : cover.entrySet()) {
+            float c = e.getValue();
+            if (c > most) {
+                second = first;
+                next = most;
+                first = e.getKey();
+                most = c;
+            } else if (c > next) {
+                second = e.getKey();
+                next = c;
+            }
+        }
+        return new int[]{first, next >= most * SECOND && second >= 0 ? second : first};
+    }
+
+    private static BlockStateModel model(BlockState state) {
+        return Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+    }
+
+    private static List<BlockStateModelPart> parts(BlockStateModel model) {
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        model.collectParts(RandomSource.create(42L), parts);
+        return parts;
+    }
+
+    private static List<BakedQuad> quads(List<BlockStateModelPart> parts) {
+        List<BakedQuad> all = new ArrayList<>();
+        for (BlockStateModelPart p : parts) {
+            for (Direction d : Direction.values()) all.addAll(p.getQuads(d));
+            all.addAll(p.getQuads(null));
+        }
+        return all;
+    }
+
+    @Override
+    public boolean holes(int look) {
+        return ((int) table[look * 8 + 4] & CUTOUT) != 0;
     }
 
     @Override
@@ -108,11 +171,8 @@ final class VoxelLooks implements VoxelMesher.Looks {
         try {
             BlockState state = Block.BLOCK_STATE_REGISTRY.byId(id);
             if (state != null) {
-                BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
-                List<BlockStateModelPart> parts = new ArrayList<>();
-                model.collectParts(RandomSource.create(42L), parts);
-                Direction d = Direction.from3DDataValue(dir);
-                BakedQuad q = quad(parts, d);
+                BlockStateModel model = model(state);
+                BakedQuad q = quad(parts(model), Direction.from3DDataValue(dir));
                 TextureAtlasSprite sprite = q != null ? q.materialInfo().sprite() : model.particleMaterial().sprite();
                 look = look(sprite, WINDOW, 0);
             }
@@ -157,23 +217,13 @@ final class VoxelLooks implements VoxelMesher.Looks {
             }
             BlockState state = Block.BLOCK_STATE_REGISTRY.byId(id);
             if (state == null) return faces;
-            BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
-            List<BlockStateModelPart> parts = new ArrayList<>();
-            model.collectParts(RandomSource.create(42L), parts);
-            int glow = state.getLightEmission() > 0 ? GLOW : 0;
+            BlockStateModel model = model(state);
+            List<BlockStateModelPart> parts = parts(model);
             boolean leaves = state.is(net.minecraft.tags.BlockTags.LEAVES);
-            TextureAtlasSprite particle = model.particleMaterial().sprite();
+            int bare = bare(model, quads(parts), state, leaves);
             for (Direction d : Direction.values()) {
                 BakedQuad q = quad(parts, d);
-                int dir = d.get3DDataValue();
-                if (q == null) {
-                    faces[dir] = look(particle, glow, 0);
-                    continue;
-                }
-                var info = q.materialInfo();
-                int flags = glow | (info.layer() == ChunkSectionLayer.SOLID ? 0 : leaves ? FILL : CUTOUT);
-                if (info.lightEmission() > 0) flags |= GLOW;
-                faces[dir] = look(info.sprite(), flags, 0) | (info.isTinted() ? (info.tintIndex() + 1) << 16 : 0);
+                faces[d.get3DDataValue()] = q == null ? bare : look(q, state, leaves);
             }
             // seamless ground (SPEC §31): from here a one-block riser is a pixel, so a lawn's sides read as green as its top, as
             // the near view wraps them
@@ -186,6 +236,31 @@ final class VoxelLooks implements VoxelMesher.Looks {
             // a model that can't be read here: nothing drawn for it
         }
         return faces;
+    }
+
+    /** A quad's look and, from bit 16, its tint index + 1. */
+    private int look(BakedQuad q, BlockState state, boolean leaves) {
+        var info = q.materialInfo();
+        int flags = info.layer() == ChunkSectionLayer.SOLID ? 0 : leaves ? FILL : CUTOUT;
+        if (info.lightEmission() > 0 || state.getLightEmission() > 0) flags |= GLOW;
+        return look(info.sprite(), flags, 0) | (info.isTinted() ? (info.tintIndex() + 1) << 16 : 0);
+    }
+
+    /**
+     * What a face the model has no quad for shows: its particle texture, as the model itself wears it. Where one of its quads
+     * has that texture, that quad's tint and holes (a grey leaf texture bare of its tint is a grey block); where none has,
+     * the model's own tint if every quad is tinted, and holes if the texture has them. A chest, a bed or a sign (no quads
+     * here at all) shows its particle texture as it is.
+     */
+    private int bare(BlockStateModel model, List<BakedQuad> quads, BlockState state, boolean leaves) {
+        TextureAtlasSprite particle = model.particleMaterial().sprite();
+        boolean tinted = !quads.isEmpty();
+        for (BakedQuad q : quads) {
+            if (q.materialInfo().sprite() == particle) return look(q, state, leaves);
+            tinted &= q.materialInfo().isTinted();
+        }
+        int flags = (state.getLightEmission() > 0 ? GLOW : 0) | (particle.contents().transparency().isOpaque() ? 0 : leaves ? FILL : CUTOUT);
+        return look(particle, flags, 0) | (tinted ? (quads.getFirst().materialInfo().tintIndex() + 1) << 16 : 0);
     }
 
     /** The quad a model shows toward d: its culled face there, else an unculled one facing d. */
@@ -264,6 +339,15 @@ final class VoxelLooks implements VoxelMesher.Looks {
         } catch (RuntimeException e) {
             return 0x808080;
         }
+    }
+
+    /** The share of a sprite's texels that aren't holes (its first frame). */
+    private static float opaque(TextureAtlasSprite sprite) {
+        var contents = sprite.contents();
+        var image = contents.getOriginalImage();
+        int w = contents.width(), h = contents.height(), n = 0;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if ((image.getPixel(x, y) >>> 24) >= 128) n++;
+        return (float) n / Math.max(1, w * h);
     }
 
     /** A tint getter that answers only the biome (what grass, leaves and water ask). */

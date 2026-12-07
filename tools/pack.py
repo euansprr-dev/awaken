@@ -20,11 +20,15 @@ never deletes a jar it didn't put there, and refuses to touch a game folder a cl
 Resource packs (a Modrinth project of type resourcepack, e.g. Fresh Animations) lock like mods, install into
 <game-dir>/resourcepacks/ and are switched on in options.txt's resourcePacks list (added if missing, never taking
 out the player's own packs); remove switches off and deletes only the ones install put there.
+A mod built against an older NeoForge may call something by a name that has since changed (mods.json "relink", a mod whose
+licence allows it): install puts in a copy with just those names changed, made from the locked jar, and export carries the
+copy inside the pack.
 """
 import hashlib
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -198,6 +202,74 @@ def fetch(e):
     return path
 
 
+def relinked_class(data, owner, old, new):
+    """A class file with its references to owner.old (a field or a method) reading owner.new, or None if it has none. Adds
+    the new name to the constant pool's end, so nothing else in the class moves."""
+    count = struct.unpack_from(">H", data, 8)[0]
+    at, pool, i = 10, {}, 1
+    while i < count:
+        tag = data[at]
+        pool[i] = at
+        if tag == 1:
+            at += 3 + struct.unpack_from(">H", data, at + 1)[0]
+        else:
+            at += {3: 5, 4: 5, 5: 9, 6: 9, 7: 3, 8: 3, 9: 5, 10: 5, 11: 5, 12: 5, 15: 4, 16: 3, 17: 5, 18: 5, 19: 3, 20: 3}[tag]
+        i += 2 if tag in (5, 6) else 1
+    u2 = lambda o: struct.unpack_from(">H", data, o)[0]
+    text = lambda k: data[pool[k] + 3:pool[k] + 3 + u2(pool[k] + 1)].decode("utf-8", "replace")
+    out, extra, added = bytearray(data[:at]), bytearray(), {}
+    for o in pool.values():
+        if data[o] not in (9, 10, 11) or text(u2(pool[u2(o + 1)] + 1)) != owner:
+            continue
+        name_type = pool[u2(o + 3)]
+        if text(u2(name_type + 1)) != old:
+            continue
+        desc = u2(name_type + 3)
+        if desc not in added:
+            k = count + 2 * len(added)
+            raw = new.encode()
+            extra += b"\x01" + struct.pack(">H", len(raw)) + raw + b"\x0c" + struct.pack(">HH", k, desc)
+            added[desc] = k + 1
+        struct.pack_into(">H", out, o + 3, added[desc])
+    if not added:
+        return None
+    struct.pack_into(">H", out, 8, count + 2 * len(added))
+    return bytes(out + extra) + data[at:]
+
+
+def ready(e):
+    """The jar to install for a locked file, and its hash: the download itself, or the copy with its old names changed."""
+    src = fetch(e)
+    rules = next((m["relink"] for m in load(MODS)["mods"] if m["slug"] == e["slug"] and "relink" in m), None)
+    if not rules:
+        return src, e["sha512"]
+    if e["version"] != rules["version"]:
+        raise SystemExit(f"{e['slug']} {e['version']}: its relink was read against {rules['version']}. Look again whether it needs one.")
+    stamp = hashlib.sha512(json.dumps(rules, sort_keys=True).encode()).hexdigest()[:8]
+    path = CACHE / f"{e['sha512'][:32]}-relinked-{stamp}-{e['file']}"
+    if not path.exists():
+        left = {(n["class"], n["owner"], n["from"]) for n in rules["names"]}
+        tmp = Path(str(path) + ".part")
+        with zipfile.ZipFile(src) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+            for info in zin.infolist():
+                data = zin.read(info)
+                for n in rules["names"]:
+                    if info.filename == n["class"] + ".class":
+                        changed = relinked_class(data, n["owner"], n["from"], n["to"])
+                        if changed:
+                            data = changed
+                            left.discard((n["class"], n["owner"], n["from"]))
+                zout.writestr(info, data)
+            note = "Changed for the Awakened Pack (tools/pack.py), so it runs on a newer NeoForge. Nothing else is changed:\n"
+            zout.writestr(zipfile.ZipInfo("META-INF/awakened-pack-changes.txt", (2026, 1, 1, 0, 0, 0)),
+                          note + "".join(f"{n['class']}: {n['owner']}.{n['from']} is now {n['to']}\n" for n in rules["names"]))
+        if left:
+            tmp.unlink()
+            raise SystemExit(f"{e['slug']}: nothing to relink for {sorted(left)}")
+        tmp.replace(path)
+    return path, sha512(path)
+
+
 def place(game_dir, e):
     """Where a locked file lives in a game folder: resource packs in resourcepacks/, everything else in mods/."""
     return Path(game_dir) / ("resourcepacks" if e.get("kind") == "resourcepack" else "mods") / e["file"]
@@ -277,11 +349,12 @@ def cmd_install(game_dir, profiles, reset_configs=False):
             print(f"  removed {f['file']}")
             if f.get("kind") == "resourcepack":
                 dropped.append(f["file"])
+    put = {}
     for e in chosen:
-        src = fetch(e)
+        src, put[e["slug"]] = ready(e)
         dst = place(game_dir, e)
         dst.parent.mkdir(parents=True, exist_ok=True)
-        if not (dst.exists() and sha512(dst) == e["sha512"]):
+        if not (dst.exists() and sha512(dst) == put[e["slug"]]):
             shutil.copyfile(src, dst)
             print(f"  installed {e['file']}")
     enable_packs(game_dir, [e["file"] for e in chosen if e.get("kind") == "resourcepack"], dropped)
@@ -293,7 +366,7 @@ def cmd_install(game_dir, profiles, reset_configs=False):
     culling_exemptions(game_dir)
     save(mods_dir / MARKER, {"schemaVersion": 1, "profiles": names, "installed": time.strftime("%Y-%m-%d %H:%M"),
                              "lockGenerated": lock["generated"],
-                             "files": [{"slug": e["slug"], "file": e["file"], "sha512": e["sha512"],
+                             "files": [{"slug": e["slug"], "file": e["file"], "sha512": put[e["slug"]],
                                         **({"kind": e["kind"]} if e.get("kind") else {})} for e in chosen]})
     foreign = sorted(p.name for p in mods_dir.glob("*.jar") if p.name not in keep)
     print(f"{len(chosen)} pack files in {mods_dir} ({', '.join(names)})" + (f"; not ours: {', '.join(foreign)}" if foreign else ""))
@@ -440,6 +513,8 @@ def cmd_export(out, profiles, awaken_jar):
     lock = load(LOCK)
     chosen, names = select(lock, profiles)
     chosen = [e for e in chosen if not e.get("handPinned")]  # a hand-pinned mod is for local installs: its licence may not allow a public pack
+    relink = {m["slug"] for m in load(MODS)["mods"] if "relink" in m}
+    changed = [e for e in chosen if e["slug"] in relink]
     jar = Path(awaken_jar)
     if not jar.exists():
         raise SystemExit(f"no Awaken jar at {jar}: run tools/gradle.sh 900 build first")
@@ -448,12 +523,14 @@ def cmd_export(out, profiles, awaken_jar):
         "name": "The Awakened Pack", "summary": "Awaken and the mods chosen to frame it: " + ", ".join(names),
         "files": [{"path": f"{'resourcepacks' if e.get('kind') == 'resourcepack' else 'mods'}/{e['file']}",
                    "hashes": {"sha1": e["sha1"], "sha512": e["sha512"]},
-                   "env": env(e), "downloads": [e["url"]], "fileSize": e["size"]} for e in chosen],
+                   "env": env(e), "downloads": [e["url"]], "fileSize": e["size"]} for e in chosen if e not in changed],
         "dependencies": {"minecraft": lock["minecraft"], "neoforge": lock["neoforge"]},
     }
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("modrinth.index.json", json.dumps(index, indent=1))
         z.write(jar, f"overrides/mods/{jar.name}")  # Awaken isn't on Modrinth: it travels inside the pack
+        for e in changed:
+            z.write(ready(e)[0], f"overrides/mods/{e['file']}")
         for cfg in sorted((ROOT / "pack" / "config").glob("**/*")) if (ROOT / "pack" / "config").exists() else []:
             if cfg.is_file():
                 z.write(cfg, "overrides/config/" + str(cfg.relative_to(ROOT / "pack" / "config")))

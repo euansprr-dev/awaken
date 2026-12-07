@@ -12,8 +12,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import java.util.List;
 
 /**
- * The grey around a broken gate (SPEC section 7): within 96 blocks the fog turns grey and closes in and a desaturating
- * post effect fades in, until the Gate Lord dies. Inside a Lightless gate the fog closes in hard.
+ * The pall around a broken gate (SPEC section 7): within 96 blocks the fog greys a little and a faint desaturating post
+ * effect fades in, until the Gate Lord dies. The view stays as far as ever. Inside a Lightless gate the fog closes in hard.
  */
 public final class Blight {
     private Blight() {}
@@ -50,7 +50,7 @@ public final class Blight {
     }
 
     static void onFogColour(ViewportEvent.ComputeFogColor e) {
-        float s = shown * 0.85F;
+        float s = shown * 0.2F;
         if (s > 0) {
             float lum = e.getRed() * 0.3F + e.getGreen() * 0.59F + e.getBlue() * 0.11F;
             float grey = lum * 0.8F + 0.12F;
@@ -66,12 +66,6 @@ public final class Blight {
     }
 
     static void onFog(ViewportEvent.RenderFog e) {
-        if (shown > 0) {
-            float far = e.getFarPlaneDistance();
-            float to = Math.min(far, 56F);
-            e.setFarPlaneDistance(far + (to - far) * shown);
-            e.setNearPlaneDistance(e.getNearPlaneDistance() * (1 - shown));
-        }
         if (ClientGates.inRun() && (ClientGates.hud().flags() & GatePayloads.RunHud.LIGHTLESS) != 0) {
             e.setNearPlaneDistance(0F);
             e.setFarPlaneDistance(Math.min(e.getFarPlaneDistance(), 22F));

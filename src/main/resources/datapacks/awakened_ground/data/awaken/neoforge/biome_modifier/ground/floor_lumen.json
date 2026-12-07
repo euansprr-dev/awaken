@@ -1,6 +1,6 @@
 {
   "type": "neoforge:add_features",
-  "biomes": "awaken:lumen_forest",
+  "biomes": "#awaken:ground/lumen",
   "features": [
     "awaken:ground/lumen_boulder_forest",
     "awaken:ground/lumen_pebbles"

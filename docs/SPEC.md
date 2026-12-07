@@ -367,8 +367,9 @@ not the final Lord). Gate bars require an engaged encounter on the player's actu
 visible or actively targeting that player; a previewed or remote-floor Lord has no bar. Echoing's one rise and a
 living boss's summons remain parts of their original fights.
 States: BUILDING → READY → ACTIVE ⇄ OPEN → CLEARED | BROKEN → RELEASED (cell region files deleted on server stop).
-Break: spill wave + roaming Gate Lord with boss bar at the gate; blight (desaturation + grey fog) within 96 blocks until
-cleared; better loot. Warning one play-day ahead when within 256 blocks of a Hearth. The Gate Stabiliser pushes a break
+Break: spill wave + roaming Gate Lord with boss bar at the gate; blight within 96 blocks until cleared, kept faint: a fifth
+of the colour drawn out and the fog a fifth toward grey, the view distance untouched (Euan, 7 Dec 2026: a 56-block grey
+wall hid Far Sight and read as a glitch; "very slight effect"); better loot. Warning one play-day ahead when within 256 blocks of a Hearth. The Gate Stabiliser pushes a break
 back by play-days. After the "Break the Signal" ending no gate breaks; after "Wake up" there is no blight.
 **Seen first** (Euan, 29 Oct 2026: "way too many gates breaking that I haven't even seen yet... a gate should only start
 the timer if you've been close to it"): a gate's break clock starts the first time any player comes within 64 blocks
@@ -1088,6 +1089,23 @@ of `AwakenConfig.Client`.
   (`gateBeats`, default on) switches the beats; `BeatSkin.named(id)` looks up our own `rope`, `anchor_ring`, `drainpipe`,
   `trellis`, `wall_ivy` and `hanging_ladder` blocks by name (a ladder when one is missing); a perch's marksman is the
   realm country's theme lookout (`RealmCountry.marksman`); `core.api.FightsHooks.gentle(player)` halves a caught fall.
+- `dev.awaken.core.api.Trees` — **nothing leaves part of a tree in the air** (7 Dec 2026, Euan: "there's still a lot of
+  floating tree issues in like villages or monuments or just all the different things like this"). One rule for every
+  cause. A piece is the logs and leaves that touch each other (faces, edges, corners); it stands if any block of it has,
+  on one of its faces, something that can hold it: solid ground or anything built (a wall, fence, chain, lantern, a block
+  entity). Plants, bamboo, cocoa, hanging moss, bracket fungus and snow hold nothing; a fallen trunk may lie on water.
+  A piece that nothing holds goes, with what grew on it; whether its leaves are persistent or its logs stripped makes no
+  difference (the village sweep skipped both, which left Hazelford's Wild Lands crowns and dead trunks hanging).
+  `settle(level, chunk)` judges a chunk; `cut(level, cleared)` only what touched blocks just cleared, for whoever clears
+  land during play (`Cottage.fell`, `Growth`'s new plot, `SkyRig`'s openings); `keep(Keeper)` leaves a piece with a
+  block a module hangs on purpose (hero trees, a monument's scene). `core.TreeTidy` settles every **new** overworld chunk
+  once, when it and the eight round it are whole (after every structure and feature, whatever their order, ours, the
+  game's or a mod's), 1.5 ms a tick at most, marked in the chunk so an unloaded one is judged when it returns. Nothing
+  under sea level less 8 is looked at. Other dimensions hang things on purpose and are left alone; off under GameTests
+  (test `trees_nothing_hangs`). The gates' own felling (§7) stays: it also takes a crown that only leans on a neighbour.
+  **Land made before this** is looked at once as it loads (`settleCut`), and loses only a loose piece with proof it was
+  cut: a leaf recording a log nearer than anything round it allows. Play can't make that (every change tells its
+  neighbours), so nothing set down by hand goes. A loose piece with no leaf, a dead stripped trunk, stays there.
 
 ---------------------------------------------------------------------------------------------------------------------
 
@@ -1164,6 +1182,9 @@ Gates:
 - Claim ids carry a run index after the first run, so a re-entered gate can pay again. Retreating through floor 1's
   entrance forfeits the Satchel. A Clone Vat save banks the whole Satchel; what doesn't fit your pockets on the way out is
   held for you ("Gate spoils", below).
+- **A won Proving's drops** (Euan 2026-12-07, "a ton of the loot was lost"): whatever the Warden's hall holds goes to
+  whoever beat it by the same rule, pockets then **held for you**, at 1.5 s and again as the last one leaves. Nothing is
+  left on the floor, which is cleared with the hall.
 - **Gate spoils** (Euan 2026-11-02, "go ahead with the gate loot plan", all four decisions yes; docs/gate-spoils/PLAN.md):
   nothing a gate gives you is lost except by the stake (dying, retreating through floor 1's door, the story's forced
   extraction).
@@ -2233,6 +2254,80 @@ recommendations". Every mod was checked on Modrinth for 26.3 + NeoForge; no auto
 - **Checked:** a CI start-up tour with the profile (`tools/autopilot/chill-start.txt`). Not yet seen or heard by a person:
   the look of any of it, Chimes' sounds, Animated Doors on Macaw's doors, our first-person hands with the camera, Room
   for Two with Dreams, Fish of Thieves with the fishing perks.
+
+### 14.2 The variety profile (more to stumble on; plan page https://claude.ai/artifact/YNeH51YidY9uTcgZ9Y9Fju)
+
+Euan, 7 Dec 2026, on the plan (source `docs/variety-mods/index.html`): "go ahead with the entire plan ... make sure that they're
+all compatible with Awaken ... all of the new biomes and stuff have custom mobs, have all of the stuff that Awaken actually
+adds as well ... so it kind of creates one main vibe." Module `dev.awaken.variety`; data from `tools/terrain/variety.py` and the
+biome table (§15). No mixin, no reflection; without the mods all of it does nothing.
+- **The profile** `variety` in `pack/mods.json`, 29 mods and their libraries. Lands: Biomes O' Plenty, Macaw's BOP, Nyctophobia,
+  Ecologics, Climate Rivers, Snow Under Trees. Deep: Alex's Caves Continued, Better Archeology, Little Joys, Not Enough Trials,
+  Dungeons and Taverns' ancient city and stronghold, Decubed Dungeons. Places: Moog's Voyager, Bountiful, Ocean and Nether
+  structures, HopoBetter's ruins and portals, Explorify, Formations, The Graveyard, Structure Layout Optimizer. Life:
+  Naturalist, Variants and Ventures. Nether: BetterNether. Finds: Lootr, Crop & Kettle, Dawn of Time. `tools/play.sh --pack`
+  installs it; `--no-variety` leaves it out. Never Stardust Labs' or Explorer's Eden's mods (no AI-made projects).
+- **Alex's Caves is relinked.** Its only 26.3 build (1.1.3) was made on an early NeoForge beta and calls two names NeoForge has since
+  changed (`ModConfig.Type.COMMON`, now `LOCAL`; `TextureAtlasSprite.getPixelRGBA`, now `getPixelARGB`), so the game didn't start.
+  `mods.json` "relink" names them, and `tools/pack.py` installs a copy of the locked jar with only those references changed
+  (LGPL-3.0; the copy says so in `META-INF/awakened-pack-changes.txt`). Locked to that version: a new one stops the install until
+  it's looked at again.
+- **One line for Jade.** BetterNether's Jade plugin has no name for its setting, and Jade refuses the title screen over that when the
+  game is started from the project (as `play.sh` does), so our language file names it (`src/main/merge/variety`).
+- **The lands lie among ours.** Both biome mods' own overworld placement is off (`pack/variety`: TerraBlender regions at weight 0,
+  which would cut whole patches of map with no Awakened land). The data pack `datapacks/awakened_variety`, behind the flag
+  `awaken:awakened_variety` (new worlds only, as §15), lays them with Lithostitched injectors at priority 2000, after ours at 1000:
+  the Awakened biomes keep their 40%, and the rest is shared about 33% new, 27% vanilla by the table `LANDS`. Two noises a
+  kilometre broad, `land` (where new land is) and `pick` (which); lands written side by side lie side by side. The Nether's
+  sources are joined by BetterNether's own library, so BOP's Nether lands keep their weights.
+- **Every new land has a row in the biome table** (`MODDED`): the vanilla biome it stands for, its fauna, lair, cottage palette,
+  world sounds and ground cover, so our creatures, beasts, herds, plants, hunts and kin live there. `Variety.like(biome, key)` is
+  for the few rules that name a biome. A modded land is never `awaken:alpine` or `awaken:upland`. Alex's Caves' lands are a world
+  of their own (`Variety.ownWorld`): nothing of ours dresses them. `AlexsCavesBridge` hands its caves the world seed through
+  Lithostitched's wrapper; without it none of them generate.
+- **One light.** A land takes its own Lens look (`looks_lands.json`: autumn, lavender, mystic, ominous, haunted, ashen, wasted,
+  jade, auroral; some share ours), else the look of the biome it stands for. `lands/air_variety.json` gives their leaves and
+  showpiece lands their drift. Nyctophobia's fog hook is off and its mist is the biomes' own fog (`awaken:biome_air`, a biome
+  modifier that sets environment attributes), so it blends at the edges and Far Sight keeps it. `farsight/FarLands` gives the
+  far view the ground and crowns of lands unlike their archetype (salt, black sand, maple, redwood), averaged from the mods'
+  textures; the Atlas shades leaves and sands of any colour by tag.
+- **Places are rare and keep clear.** `Places` caps each structure set at a number a square kilometre (`PER_KM2`; never denser than
+  the mod's own), as a server starts. Every one of them keeps clear (`KeepClear`, as an outpost keeps off a village) of the
+  opening and the far landing, and what stands on the land also of settlements, monuments, wonders, roads and vanilla's places.
+  What lies under the ground (by generation step, the raw one too: Alex's Caves hollows its lands with it) asks only about the
+  opening and the landing, so under the opening their cave lands are painted rock, not caves. Our own placement never asks about
+  theirs. Moog's floating islands never come. Fish of Thieves' sea posts (§14.1) count as known places and stay as they were:
+  monuments already step round them, and would move in worlds made since 6 Dec.
+- **Places count.** Some forty kinds (`awaken:variety/kinds.json`: "A lonely tower", "A drowned city"): the first of each a
+  player walks up to is a discovery, with a line, a share of a level and a place on the Journal's wall.
+- **Nobody lives in the wild** (§43.1): a villager or trader their places bring becomes a seated stone figure (`Quiet`), looked at
+  once the place's first chunk is there, also after a restart. One who was looked at and may stay is marked, so a villager you
+  later move into an old house of theirs is never touched. Fizz the frog stays.
+- **Creatures.** Euan: "My worry with the mobs additions is they won't have animations on par with ours." `#awaken:variety/off` never
+  comes by itself (spawn eggs and commands still work for creatures; Little Joys' fallen star never comes): doubles of ours, and bodies under the Fresh Animations bar. The
+  Graveyard's dead keep to its places, and its night hordes are off. Variants and Ventures' four are drawn on vanilla's zombie
+  and skeleton bodies, so Fresh Animations moves them (`client/VariantBodies`). Naturalist's grazers run in our herds (the big
+  ones a few together), lions trail them, and those and its other large animals carry their land's level (§21.10), can be
+  alpha, and can be hunted and butchered (§41.2).
+- **Home.** The Hearth reads Dawn of Time's, Better Archeology's and Macaw's BOP pieces by tag (seats, tables, lights, and new
+  tags `fires`, `rugs`, `planters`, `keepsakes`); the top half of a two-block chair isn't a second chair. The Mallet takes another
+  mod's families (§52.3, §52.4).
+- **Finds.** Lootr gives each player their own find in the mods' and vanilla's chests; ours share themselves, so it leaves our
+  tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`).
+- **Memory.** 6 GB is what the collector aims for with these mods (`play.sh`, `-PsoftMax`; 5 without), not a limit: the game may
+  take 8. Euan, 7 Dec: "I have 16 gigs of RAM ... whatever is most optimized, let's set that." The numbers behind it, from his own
+  play on the 16 GB Mac without the mods (`gc.log`):
+  - 4.0 to 4.6 GB is live after a full collection. Aiming at 5, the collector was at work 17% of the time, up to 27% at first.
+  - Beside the heap the game holds about 3.5 GB more (textures and buffers, which share the same RAM, and native memory), so
+    each GB of heap comes on top of that.
+  - With no aim the heap filled to 93% of 8 GB, macOS compressed 9.4 GB of the game, and frames took a second (6 Dec).
+  What the mods add isn't measured: read `gc.log` after play, and raise the aim only if the collector is still busy and the Mac
+  isn't swapping. `-XX:+UseCompactObjectHeaders` makes small objects smaller (`-PwideHeaders` goes back), and an idle Gradle daemon,
+  2 GB, now goes after 10 minutes instead of 3 hours (`gradle.properties`).
+- **Quiet chat.** Alex's Caves warns at every login that Tectonic keeps its caves out. They do come, so the pack turns it off.
+- **An older world** still gets the places, Climate Rivers and BetterNether's lands in new chunks, never BOP's or Nyctophobia's.
+- **Licences:** fine to play. Most are All Rights Reserved: a public .mrpack points at Modrinth, and each gets a read first.
+- **Tests:** `variety_*`, `stilled_sits_in_anothers_place`, `shaping_looks_list`. The test server has none of the mods.
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 15. Awakened Lands (terrain, biomes, trees, living foliage; plan in docs/plan-lands.html, approved 2026-10-24)
@@ -2532,7 +2627,7 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
 - **Setting** (client `farSight`: FULL 16 km, NEAR 4 km, OFF; default FULL). Singleplayer only (it predicts from the
   integrated server's generator; a guest on someone's server draws nothing until server tiles, decision 6), never
   while Distant Horizons is installed, only in dimensions with the overworld sky that aren't Instanced (`compat.FarView`).
-  Autopilot `farsight on|off|setting|status|debug <n>|part <detail|trees|mist|bake> on|off`.
+  Autopilot `farsight on|off|setting|status|look|debug <n>|part <detail|trees|mist|bake> on|off`.
 - **Rings**: geometry clipmaps, 7 square windows of 256×256 cells centred on the camera, ring k's cells `2 << k` blocks
   (2 to 128; ring 6 reaches about 16 km). Windows snap to patches of 16×16 cells and move once the camera is three
   quarters of a patch past their centre. A texel is a ring **corner** `(i·cell, j·cell)`, so a coarse ring's corners are
@@ -2585,15 +2680,15 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   its blocks are (thin things fade, never swell), it wears its blocks' most common look, and on top the most common look
   of its columns' highest blocks. A quad is 16 bytes (least corner in sixteenths, face, extents, level, look, chunk
   slot, tint, light), pulled by index from 4 MB texel-buffer pages. Looks (`VoxelLooks`): each face's sprite from the
-  game's own baked model (the quad facing that way, else the particle sprite), its tint (`BlockColors` with the
+  game's own baked model (the quad facing that way, else the particle sprite as the model wears it), its tint (`BlockColors` with the
   chunk's biome; water by its biome's water colour), cut-out where the model isn't solid, glow where it emits light,
   and its texture's average colour (leaves' holes take it). Drawn after the far terrain into Far Sight's targets
   (`farsight_voxels`): the block atlas with its mipmaps (a texture fades to its colour as the real chunks' do), the
   game's lightmap at the face's own light (dark under roofs, lit windows by night), `farLight` and the same air.
   A level gives way to the next once its cells span 1.5 pixels or fewer, cross-fading over 15% of its reach
   (dithered). Hidden where Sodium draws the section (`farRealSection` and the chunk mask); chunks Sodium draws whole are
-  not planned. The far terrain and far trees step aside where City Sight draws this frame (a 256×256-chunk toroidal
-  coverage mask, read within 2 km, rebuilt from the frame's plan after it and uploaded when it changes) and under it
+  not planned. The far terrain steps aside where City Sight draws this frame (the far trees by a mask of their own, "Far
+  forests" below; a 256×256-chunk toroidal coverage mask, read within 2 km, rebuilt from the frame's plan after it and uploaded when it changes) and under it
   carry only the city's ground, a block under its streets (`FarCity.underCitySight`, `CityLayout.groundY`). Never where
   it only holds a chunk: a chunk held but not drawn left the far land stepping aside for nothing (2026-10-26, Euan from
   the Commons, build 3e1f9d11: where Carillon stood, a pale grid to the sky and tall dark slabs, the solid dark-oak cores
@@ -2660,7 +2755,8 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   network form, light), in regions of 32×32 chunks at `<world>/awaken/farsight/voxels/overworld/r.<x>.<z>.bin`, written
   on its own thread at each level save and, waited for (at most 10 s), when the server stops. A start, and every 10 s
   after, reads back what lies within 1.7 km of the player and isn't tracked (the world's own copy wins), handed over
-  as the client takes them.
+  as the client takes them. Nearer where the client had to let chunks go because its quads were full (`VoxelLayer.room`):
+  the farthest would be let go, read back, shown and let go again every ten seconds.
 - **Real land ahead** (`VoxelAhead`, Far Sight 3's shadow generator as built): where trees will stand can't be
   replayed without growing them (the game's placement and a tree's growth draw from one random stream in turn), so
   the exact way is the real chunks. While City Sight draws and the server's smoothed tick stays under 30 ms, every 10
@@ -2670,10 +2766,48 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   once the light engine has finished the chunk (`isLightCorrect`; else 2 s later): without its sky light every face
   reads as a dark room's and the chunk would stand as a hole.
 - **Dissolves**: a chunk new to City Sight dissolves in over 1 s (its share in the chunk table) while the far terrain
-  and far trees under it dissolve out in the complementary 4×4 dither (the coverage mask carries the same share), so
-  wherever the far view's guess differed from the real land it changes gently, never pops.
+  under it dissolves out in the complementary 4×4 dither (the coverage mask carries the same share), so wherever the far
+  view's guess differed from the real land it changes gently, never pops. The far trees there sink together over its first
+  0.4 s.
 - **Levels follow the air**: a City Sight level gives way once its cells span `PIXELS` / transmittance pixels (the air's
-  haze at that distance, 4× in rain): hazier distance needs less detail.
+  haze at that distance, 4× in rain): hazier distance needs less detail. Under the fog made for Far Sight (§22 "One air to
+  the horizon") the root of what that fog leaves to see counts in its place (an edge shows longer than a texture), and
+  never nearer than 128 blocks past the real chunks for a block's own size (or the old reach, if that is nearer) or 1.5
+  times the level before it. At 2160 rows, FOV 70, render distance 16, low land, the levels end at 441 / 751 / 1268 blocks
+  by day, 426 / 725 / 1226 at dusk, 463 / 801 / 1376 by night, 389 / 651 / 1086 in rain (695 / 1272 / 2183 in clear weather
+  without it). `city_levels` in `farsight status`.
+- **Detail follows the fog** (7 Dec; Euan: "you don't need that many details if it's like very foggy"; only under the fog
+  made for Far Sight). By the fog on the thing itself, one number for what is drawn and what isn't (`LensFarFog.detail`):
+  - **The land's blocks** give way to their average from 62% fog to 80%, by clear day from 70% to 88% (`veil` in
+    `farsight_terrain.fsh`): the block walk, the grain, the rock picked block by block, the strata, the snow's patches, the
+    sea floor's. Every part fades to the mean of what it replaces, so the colour stays; the land's shape, its snow line and
+    its light stay to the horizon. Where it is whole, none of it is worked out.
+  - **The trees** go from 70% to 80%, by clear day from 80% to 88%, each at its own point in that (its place's hash),
+    sinking whole into the ground over two hundredths of fog; the ground's canopy shading comes in as they go. A tree that
+    is gone ends its vertex work before the ground lookups, and a patch's run of trees that all are isn't planned.
+  - **Veiled pieces** (`FarPipelines.TERRAIN_VEILED`, the same shader with `VEILED`): land pieces wholly past that end (their
+    nearest point and highest top), and past City Sight's masks (2,000 blocks), draw after the others with none of that
+    compiled in and no discard. It must give what the plain shader gives at veil 1. If it doesn't compile, all land draws
+    by the plain one.
+  - **Beside the real chunks nothing goes**, whatever the weather: for this, the fog on a thing starts to count 16 blocks
+    past the render distance and counts whole from 336 past it (`farHides`, `FarRenderer.PAST_REAL`).
+  - Where that falls on low land seen from low land (blocks from the eye, render distance 16):
+
+    | | Blocks start to go | Trees start to go | Both gone |
+    |---|---|---|---|
+    | Day | 565 | 990 | 2,130 |
+    | Dusk, dawn | 515 | 550 | 860 |
+    | Night | 540 | 660 | 1,370 |
+    | Rain | 500 | 525 | 580 |
+
+    High land keeps its blocks and its trees longer: by day land 100 above the eye from 960 to 5,720. From a height there
+    is less to leave out.
+  - **Later by clear day**, as far as the air is blue (`LensAir.blue`): the day's fog was made thicker (§22), and by the
+    other hours' limits its trees would have gone from 515 blocks to 990. A blue hill stands out against the pale sky, so
+    a tree sinking on a skyline there would show. They stand as far out as they did (1,010 to 2,240 before).
+  - **Not measured.** `/awaken farsight time parts on`, then `/awaken farsight status` twice a few seconds apart with
+    `/awaken lens farfog on` and again with `off` (which brings all of it back): `gpu_ms` and `split_ms` by part, `veiled`
+    pieces, `trees`, the city's levels. `/awaken farsight <what>` (client) is the autopilot's line in play.
 - **Work ahead of the camera**: the far patches' queue ranks from where the camera will be in 1.5 s at its smoothed
   speed (at most 300 blocks ahead), so in fast flight the land ahead comes first.
 - **The opening's card** waits, while City Sight draws, for the far rings and the whole city meshed and up, not for
@@ -2708,7 +2842,10 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
     not under one), the windows of the live ring or past move, the render distance, the target's size or the FOV (by
     a quarter) change. A slice is served while the light and air it was drawn under still hold: sun (about 0.7°),
     strength, colour, haze, rain, valley cloud, Far Sight's fog, the fog's colour (it turns with the view at dawn and
-    dusk), the sky's light (lightning), the weather fog, gamma, debug views and parts; a sight effect never matches. A
+    dusk), the sky's light (lightning), the weather fog, gamma, debug views and parts, and while the land wears Lens's fog
+    (§22 "One air to the horizon") its share, its colour toward the sun and away from it (1.5/255), a land's own sky, the
+    look's desaturation, the fog's curve (its step 0.003, its scale a block) and how blue the air is (0.02); a sight
+    effect never matches. A
     far patch or a City Sight chunk (a mesh up, a dissolve's step, one let go) stales the slices it spans (or starts
     the panorama over, if that patch's land seen from its own distance leaves the band), which stay
     live until that land has been quiet 30 frames (a world still filling in is drawn live, never redrawn again and
@@ -2744,11 +2881,28 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   from the effective distance has no hook short of a mixin): a one-block mob to 96 blocks at 12 against 160 at 24, none
   past 12 chunks either way; the entity distance setting at 175% gives the 160 back (Awaken doesn't set it: that turns
   the player's graphics preset to custom).
-  - **City Sight's detail run**: thin things (fences, walls, panes, bars, doors: their own shape's boxes, at most four)
-    and plants (a cross model: two crossed quads with the plant's sprite, cut out) go in a level-0 run of their own,
+  - **City Sight's detail run**: thin things (fences, walls, panes, bars, doors: their shape's bounds, one box) and
+    plants (two crossed quads with the plant's sprite, cut out) go in a level-0 run of their own,
     drawn with the discarding pipeline while a block spans at least 4 pixels (a fence post a pixel; past that they're
     under a pixel, as City Sight always took them), fading out over the level band. They're the near world's that City
     Sight left out past the render distance and must keep at 200-300 m.
+  - **Plants by their model, not their outline** (Euan, 2026-12-07: "a lot of these gray stones ... when you get close,
+    those gray blocks don't exist"). `VoxelKinds` goes by a block's outline, and tall grass, large ferns, tall flowers and our
+    wild double plants outline a whole cube, short grass, meadow grass, bushes, sugar cane and grown crops 0.4 of one or
+    more: City Sight drew them as cubes and boxes, counted them solid in the coarse levels, and wore the plant's grey
+    texture, untinted and without holes, on every face a crossed model has no quad for. A standing plant
+    (`VoxelMesher.Looks.plant`, `VoxelLooks.sheets`) is now any model whose every quad is an upright sheet inside the
+    block: on the diagonals, or, in a block you walk through, cut out along both axes or beside diagonals (crops, stems, a
+    sunflower's head). Never a pane, a metal fence or a hung cloth. The mesher takes it as thin whatever its outline (in
+    water, as water): two sheets in the detail run, nothing in the coarse levels, open to light. The sheets wear the
+    texture that covers the most in its own tint, one of them the next if it covers 0.3 as much (our plants' flowers and
+    seed heads are an untinted overlay; a turned bracken is all overlay). A sheet lying flat with holes in it (clover,
+    petals, leaf litter, rails) goes in the detail run too: the plain pipeline filled its holes with dark.
+  - **A face the model lacks** wears the particle texture as the model wears it: the tint and holes of a quad that has that
+    texture; if none has, the model's tint when all its quads are tinted, and holes if the texture has them. Chests, beds and
+    signs (no quads here) and everything solid are as before. A block whose shape is several sheets a sixteenth thick (a vine
+    round a corner, glow lichen) is those sheets, each its two sides: its bounds were a leafy cube beside the trunk. No plant,
+    vine or pebble makes a window of a cave's mouth (the dark's curtain closes it).
   - **City Sight's capture order**: the chunks it waits on (the loaded ones and the city's) are taken nearest the
     player first, and a chunk loading now goes ahead of what waits (the countryside stood as the far guess behind the
     city's backlog).
@@ -2867,7 +3021,8 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   steep faces 900 to 3,000 m out, hard-flicker pixels before steady 1.7-11.9% → 0%, and after it the fine flicker
   0.29-1.12 → 0.24-0.36 (the pass's own floor, what a face steep enough to show no tops scores, 0.22), with the
   face's brightness that of the raw frames, not the clamp's 3-5% darker. Faces are lit by a light matched to Lens 2's on the chunks (`farLight`: a warm key where the sun reaches, Lens's cool shade
-  behind ridges, faces turned from the sun shaded only as it lowers). Grass tops stand over dirt risers (the dirt
+  behind ridges, faces turned from the sun shaded only as it lowers; a face turned down half as bright, as the game has it:
+  it was divided by nothing, and every far leaf's underside was black through any fog, Euan 2026-12-07). Grass tops stand over dirt risers (the dirt
   texture's average, a grass fringe along the top), cliffs show stone or an Awakened biome's own block (hoarfrost, riven
   shale, fused glass, mirepeat: palette rock kinds in colour flags bits 4-6), badlands their strata, every block its own
   grain. The biome's materials (its rock, badlands, stony, alpine) are weights blended between corners (`vRocks`,
@@ -2891,13 +3046,38 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   edge stepping corner to corner drew a saw). Valley shade only where the ground rises on both sides (the lower side
   of four directions, one and two corners out): a cliff's foot or a face under a summit isn't a hollow. Changed rings at once, one more every other frame
   (the chunk mask refreshes on the frames between).
-- **Far forests** (`FarTrees`): rings 1-4 (half a kilometre to four) plant jittered candidate spots per cell (1, 2, 3,
-  1 by ring; ring 4's trees are dots, the canopy shading carries the forest there) taking a tree as often as the forest is dense (densest: about two in three), its crown and height from the cell's densest corner (a forest's edge on open ground took that ground's blank crown: flat black trees, 2026-10-26), never on water, on slopes over
-  1.1, or above the treeline (14 under the alpine snow line); each a little taller or wider than the mean. Up to 512 a
-  patch, 16 bytes each, in a persistent texel buffer (two runs per slot: predicted, real), stood as opaque voxel trees
+- **Far forests** (`FarTrees`): rings 1-4 (from where the real chunks end to four kilometres) stand trees on spots, 1, 2, 3
+  and 1 per cell by ring (ring 4's trees are dots, the canopy shading carries the forest there), each taking a tree as often as the forest is dense (densest: about two in three), its crown and height from the cell's densest corner (a forest's edge on open ground took that ground's blank crown: flat black trees, 2026-10-26), never on water, on slopes over
+  1.1, or above the treeline (14 under the alpine snow line); each a little taller or wider than the mean. Up to 640 a
+  patch (and 384 more sinking), 16 bytes each, in a persistent texel buffer, stood as opaque voxel trees
   (crown top, two camera-facing crown sides narrowing by shape, two trunk sides): broadleaf, conifer, jungle, acacia.
   One `drawIndexedIndirect` of a command per visible run on Vulkan (multi-draw indirect, public API); a draw per run on
-  OpenGL 4.1, which has no multi-draw indirect. A predicted tree steps aside where the real chunks' trees are known.
+  OpenGL 4.1, which has no multi-draw indirect.
+  **A far tree stays the same tree** (7 Dec; Euan at render distance 8: "sometimes as I move, things are kind of glitching
+  in and out very quickly. Like trees are glitching in and out with Farsight"):
+  - *Ring 1's trees stand in ring 0's window too* (ring 0 has none). The plan left out ring 1's patches that lay wholly
+    inside it, by its edges against theirs in floats: equal on paper, rounded apart, so along that edge, 230 to 280 blocks
+    out, whole 64-block patches of trees came and went from frame to frame (the same sum run over a walk at 60 fps: in 26
+    to 50 of 100 frames, nothing having loaded). From a render distance of about 17 the real chunks hid it. What a finer
+    ring's trees cover is now told by patch, in whole numbers (`FarForest.shown`). Ring 1's patches there are asked for,
+    after the rest of the view.
+  - *One set of spots*: the land is a grid of 4-block cells with a spot each, and every ring stands some of them, each a
+    spot of the finer ring too (`FarTrees.spot`; ring 2 half of ring 1's, and so on), with the same place and seed (height and
+    crown from each ring's own corners, so at a wood's edge they can differ a little). Each ring planted its own before, so a
+    wood became another wood at every handover.
+  - *Handovers*: a ring's trees that the next one hasn't got shrink to nothing 92 to 114 of its cells from the camera (ring
+    1: 368 to 456 blocks), before its window can end; the others stand as the coarser ring's until the finer patch's own
+    trees are in and take over in the same frame (they hid as soon as the window moved, a bare strip until the workers got
+    to it).
+  - *A patch's trees change once* (`FarGrove`): nothing of a patch shows before both its layers are in; then real chunks
+    learned there wait 2.5 s from the first of them and come as one change, the new trees growing and the gone ones sinking
+    over 1.2 s, while a spot that still has its tree keeps the tree that stands. City Sight mostly has those chunks by then,
+    and the far trees there are hidden (below). A predicted tree stands until the real chunks know all four corners of
+    its cell, as the ones planted from them need. The cells along a patch's far edges stand trees too (a bare line a cell
+    wide ran round every patch), and a patch is culled by its own heights, the real chunks' included, never the last one's.
+  - Tests `farsight_trees_same`, `farsight_trees_change_once`. `/awaken farsight look` says what stands where the camera
+    looks, and when and why its trees last changed; `tree_patches` in `farsight status` counts the changes since the last.
+
   Every tree stands on the far mesh exactly as drawn under it (the tree shader rebuilds the cell's vertices as the
   terrain's do: real corners where known, eased into the coarser ring, split on the index buffer's diagonals), never at
   its planting height, and none is planted inside `CityBasin.reserved` (2026-10-26, Euan's play: trees hung over the
@@ -2909,26 +3089,63 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   height; acacia 7 (2026-10-28, Euan: "some trees look very long", build ea94466a: one width a shape, 5 for every
   broadleaf with its crown from 38% of its height, drew the lumen forest's trees, 16 tall with a crown 6 deep and 11
   wide on a 2-block trunk in his save, as columns 5 wide and 10 deep; the elderwood's alike). Test `farsight_trees_crowns`.
-  Where the real trees are drawn (City Sight's coverage, Sodium's loaded chunks and drawn sections) a far tree steps
-  aside whole, in the vertex shader, by the chunk its trunk stands in (City Sight's dissolve by the tree's own hash,
-  not a screen dither): face by face, as the far land does, a crown reaching over a chunk's edge lost its trunk and its
-  near faces where the real trees were drawn and the rest floated over the next chunk as an open sheet, longest along
-  the chunk line (2026-10-29, Euan through the binoculars at 12×, 538 m out at night: green sheets in an L over the sea
+  Where the real trees are drawn a far tree steps aside whole, in the vertex shader. Face by face, as the far land
+  does, a crown reaching over a chunk's edge lost its trunk and its near faces where the real trees were drawn and the
+  rest floated over the next chunk as an open sheet, longest along the chunk line (2026-10-29, Euan through the binoculars at 12×, 538 m out at night: green sheets in an L over the sea
   where the chunks City Sight held ended on a diagonal stair; planted trees run to 1.25× the cell's canopy and their
   crowns to ~18 wide, so near that edge they reached past the real ones). Re-drawn offline from his save
   (`tools/farsight/sheets.py`: City Sight's stored chunks as blocks, the sea past them, far trees planted as FarTrees
   plants them on ring 1's cells; `docs/perf/far-sight/fs-sheets.jpg`, before above, after below): at four points along
-  that edge 101-2,107 pixels of sheet before, none after. A tree planted just past the edge may now stand whole over
-  the first real trees beside it, as a real tree there would.
-- **Air** (`farsight_air.glsl`): aerial perspective from an exponential atmosphere at real scale (1e-4 per block at sea
-  level, ×4 in rain; scale height 1500), toward the sun tinted by the sunlight; valley cloud, a patchy slab 40-86 above
+  that edge 101-2,107 pixels of sheet before, none after.
+  **Far trees give way to the real ones once** (7 Dec, `FarClearing`; Euan, moving fast at render distance 8: "as if there
+  was a duplicate between the real tree and the far side tree, and then it kind of glitches away"). A mask of the trees' own,
+  a share per chunk (256×256, R8; 0 they stand, 255 they are gone), in place of the two the land goes by:
+  - *What was wrong.* A tree hid by City Sight's coverage or by the chunk mask, and a chunk passing from the one to the other
+    was in neither. City Sight lets a chunk go once all of it is in Sodium's reach and built from its ground up; the chunk
+    mask takes it once the sections 48 blocks down are built too, which Sodium rarely does (it builds what it can see), so
+    mostly 2.25 s after its near edge came into reach. At a walk or a sprint those seconds are over first. From about 8
+    blocks a second they aren't, and the far trees came back over the real ones for the rest of them: 0.8 s at 12 blocks a
+    second, 1.4 s at 20, 1.7 s at 30 (both rules stepped at 60 fps with nothing built under the surface). Where City Sight
+    had no copy yet, they stood over the real ones for 2.2 s at any speed. Until the same day's other change no far tree
+    stood within 230 blocks, so at render distance 8 none of it was in view.
+  - *Asked together.* A chunk's trees are gone while the real ones are drawn by either: by Sodium, as soon as the chunk is in
+    its reach (its own rule, by height too) and one non-air section its surface lies in (lowest to highest column) is built,
+    asked every frame; by City Sight, as its dissolve goes; and where City Sight leaves a chunk to Sodium it says so in that
+    frame's mask. No settling and no delay: a tree hidden a moment early is nothing, where land hidden early is a hole.
+    The land's own masks are as they were.
+  - *One step.* They sink into the ground over 0.15 s, fast then slow (half their size by the third frame; Sodium draws a
+    section a frame or two after it says it is built), and grow back over 0.6 s once nothing real is drawn there. Whatever a
+    patch's trees do meanwhile (arrive, grow, take over from the coarser ring) happens at no size on real ground. A jump of
+    more than 8 chunks, and chunks out past Sodium's reach, go to their share at once.
+  - *By the crown.* A tree goes for every chunk its crown reaches into, not its trunk's alone, so none leans over the real
+    trees of the chunk beside it; along that edge a strip half a crown wide (3 blocks for an oak) has no far trees. A City
+    Sight chunk that changes stales the cached horizon's slices by a crown's width more, where those hold trees.
+  - Test `farsight_trees_give_way`. `/awaken farsight look` says whether the far trees there are hidden.
+- **Air** (`farsight_air.glsl`): aerial perspective from an exponential atmosphere at real scale (1.5e-4 per block at sea
+  level, ×4 in rain; scale height 500), toward the sun tinted by the sunlight; valley cloud, a patchy slab 40-86 above
   sea level lying among the mountains (a sea of it at dawn, dusk and in rain), sunlit on top, over far ground only; the
   game's weather fog; the horizon melting into the sky at ring 6's reach less its lag (≈14.6 km). While Far Sight draws,
   vanilla's render-distance fog moves out to its horizon and clear-weather fog stretches to 1.6× that (rain brings 85%
-  back; fog under 200 blocks is never thinned).
+  back; fog under 200 blocks is never thinned). This is the land's air without Lens, on Swift and with the Air off. While
+  Lens's Air draws (Lite, Cinematic, Ultra), the land wears a fog made for it in its place (`farAir`, 7 Dec; §22 "One air
+  to the horizon"), and so do the real chunks: the weather fog, then one amount of one colour on both. The aerial
+  perspective isn't laid under it and the horizon's melt is inside its curve. The valley cloud is drawn before either.
 - **Lens**: Far Sight reports its depth through `compat.client.FarTerrain.report` and `FarTerrain.selfHazed`; Lens then
   hazes far terrain only as much as the end of the real chunks (flag 8 in params texel 0) and leaves the kilometres past
-  them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds composite over far terrain past their layer.
+  them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds stand among far terrain by its depth (§22,
+  "Clouds among the mountains").
+  With the Air on, the two agree on one fog through `FarTerrain` (7 Dec): Lens leaves the frame's Air there before the sky
+  is drawn (`air()`), Far Sight fogs its land by it and says so (`airTaken`: where its land ends, the eye's
+  height over the fog's floor), and Lens fogs the real chunks by the same curve in the same frame.
+- **The game's own clouds** (7 Dec; `FarClouds`, `core/farsight_clouds`): with Lens off, on Swift or with the Air off the
+  game draws its clouds, and tests them against its own depth, where there is no far land: one behind a far mountain stood
+  in front of it, and none had any haze. On a frame Far Sight has drawn, and only then, they are drawn by a pipeline of
+  ours from the game's own mesh and buffers: far land hides what is behind it, a cloud thins where it meets the land (as
+  Lens's do), and it wears Far Sight's own air. No mixin: NeoForge's place for a custom cloud renderer, taken for the
+  frame when nothing else has it, and a pipeline modifier round the game's own draw. With Improved Transparency on, they go
+  in right after the solid things instead of in the game's sorted passes, so glass or water behind a cloud is hidden by it.
+  Left to the game as ever: Far Sight off, a shader pack, or our shader failing to load (one line in the log). Not seen in
+  game.
 - **The city** (`FarCity`, 2026-10-26, Euan's play: the ring wall vanished past the render distance): the far store
   learns real chunks as they load or save while far terrain collects, and `FarCollector` keeps track of every loaded
   chunk all along, so those loaded before (Carillon's pregeneration holds ~1,700 through the join, never saving them)
@@ -6675,6 +6892,21 @@ magic.
   surface (where the game's smooth light reads a face), filtered between the eight blocks round that point as smooth
   light blends a face's corners: one filtered fetch, two where the two levels lie in two cells (one time in four).
   Trusted within 46 blocks of the camera on x and z, eased out over the last six.
+  **The light in a hand** (7 Dec; Euan by day in a cave, a torch in hand: "there's this block of shadow here and it's
+  not going away. But when I place the torch, it actually correctly goes away"): one column of that cave's roof was open
+  to the sky, so the shade's side rule (`openAt`) took the four blocks beside it for open air out of the sun and laid
+  the whole day shade on them (√m about 0.32), while the blocks a step further in kept the game's light: a dark square
+  with edges on the block grid. The held light (§28.3) is drawn into the picture before Lens, so the shade darkened it
+  too, and the share above only knew placed light. Now the held lights are laid into the same texture. Once a client
+  tick by day `TorchGlow.carried` tells each open cell its flood reached and the level there (the flame's level less the
+  cell's distance, or the way round by flood steps, with the surfaces' own fades at the reach and at a cap's edge, part
+  levels kept so it moves smoothly; no flicker), through `LensClient.carriedLights`, which any light the game doesn't
+  know could use. `LensBlockLight` keeps them beside the game's levels and a block holds the brighter. Only the quarters
+  of a section (16 × 16 × 4) whose levels changed are sent, all in that tick: a torch walked about is some 35 writes of
+  1 KB a tick, 63 at most, and a still one none. Every held light, others' and Kindle's embers too; not one standing in
+  light as bright as its own, and none at night, when the shade doesn't read the texture. So a held torch lifts the
+  shade as a placed one does: by the numbers above, from about 0.32 to 0.84 on a face three blocks off. The step at the block's edge is the side
+  rule's and is there without a torch too; it was left as it is.
   **Cost**: nothing per frame on the CPU; a tick's reading is a 2 KB compare a section (`lens cost` reports it as
   "block light"). On the GPU only by day, within 46 blocks, where something is darkened (any channel of the sun
   model's multiplier under 0.999, or the ambient shade under some open sky), and only in a chunk column that holds any
@@ -6682,8 +6914,8 @@ magic.
   frame's share is 0 and no pixel reads it. Where it runs: about 1.25 filtered fetches from a 2.7 MB texture whose
   neighbouring pixels read the same texels, and some twenty instructions. Not measured (code only, Euan playing on the
   Mac): the frame time in a torch-lit village at 4K, and how the pools read. **What it cannot do**: a light's own hue
-  is the game's (the lightmap's dimension tint; Lens only stops darkening it); the held light (§28.3 *By day*) is not
-  in the game's light data, so Lens's shade still darkens a held torch's glow by day.
+  is the game's (the lightmap's dimension tint; Lens only stops darkening it); with another mod lighting held items
+  (§28.3) that mod's light is not in it, and the shade still darkens it.
   `/awaken lens blocklight off|on|setting` for A/B: off is the old light exactly.
 - **Look fields** (looks*.json, inherited from `default`; texels 17-19): `light` 1.0, `shade` 0.32, `shadeTint`
   [0.86, 0.93, 1.14], `keyWarmth` 0.8, `ao` 0.65, `filmic` 1.0; L2: `mist` 0.5, `mistHeight` 48 (blocks), `fogGlow`
@@ -7028,6 +7260,83 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
     the eye (130-block scale: a haze that thinned over a tree's height left dark crowns on vanished trunks). It is the
     air along the view: only a camera under cover (parameter texel 21) looking at a covered point is left out. Gates
     and underwater keep the game's fog (the environmental-fog factor, as the haze had). The old haze is off under it.
+    While Far Sight draws, the amount is another curve, shared with its land: the next point.
+  - **One air to the horizon** (7 Dec; `LensFarFog`, `lens_far_fog.glsl` `airBetween`, `lens_air.glsl` `airLay`,
+    `farsight_air.glsl` `farAir`, `FarTerrain.air`, `LensClient.giveAir`; frame texels 62 zw, 36 w, 37 w; Lite, Cinematic,
+    Ultra). Euan: "if I have a Farsight on, the fog that we have from both light and cinematic mode doesn't appear in
+    Farsight. So like the fog just basically cuts off", then "maybe we keep it super thick when Farsight is turned off, but
+    when you turn on Farsight, it's customized to make like Farsight work and look really good": very far, and very foggy.
+    Then, the same day: "the fog is not strong enough with Farsight. I want it to be a bit stronger so it feels a bit more
+    cinematic and like that kind of bluish color and fantasy style": the clear day thicker, and blue.
+    - **Two fogs.** Far Sight off: the fog above, all gone by the end of the real chunks, which it hides; not a step of it
+      changed. Far Sight on: a fog made for it, over the real chunks and the far land alike. The first can't serve the
+      second: at 256 blocks by day the last real chunk was 65% fog and the first far land 5%, and carried on, it is whole
+      within a kilometre of the fourteen Far Sight draws.
+    - **The curve**: what is still seen at d blocks is `(1 + d / scale) ^ (-step × thick)`. Each doubling of the distance
+      takes the same share of what is left, so every ridge is a step paler than the one before it all the way out (an
+      exponential hides nothing and then everything). Step and scale by the hour and the rain, mixed as they change: day
+      0.72, 118; dusk and dawn 0.70, 95; night 0.62, 110; rain 0.80, 85; a grade's haze shortens the scale. (The day was
+      0.555, 130 at first and still is in a land with a sky of its own, whose fog is its own colour.) Over the outer
+      half of Far Sight's reach what is left melts into the sky (squared, so it starts unseen). It goes by blocks: the
+      render distance isn't in it, so moving the seam moves nothing else.
+    - **It lies low** (`thick`): 55% of it in a layer that thins by e every 85 blocks up, 45% over 1,200, both from 12 above
+      the sea, meant along the line of sight. A valley fills, a mountain's foot goes before its peak, and from a height you
+      look out over it. A tree 20 tall differs by two hundredths of fog from foot to crown, so it stays one thing.
+    - **How much** (the eye and the land low, the game's weather fog counted; Far Sight at its full reach, 14.6 km):
+
+      | Blocks | 64 | 100 | 256 | 512 | 1 km | 2 km | 4 km | 8 km | 12 km |
+      |---|---|---|---|---|---|---|---|---|---|
+      | Day | 26% | 35% | 57% | 71% | 81% | 89% | 94% | 97% | 99% |
+      | Day, a land with its own sky | 19% | 27% | 46% | 60% | 71% | 81% | 88% | 93% | 98% |
+      | Dusk, dawn | 29% | 39% | 60% | 73% | 83% | 89% | 94% | 97% | 99% |
+      | Night | 24% | 33% | 53% | 66% | 77% | 85% | 91% | 95% | 98% |
+      | Rain, day | 47% | 56% | 75% | 85% | 92% | 98% | 100% | 100% | 100% |
+      | Far Sight off, day, RD 16 | 20% | 31% | 65% | 90% | 100% | | | | |
+
+      By day a peak 250 above the eye has 63% at 1 km, 81% at 4 km, 89% at 8 km. From 175 up, valleys 67% at 1 km and 84% at
+      4 km, ridges level with the eye 54% and 74%. At Far Sight's near reach (3.5 km) the melt closes it there: 84% at 1 km,
+      92% at 2 km, whole at the end.
+    - **Its colour** (`airLay`, the one function both sides call): the Air's, the way each pixel looks, so warm toward a low
+      sun, cool away from it and dark by night. The land's own colour goes before its shape (by 0.85 × the fog, over the
+      mix): to grey, at dusk, by night, in rain and in a land with a sky of its own.
+    - **Blue by clear day** (`airBlue`, `LensAir.blue`). It had been greyed land under the near-white of the sky at the
+      horizon: in Euan's shot the hills past the real chunks mostly had 2 to 10% saturation, the sky behind them 18%. Now the
+      colour that goes turns blue, as bright as it was (`AIR_BLUED` 0.72, 1, 1.33), and the air is a clear blue
+      (`AIR_BLUE` 0.62, 0.85, 1.04 of the sky's own colour that way, so about 0.51, 0.73, 1.0 at the horizon): near hills keep
+      their green, then blue-green, then blue on blue, and a range stands against the next and against the pale sky, which
+      is how it can be this thick and still show far. The last land is the sky's: the blue leaves the air from 86% fog to
+      100%, and by distance too (`AIR_BLUE_REACH`, half gone at 4,000 blocks), since from a height the farthest valleys
+      have thin fog and stood as a blue wall on the skyline. It comes in as the sun climbs (none with its height, a sine, under
+      0.1, half at 0.3, whole from 0.5) and goes with the rain. Chosen on a mock: his shot with the old
+      fog taken out by a guessed depth and this laid in, and made-up mountains. Not seen in game.
+    - **The seam**: the same amount and colour on both sides at any render distance. By day it falls at 41% fog at 8 chunks,
+      50% at 12, 57% at 16, 65% at 24, 71% at 32; at dusk 45, 54, 60, 68, 73.
+    - **What it hides isn't drawn**: §20 "Detail follows the fog" and "Levels follow the air".
+    - **Who lays it**: Far Sight, on its own land; the composite has no fog for far pixels. So it never waits for Lens to
+      trust the far depth, a particle or a pillar of light (neither writes depth) in front of a far hill isn't fogged as the
+      hill, and no texture was added (the composite is at Apple's sixteen). The weather fog comes first on both sides, in
+      the game's colour.
+    - **What it costs a pixel** (counted in the optimised SPIR-V, only what the pixel decides; not timed): Far Sight's own
+      air takes 10 roots, powers, exponentials and divisions, and about 45 plain operations. The Air's fog first took 21 and
+      about 210, nearly all of it `airSky`. Far Sight's land has a lean form of `airFog` (`AIR_FOG_LEAN` in `lens_air.glsl`:
+      what the frame alone decides gathered up, the powers multiplied out): 10, and still about 210 (180 in
+      the overworld; the rest only in a land with a sky of its own); the day's blue added one division and about ten plain
+      ones. No texture reads either way. So the fog itself is more arithmetic than the air it replaces, and the saving has
+      to come from what it hides. Both forms take the sky's colours from the same constants; `tools/lens/airfog.py` compiles
+      the two and compares them (0.02 of a display step apart at most): run it after changing either. The composite, the
+      sky, the clouds and the water keep the full form.
+    - **The last land**: where it has melted (`airMelt`), the composite gives it the sky's own steps: the sun's scatter
+      comes in and the filmic curve goes out, which the sky doesn't have, or the farthest ridge kept an outline a few
+      steps of 255 from the sky. In the bloom far land counts as sky as far as the fog is bright
+      (`lens_prefilter.glsl`): pale with the sky's light, it would have glowed four times the sky beside it.
+    - **Giving way**: by the same share on both sides (the game's fog: blindness, a boss's, a gate's; under cover on
+      Lite), back to Far Sight's own air. Distant Horizons never says it took the Air, so nothing changes with it; nor
+      with Far Sight off, the Air off, or Swift.
+    - **In play**: `/awaken lens farfog off|on|setting|<number>`. Off is all of it off: the fog cut at the seam, Far Sight's
+      thin air, every tree and block. A number is its thickness (1.3: everything in it 1.3 times nearer), to find what to
+      write in `LensFarFog`, where every number is (the layers' stand in `lens_far_fog.glsl` too; the test `lens_far_fog`
+      holds the two together).
+    - Not seen in game: read, compiled and worked out only (Euan tests it himself).
   - **Clouds**: the game's own shapes, soft. Twelve-block cells in one to three tiers of seven (taller toward the
     middle of a group), where the cloud noise at 1536 and 384 blocks a repeat clears `1 - 0.72 cover`. The noise repeats
     every 128 cells, so the whole field of cells is one fixed 128x128 texture (`awaken:lens_cloud_cells`, 16 bits a
@@ -7038,7 +7347,27 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
     little by the face the ray came in by (0.75 to 1; a joined block keeps the first face), the sky's light 86% on an
     underside, 91 to 98% on a side, whole on a top. Their shade is the sky overhead and at the horizon mixed, 52% toward
     white by day (the sky's own blue read as the sky seen through); the sun's share 0.40 (to 0.70 at dusk), the moon's
-    a tenth. They take the fog's colour from 260 blocks and thin from 520. Drawn whatever the Clouds video setting says.
+    a tenth. They take the fog's colour from 260 blocks and thin from 520 (while Far Sight draws: "Clouds
+    among the mountains", below). Drawn whatever the Clouds video setting says.
+    - **Clouds among the mountains** (7 Dec; `lens_air.glsl` `cloudAir`, `cloudMeets`; while the fog made for Far Sight is
+      on, on Lite, Cinematic and Ultra). Euan: "clouds don't seem to have that same effect ... sometimes clouds go inside the
+      Farsight mountains, so it creates this weird effect where like the clouds just look glitched compared to the mountains
+      and the fog". A cloud 580 blocks off had 15% of a near-white haze beside a mountain with over half of a blue one.
+      - *The same air.* A cloud takes the land's own fog at its own place (`airBetween`, so its distance, its height, the
+        hour and the rain all count), 90% of it, coming in from 80 to 560 blocks of ground so those overhead stay white, and
+        65% of the land's blue tint (all of it read as grey stone on something white). They thin from 520 as above, and are
+        gone by 4,600 (from 1,800) and wherever the far land has melted into the sky. The storm's blocks take 70% of it; the clouds in the water's
+        mirror on Lite take it too.
+      - *Hidden by what is in front.* The far clouds' pass had never read Far Sight's depth, and the composite only asked
+        whether the land was past where the ray enters the clouds' layer, so clouds behind or inside a far mountain were drawn
+        over it. Both now end at the land, measured along the line of sight (its distance straight ahead is up to 1.7 times
+        shorter in a corner of the screen), and so does the bloom, where a hidden cloud glowed through.
+      - *Meeting it softly.* A cloud fades out over the last stretch before the land behind it: a fifth of its distance past
+        120 blocks (92 blocks at 580), so a peak goes into a cloud instead of being cut by a white edge. The far land and the
+        real chunks alike, so nothing changes at the seam; within 120 blocks an edge is as sharp as ever.
+      - With Far Sight off, nothing is changed. With its fog off, or Distant Horizons in its place, the haze is the old one and
+        only the hiding is new. Not seen in game: read, compiled and drawn offline over a made-up range by day, dusk, night
+        and rain.
     - **Near and far**: the clouds within 640 blocks (`CLOUD_NEAR`) are walked at the frame's own size (at first in
       a pass of their own, since "The trim" inside the composite): every pixel walks its ray every frame against its own
       depth, so an edge is true to the pixel and a tree in front keeps its own; ground is out after one depth read,
@@ -8411,7 +8740,8 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
     chips fly off where the blade struck, and the first-person view kicks a little; the drive's whoosh as it leaves
     the set. Vanilla's own hit sound (every 4 ticks, out of step with the blows) is hushed on a block a chop is
     showing (NeoForge's `PlaySoundEvent`).
-  - Third person: the body plays `arms_chop` / `arms_hack` (loops with `_end` settles, `ArmsClips`; posed for
+  - Third person (since 2026-12-07 the body follows these same keys, §25 "Third person is first person, seen from
+    outside"; the clips here are for a weapon with none): the body plays `arms_chop` / `arms_hack` (loops with `_end` settles, `ArmsClips`; posed for
     vanilla's hold, the item square to the forearm: the axe cocked high beside the head and driven down until its
     head points into the wood, the blade set out at the side clear of the head and cut down across the front), each
     clip's tick 0 where the hands enter the loop, so the body's blow lands with the sound; it starts again on the hands' next
@@ -8480,7 +8810,7 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
   ticks after the charge's mark. In third person nobody near sees a waiting strike (`ArmsServer.shown`): no swing, no
   swish, no clip. The fighter's own body starts its held draw with the hands, over the same ticks, and a tap's strike clip
   takes it over; everyone else's copy of it starts on the server's word at the mark, over 5 ticks (`ArmsBodies.SEEN_DRAW`,
-  was 2), and the weapon's wrist comes round with the clip (`ArmsWrist`; it snapped on at once). A riposte, Slipcut,
+  was 2), and the weapon comes round with the arm (`ArmsThird`). A riposte, Slipcut,
   Undercut or Plunge starts as it always did, and a press held on through one draws after its blow.
   Tests `arms_tap_or_hold`, `arms_dagger_click` and `arms_draw_smooth` (every style, from rest and from each chain strike's
   recovery: no frame steps further than the curve or the motion it came in on). A block under the
@@ -8749,7 +9079,45 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
   as they stand, and bake, splice, rerig and the rig's inject run it; the audit counts a one-sided head's own side
   only. GameTest `arms_fp_swings` holds the Toll's mouth away from the eye in both first-person hands, names the four
   in faced3 and holds every turn home by its move's end.
-- **Third person, the wrist** (Euan 2026-10-26: "hold third person to the same working parts"; then "it's
+- **Third person is first person, seen from outside** (Euan 2026-12-07: "all third person animations are completely
+  broken compared to first person... he's just like spinning it around his body", "literally just make them one to one
+  to the path that first person makes"). The bodies played clips and wrist keys baked from what first person was in
+  October; first person was re-keyed many times after and most of them never were. Measured on the shipped data with no
+  game running: the Longsword's first strike turns the blade 300 degrees in first person and turned it 921 in third,
+  travelling the other way at the hit; the Chainblade 228 and 928, the Precursor 202 and 1004; the Twinblades 120-150
+  degrees off at the hit. Now nothing is baked for third person: each frame a fighter is drawn `ArmsThird` reads the keys
+  first person plays (`FpSwings`) at the same point of the same move and `ThirdPose` (plain maths, common) puts them on
+  the body, so the views can't part again and a new weapon with first-person keys needs nothing more.
+  - **The weapon** keeps first person's turn exactly, at every moment (a one-faced head's turn in the fist too). Its grip
+    goes to the same place before the figure's eye as it has before yours, its distance from the shoulder eased onto an
+    arm's length (first person's hands are further out than an arm is long). The fist's middle closes on the grip (a haft
+    at `grip3`). **The arm** is solved onto it: with Bendable Cuboids an elbow (never past 126 degrees, down and out),
+    without it a straight arm that hangs lower when the hand is drawn in. No stretching. **The chest** turns with the
+    weapon (43 degrees at most, 0.75 rad), and standing still the leading foot steps in. **Two-handed** weapons are held
+    nearer the middle and side-on, the off hand closed below the grip, or on a haft wherever its arm reaches. **Pairs and
+    the shield** play each hand's own keys; the Gauntlets are worn, so they go as the arm goes.
+  - **Out of the body**: pushed forward only as far as it must be, at most 4-5 px, then tipped about the fist by at most
+    half a radian. That tip is the only thing that ever turns a weapon away from first person's, and it is 0 at the hit
+    of every Gatewrought move measured.
+  - **The same clock**: your own body reads the hands' (`ArmsPredict`: the launch, the draw, the plunge, the hit's freeze
+    and bite). Anyone else's runs from the server's word of the move and stops in a landed blow as long as what it struck.
+    A change of source is carried by `SwingBlend` like the hands; after a move the body keeps its last pose 4 ticks (the
+    chain's next press) and lowers to vanilla's hold over 7, at once for a dodge, a slide or a cast. The guard, its jolt
+    (a deflect throws the weapon at the blow, a block is knocked back), the heavy's draw and the chop are the same. The
+    swing follows 0.6 of the look up and down, and the feet come round to where you look.
+  - **How it is drawn**: `PlayerClips.Live`, a layer above every clip of ours (`PalCasts`, priority 1700), poses the arms,
+    the chest, the legs a little and a vanilla item's turn; our own weapons are set in the fist by `WeaponRenderer`. A left
+    main arm and vanilla swords, axes and the mace get all of it (they had no wrist before). Without the Player Animation
+    Library a fighter keeps vanilla's arm swing. The dodge keeps its clips.
+  - Superseded, and kept only as the fallback for a style with no keys: the move, guard, charge and chop clips in
+    `arms_moves.json` and everything the two entries below and "One-faced heads" say of third person's wrist (`wrist3`,
+    `wrist3s`, `wrist3t`, `flipped3`, `ArmsWrist`, which is gone). Re-baking them is no longer part of a weapon's work.
+  - Checked offline through vanilla's own hold, all 16 styles' 179 moves, both kinds of arm, a left hand, looking up,
+    down and aside: the weapon's turn is first person's but for the tip above, the grip in the fist; a weapon goes
+    2 px or less into the body on most styles and about 3 on some Axes and Greatblades, for a moment (the worst of the
+    104 held weapons, the Sovereign Axe's slide cut, 3.9). GameTest
+    `arms_third_person` holds the turn and the elbow for every move.
+- **Third person, the wrist** (superseded 2026-12-07, above; Euan 2026-10-26: "hold third person to the same working parts"; then "it's
   literally going through his body"): vanilla's third-person hold sets a weapon across the fist, square to the
   forearm, and a vanilla arm has no wrist, so the forearm's roll swings the blade round rather than turning its edge,
   and the shared poses swept long blades through the head, the body and the legs (a chop led with the other side of
@@ -8785,7 +9153,7 @@ writes each decision here. Module `arms` (`dev.awaken.arms`), docs/modules/arms.
   poses for the longest and widest weapons (the Greatblade's, the Twinblades' far blade, some Longswords): those need
   their own third-person poses and two-handed grips, not a wrist. The scythe leads point first in third person; its haul back through
   the target is first person's.
-- **Third person from first person's blade** (the Katana, Greatblade, Maul, Spear, Glaive, Scythe, War-staff and
+- **Third person from first person's blade** (superseded 2026-12-07, above; the Katana, Greatblade, Maul, Spear, Glaive, Scythe, War-staff and
   Twinblades; the Scythe since 2026-11-03 from its own keys, "Hand-keyed moves" below; Euan 2026-10-26: "how are we gonna get that exactly the same as first person... so that it genuinely
   looks really, really good", then "roll the blade-first third-person rig out to the maul, spear, glaive, scythe,
   war-staff and twinblades"; tools/art/specs/arms_rig4.py). First person is designed from the blade (its path, the edge
@@ -11409,15 +11777,24 @@ the feet.
   game's light curve (`v / (4 - 3v)`) at the flame's level less the distance would brighten it over the light already
   there (block light, or sky light less the sky's darkening): the most in a pitch-black cave, a torch's floor at your
   feet about 0.58 of full, and by day as *By day* below (nothing at all with `day_light` off). Gain ×1.15; turned to the flame (0.4 + 0.6 of the cosine to the quad's
-  own normal, taken across its diagonals, so a plant's blade by the way it really stands and not the nearest axis the
-  game files it under, which read a blade facing the flame as edge-on; for a face the better of its corner's and its
-  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle); eased to
+  own normal, taken across its diagonals; for a face the better of its corner's and its
+  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle; a plant's
+  blade takes 0.8 whichever way it stands, *Plants* below); eased to
   nothing over the last 30% of the reach; light that went round a wall is at least 0.55 a flood step away (less 1.2), so
   it is dim beyond a corner. Only the faces the terrain draws, by the game's own face culling (`Block.shouldRenderFace`):
   with leaves drawn opaque (cutout leaves off) a leaf's face against the next leaf was lit as a ghost of a leaf that
   isn't there. Texels drop where the terrain's layer drops them: a solid quad, and leaves drawn opaque, keep every texel
   (the copy once dropped a leaf's see-through texels and left them dark among lit ones), a cutout quad drops what is
   under half, a translucent one is weighted by its own alpha.
+- *Plants* (Euan 2026-12-07, a torch in a night meadow, after the wind fix below: "some of the faces are dark when they
+  should be bright"): the game scatters grass, ferns and flowers off the middle of their block (`BlockState.getOffset`:
+  up to a quarter block on x and z, and some of them down), and the lit copy was drawn without that offset. So the light
+  stood up to a third of a block beside each tuft as a see-through bright ghost, doubled where ghosts crossed, and the
+  tuft itself stayed dark. The copy now stands at the same offset (bamboo and pointed dripstone are scattered the same
+  way). A blade, an upright quad whose model asks for the shade of a face looking up (`shade_direction_override`), takes
+  the light at 0.8 from either side, as the game lights a tuft's blades alike; turned by its own angle one blade of a
+  tuft was bright and the one crossing it dark. Places are taken in doubles from the camera, so the copy's nudge holds
+  far from the world's middle, where a float's step is wider than it.
 - *In the wind* (Euan 2026-12-06, at night in a meadow: "The shadows from light on grass and leaf blocks is broken too.
   Looks dark and glitchy, and the light makes waves of weird shadows. And it doesn't light up the places facing you
   sometimes"): with waving leaves and plants on (SPEC 15) the lit copies move exactly as the terrain under them.
@@ -11444,7 +11821,9 @@ the feet.
   block and sky light): the brightest channel's rise plus half the coolest channel's fall (an added light can't take
   blue away, so in the open sun the warmth shows as a faint warm add), over the gain of 1.15. Strength on a face turned
   to a torch (level 14 at the flame), by sky light at noon: sky 15 0.03, sky 14 0.12, sky 13 0.18, sky 12 0.25 (a flat
-  warm pool out to about level 10, then easing out, as a placed torch's does); at night it is the same as before.
+  warm pool out to about level 10, then easing out, as a placed torch's does); at night it is the same as before. Lens's
+  day shade spares it as it spares a placed light: the flood's open cells and their levels go to Lens once a tick
+  (`TorchGlow.carried`, §22 **Torches in the shade**, "The light in a hand").
 - *In the open* it reads like the Ember: a soft pool at the feet under the flame (the city lanterns' profile, radius
   0.55 of the reach, 0.15 strength at level 15 in the dark, scaled by how dark it is there) and a halo at the hand
   (0.6 × √(level/15), half strength in daylight to full in the dark, a near-white core), hidden in your own first person.
@@ -11498,7 +11877,7 @@ next tick, when the setting is off, when an Iris shaderpack is on (it has its ow
 compile (it is optional), or after a draw throws once (logged). The held light follows it (*By day* above). Lens's
 shade (Cinematic and Ultra; Lite has none) leaves a placed light's share of the light to it by day: §22 **Torches in
 the shade** (built 6 Dec: the game's block light near the camera in a ring texture, read in the composite where the
-shade is laid, through its cloud cells' input; the held light's glow is not in it).
+shade is laid, through its cloud cells' input), and since 7 Dec a held light's too.
 
 **Sounds and art.** 25 events `delve.*` synthesised by `tools/art/specs/audio_delve.py`; textures, models, loot,
 recipes, tags, worldgen and the star's loot by `tools/art/specs/delve.py` (`build_all.py delve`, `delve.py content`,
@@ -13893,7 +14272,7 @@ open sky, 4 C themes, 5 B and A themes and the rare worlds, 6 polish. Module `ga
   rebuild of unentered older gates dresses the rebuilt plan; picks are saved in the plan (`worlds`: `area`, `floor`, `world`,
   `mood`, `tall`). Never dressed: plans before version 6, the story's ritual, the Ascension trials, plans already dressed.
   Server switches: `gateWorlds` (default on; off, new gates build rooms), `gateWorldsOff` (world ids never picked) and
-  `gateOpenLands` (default off since 12 Nov: no open world is picked, 38.11).
+  `gateOpenLands` (default off since 12 Nov: no open world is picked, 38.11; open Realms have their own, `gateOpenRealms`, §50.7).
 - **Picking** (pure: same plan, Atlas and catalogue give the same picks; its own random stream, so the Director's rolls are
   unchanged): per floor, the open worlds of the floor's theme (the annex's floors use the annex theme): enabled, not switched
   off, not secret, holding the floor's role, and open to the gate's rank (the theme's rank + 1 for deep, + 2 for wonder) or by
@@ -20276,15 +20655,19 @@ greaves, +0.5 toughness, +0.05 knockback; Strider -1 on the cuirass, +5% speed a
 power damage a piece; Duelist the rank's numbers; Lord-forged +1 on the cuirass (`ArmourItems.numbers`; durability,
 enchantability and sound are the rank's). The made sets (test `armour_numbers` holds this table):
 
+D's helmet is 3, not iron's 2 (Euan 7 Dec 2026: a Beastbound helm over a Bellguard one gained no protection), so
+Beastbound is 16 and every D helm 3. A helm made before this takes the number as soon as it is worn or carried: an
+untempered one has no list of its own, and a tempered one is raised by `core.api.Lasting.raiseOld`, its Temper kept.
+
 | Set | Rank | Archetype | Helm | Cuirass | Greaves | Boots | Total | Toughness | Knockback | A piece |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Bellguard | E | Bulwark | 2 | 5 | 4 | 1 | 12 | 0.5 | 0.05 | |
 | Rootwarden | E | Channeler | 2 | 3 | 3 | 1 | 9 | 0 | 0 | +3% power damage |
 | Amberwing | E | Duelist | 2 | 4 | 3 | 1 | 10 | 0 | 0 | |
-| Cleftrunner | D | Strider | 2 | 5 | 5 | 2 | 14 | 0.5 | 0 | +5% speed |
-| Lanternlight | D | Channeler | 2 | 5 | 5 | 2 | 14 | 0.5 | 0 | +3% power damage |
-| Bladeward | D | Duelist | 2 | 6 | 5 | 2 | 15 | 0.5 | 0 | |
-| Hornlord | D | Lord-forged | 2 | 7 | 5 | 2 | 16 | 0.5 | 0 | |
+| Cleftrunner | D | Strider | 3 | 5 | 5 | 2 | 15 | 0.5 | 0 | +5% speed |
+| Lanternlight | D | Channeler | 3 | 5 | 5 | 2 | 15 | 0.5 | 0 | +3% power damage |
+| Bladeward | D | Duelist | 3 | 6 | 5 | 2 | 16 | 0.5 | 0 | |
+| Hornlord | D | Lord-forged | 3 | 7 | 5 | 2 | 17 | 0.5 | 0 | |
 | Vaultbreaker | C | Bulwark | 3 | 9 | 7 | 3 | 22 | 2.5 | 0.05 | |
 | Frostwalker | C | Strider | 3 | 7 | 6 | 3 | 19 | 2 | 0 | +5% speed |
 | Sunward | C | Channeler | 3 | 7 | 6 | 3 | 19 | 2 | 0 | +3% power damage |
@@ -23186,6 +23569,21 @@ and the action at the bottom, which is the anvil's own row on the niche it makes
 says to take a pick to one. Arrow keys, Q and E (three wings now) and Tab (filters) work as on the other wings. Test `hall_wall`
 checks the picks' states.
 
+**The compare** (Euan 7 Dec 2026, on a Beastbound helm that said in red "-1 armour on your Bellguard Helm" because his was
+tempered: "do whatever is most premium"; `hall/Compare`, `hall/client/Ledger`). The weapon, suit and pick panels set this
+one against yours the same way, never as one line of difference. Two rows of segmented bars, "This one" and "Yours" (or
+"On stand", "In hand"), the item's picture at the head of each: armour and toughness, damage and swings a second, speed in
+rock and uses. A bar is the piece's own number in solid segments, then what has been added to it (Temper, a Lord raise, a
+smith's work) in amber on top; this one's row shows green for what it has over yours and hollow amber slots for the Temper
+forging it well would give (as far as yours has, three at least; none on a weaker piece, whose bar shows only how far short
+it falls, in red). Numbers read "3" with the addition in amber, "+1".
+Only the pieces' own numbers are judged (`Compare.verdict`): red, and only red, is a base piece that is really weaker.
+Under the bars it is said in plain words ("A stronger helmet. Yours is only ahead because you tempered it."; "Forge it
+well and it comes out tempered." where it can be forged and isn't weaker ("too" when yours is tempered); "Raising yours keeps its Temper." where it does). Hovering
+the compare gives the whole of it: yours broken down, what Temper does, what each forging quality gives and how far a
+Forge room takes it. A suit's totals stay on one line, "Whole suit: 16 armour, 2 toughness". On a full panel the words,
+the flavour and the further set bonuses give way in turn to their hover cards before anything is squeezed or cut.
+
 ## 50. Powers in Full Voice (plan docs/powers-aaa/PLAN.md, page https://claude.ai/artifact/G6vDNHxaMBnyHF84e51pFg, all 43 yes 9 Nov 2026)
 
 Stage 0 is the proof: Haymaker, Shockwave, Gravity Well and Railgun rebuilt to the plan's bar, and nothing else. Later stages wait for Euan to play this one.
@@ -23447,7 +23845,8 @@ on a surface a cut made carries on with that cut, so knocking the same place ste
 tool and blast resistance, drops its base, and sounds like its look. Whole blocks can't be waterlogged; cut ones can.
 
 **52.3 Real blocks wherever they exist.** A real slab or stair reads as its cut, and a cut writes back as the real block if one exists:
-NOTCH or UNDER facing f is a stair facing the opposite way (bottom or top), a half is a slab. A whole block wearing its own look
+NOTCH or UNDER facing f is a stair facing the opposite way (bottom or top), a half is a slab. Another mod's slab and stair are found by name beside their whole block
+("fir_slab" from "fir_planks", "galena_brick_stairs" from "galena_bricks"). A whole block wearing its own look
 is the real block again. A real stair counts as its notch or under for the cuts' corners, so cuts join stairs; but a stair can't
 see a cut, so a notch or under is a real stair only where the stair would turn the same corner by itself. Where its corner needs a
 cut (or a cut alongside stops one), it stands as a cut of itself (base the stair: same drop, same look), and it's the real stair
@@ -23459,7 +23858,9 @@ line: block entities, unbreakable blocks, ores, anything not a whole solid block
 
 **52.4 Looks.** Ordinary building stone, brick, terracotta, concrete and wood (`Looks.families`) are always on offer, free and instant.
 Anything else whole and solid is learned by middle-clicking it, or by right-clicking a kept block (kept in a `LookBook` attachment,
-through death, schema 1). Never offered: block entities, ores, storage blocks, `#awaken:never_a_look`. Within a family on a whole
+through death, schema 1). Another mod's blocks have families too, told by their names (`Looks.kind`: all its planks, its logs, its
+stripped logs, each stone with the ways it's cut): aimed at one, the ring shows its family first, and picking a look there learns it
+(§14.2). Never offered: block entities, ores, storage blocks, `#awaken:never_a_look`. Within a family on a whole
 real block the look makes the real block; otherwise it's worn and the base stays. The ring opens while Sneak is held, world not paused
 or dimmed: its own family first, then learned, then the rest, eight a page, scroll for more. Moving over a look shows it on every
 block it would change, only on your screen. Left click: this block. Right click: every touching block of the same look, up to 64,
@@ -23756,14 +24157,15 @@ nobody has entered (`GateService.unentered`: READY or BUILDING, no party, no ent
 cell; a gate of floors with an open world is dressed again in a fresh cell, as a content rebuild is (no free cell: it stays
 as it is). A gate someone has been in keeps what it is. `/awaken gate realm` still forms any Realm, and switching it on
 brings them back for new gates.
-**Coming back one by one** (the fix, page https://claude.ai/artifact/9ifcnaxemAp1Gc2AF1Jtwt, Euan 12 Nov: "Go ahead with the
-full plan"; §50.9 "Open lands, fixed"). `AwakenConfig.gateOpenLandsBack` (a list of Realm ids, empty by default): with
-`gateOpenLands` off, an open land on the list rolls again for new gates (`Blueprints.back`), on today's plan only
-(`RealmPlan.CURRENT_VERSION`, 2): an unentered gate standing on an older plan of it is still made again at the next start
-(`Realms.openLandOff`). A land goes on the list once it passes the open-land check and has been looked at: Saltcomb Flats,
-the proof land, once Euan has played it (by command, `/awaken gate realm E awaken:saltcomb_flats`); each of the others on
-the check and CI tour shots. Gate Worlds' open floors stay off (§38.11); the Lantern Night Market and the Sky Archipelago
-stay out of the bag while the switch is off, as below.
+**Open Realms back on** (Euan, 7 Dec: "I'm also open to turning the open worlds back on as long as they have direction to
+them. Like, you know what you're supposed to do when you're inside of them. If that was built, then we can turn them back
+on"). `AwakenConfig.gateOpenRealms` (synced, default on; a new key, so an existing `awaken-synced.toml` gains it as true): the
+ten open Realms roll again for new gates, since each has its way laid, its Wardens' lights and its seals (§50.9 "Open lands,
+fixed"). `gateOpenLands` stays off and is now only about the older open floors (§38.11), which have none of that, so the
+Lantern Night Market and the Sky Archipelago stay out of the bag, as below; on, it brings back both. The list
+`gateOpenLandsBack` (one land at a time, 12 Nov to 7 Dec) is gone: `ready` false in its blueprint takes one land out. An
+unentered gate on an open land drawn before the fix (plan version under `RealmPlan.OPEN_LANDS_FIXED`, 2) is still made again
+at the next start (`Realms.openLandOff`). A new gate never opens onto a layout with no way through it (`Realms.leading`, §50.9).
 The theme bag follows the switch (`Director.inBag`): with it off, a theme stays out of the bag at a rank where it has
 nothing under a roof, neither a Realm (`Blueprints.open(theme, rank, false)`, while `gateRealms` is on) nor an ordinary
 floor world (`GateWorlds.roofedWorld`: enabled, not open, everyday, deep or wonder, its rank reached, not in
@@ -24111,8 +24513,8 @@ stone dressed in the land's own stone with a band of its accent; its course catc
   legs), Kingsroot Keep (over the bridge, first fight 24 in), the Quiet Barrow (round the hill's east flank, 3 or 4), the
   Vine Seat (causeway and great stair), and the five rolled lands with their second stretch (the Glass Sea, the High Caps,
   the Cinder Crown, Fallwater Vale, the Hush Tarn; first fight 25 to 53 in). A land comes back by its id, so
-  `realm_open_way` checks every one at seeds 1 to 4 and logs what each lacks; each stays off until Euan's word puts it on
-  `gateOpenLandsBack`.
+  `realm_open_way` checks every one at seeds 1 to 4 and logs what each lacks; they came back
+  together on Euan's word of 7 Dec (`gateOpenRealms`, §50.7).
 
 **Life leans to the way** (`RealmCountry.leans`: designed, plan 2 or later). A cell whose middle is within 70 blocks of the
 way (every walk from one leg to the next, and the land's roads) is quiet on a roll under 35 (50 elsewhere) and holds hunters
@@ -24124,7 +24526,18 @@ for every 600.
 within 60 blocks of the Mouth; no walk between two legs over 90; at least two stretches of movement and one on a way to each
 Warden; each Warden's light in view from the Mouth over the land's ground (a line from head height to somewhere 40 to 140 up
 the pillar). Saltcomb has to pass it (`realm_open_way`, which also checks every line of stones of every open land on today's
-plan, and logs the other lands' answers); a land comes back on `gateOpenLandsBack` (§50.7).
+plan, and logs the other lands' answers); the ten came back on 7 Dec (`gateOpenRealms`, §50.7). Four seeds a land had missed
+the odd layout where the planner finds no room: on 60 gate seeds a land (7 Dec, run 47761493761) 582 of 600 passed on their
+own (Vine Seat 53 of 60, High Caps 56, Amber Reach and the Quiet Barrow 57, Fallwater Vale 59, the other five all 60).
+So a new gate on an open
+land that fails the check at its own seed takes the first of the next eleven that passes (`Realms.leading`, at `attach`; the
+seed is saved in its `RealmRef`; with none, it keeps its own and the log says so). `realm_open_realms_lead` holds it: every
+ready open blueprint, at each of its ranks, has to lead on what a new gate there gets, and on two in three of its own seeds. The check
+takes no time; another seed costs another drawing, on the server thread as the first always was. So the planner works each
+column out once a plan (`WayPlanner.Columns`: its ground, and whether a camp may stand there, all but the plan's own stops).
+Over 60 layouts on the runner (7 Dec, after: run 47764665163) the Quiet Barrow went from 224 ms a draw and 937
+at most to 93 and 169, and all ten lands laid exactly the same (the test logs one number for what each laid). The slowest of the
+others: Amber Reach 188, Kingsroot Keep 138, the High Caps 114, the rest under 45.
 
 **Plan version 2** (`RealmPlan.CURRENT_VERSION`). All of the above but the lights is drawn only for a gate on plan 2; a gate's
 version is saved with it, so one rolled before keeps its land exactly. The open lands' walk and float checks run on plan 2
@@ -27965,11 +28378,35 @@ signs as it goes.
 - **Side routes**, never on the way and never required: stride wall (E), swing out on a rope anchor (D), leap gap (C).
   Each has a find at its end, and its crossing is a `Land.Leap` (stride, swing, double) that the walk check takes.
 - A beat's moves are **asked for** (needed) except a chute, rail, pipe, crumble or drop, which are the way's flow.
+- **Run-ups** (plan 4, 7 Dec 2026). Euan: the slides "appear at the bottom of a drop, so you only have like 2 blocks to run
+  and slide, which makes no sense". A slide gate had two cells before it (`SLIDE`, `TEETH`), and so did the landing slide,
+  straight off a drop of three. The rule now, for everything you slide into (slide gate, closing teeth, slide jump, chute,
+  landing slide): **six cells of level, straight, clear floor three wide before the low part** (`Beats.RUN_UP`), and where
+  that starts at the foot of a drop, **five more to land on first** (`LANDING`), so the landing and the slide are two
+  moments. The numbers are the body's: a sprint is at its speed (0.28 a tick) within a block and a half; a slide carries
+  four (`SLIDE_V0` 0.38, half of it gone over 14 ticks), so it can begin up to two and a half short of the low part; what
+  is left of the six is half a second of running to see it and decide. Run off an edge three up and you touch down nearly
+  three out; jump off it and it is five. In a line there are also the two cells of pad before every beat, so a slide has
+  eight (six where a way's own rubble lies at the sides of the pad), and after any beat that comes down (drop and roll, drop to
+  a hang, chain fall) eleven or more.
+  - The landing slide's edge is three long and the whole lane below it is open to the edge's own roof, so the beam at the
+    far end is seen from up there, before the drop (14 off).
+  - The way out of a gate is four (`WAY_OUT`): a slide begun right at it ends three past it.
+  - The dust stays on the last cell before the low part; the first showing (72.6) comes as the run-up begins, and the gold
+    figure runs at it before it slides.
+  - A line may be ten longer than before (50 + 6 a rank, 72.3), so the run-ups don't cost it a beat; one that still doesn't
+    fit loses a beat, and nothing is squeezed.
+  - A landing slide was in half the lines of a run that goes down (both a way down and a thing to do, so it was picked twice
+    as often). It is never twice in a line now, and each one the run has had makes the next three times rarer.
+  - A line turns at most once (a corner run, from A). With ten more cells a line had room for two, and two turns bring it back on
+    itself, so the next line was cut through it: The Unlit Stair on seed 1 couldn't be walked past its first chasm.
+  - `WalkCheck.runUps` reads the run-up off the land as it is painted; the bench prints each one and says TOO SHORT.
+  - A gate already standing keeps its own (its plan is saved with it): only gates that open from now on are plan 4.
 
 **72.3 The composer** (`Composer.java`). It picks every line's beats for the leg's height change and room, the rank and the
 kind's accents, from the run's own `Random` (so the rooms and ways of plan 2 come out unchanged).
 - Beats a line: E 2-3, D 3-4, C 4-5, B 4-6, A 5-7, S 6-8. A beat's size is rank/5, a little either way; a line is no
-  longer than 40 + 6 a rank (cells along).
+  longer than 50 + 6 a rank (cells along; 40 + 6 before plan 4).
 - Never the same beat twice running; every line asks for a move that isn't walking or a sprint jump, and two families from
   C; no family is more than 40% of a run's beats; a kind leans to its families and its signature beat comes once a run (a
   line has a one in three chance of it) at its size + 0.35. A side route in a fifth of lines, a third from D.
@@ -28076,7 +28513,8 @@ on Gentle a caught fall costs half (§70.4).
 - **Rolled crawls**, all seventeen kinds: every way, crossing and shaft (72.3).
 - **The Broodwarren**: from plan 3 the throat starts with a slide under a root of the dead tree (dark oak for the beam,
   pale paper for the dust), laid by hand (`CrawlLand.handBeat`: proved and put in the land as a rolled line is); a lead
-  from the root to it, then the throat goes on down 6 in 13 to the antechamber. The nursery stays the nest's own climb.
+  from the root to it, then the throat goes on down 6 in 13 to the antechamber. The beat has two cells before its root at every
+  plan: the root cave's floor and the lead are the rest of its run-up (72.2). The nursery stays the nest's own climb.
 - **The Hour Crypt and the Wax Galleries** are hand-built halls (the Hour Crypt is the bar, §50.8) and are not changed: beats
   there want their own architecture and shots of their own (a pass of its own).
 - **Open lands** (Amber Reach, the Vine Seat, Saltcomb, Kingsroot, the Quiet Barrow, the countries) are off (§50.9); their
@@ -28092,8 +28530,8 @@ the corner run). A hall tour waits 600 ticks after laying it, so the client has 
 now show the lines. The run logs `[beats] gate ...` for holds standing, a family shown and a line crossed clean.
 
 **72.9 Checks** (`BeatTests`): `beats_each_holds_alone` (every beat at both sizes, its own rank and S, both sides, four
-facings, on plain stone), `beats_crawls_play` (every kind on plan 3 at a rank that turns with the kind, six more at S:
-walks, routes, floats nothing, no needless move, every family has a move on some line (flow is never asked for, so it is
+facings, as before and since the run-ups, on plain stone), `beats_crawls_play` (every kind on today's plan at a rank that turns with the kind, six more at S:
+walks, routes, floats nothing, no needless move, no run-up too short, every family has a move on some line (flow is never asked for, so it is
 counted from the moves, not the asked families), a tenth or less fall back; it logs how many runs got a well and how many
 the shaft of before), `beats_old_plans_unchanged`,
 `beats_skins_keep_their_shapes`, `beats_brood_slide`, `beats_fall_is_caught_under_the_ledges`, `beats_shown_is_saved`.
