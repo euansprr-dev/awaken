@@ -66,6 +66,7 @@ public final class Claims {
             var w = SignalWindow.builder(SignalWindow.Kind.NOTICE, Component.literal(switch (c.kind()) {
                 case "boss" -> "The hoard is yours";
                 case "death" -> "Half your Satchel came back with you";
+                case "kept" -> "Some of it came back with you"; // a fall outside Story: a Lord's hoard already won, what the Second Strap held
                 case "recover" -> "Recovered your loot";
                 case "clone" -> "The Clone Vat kept your Satchel";
                 default -> "Extracted";

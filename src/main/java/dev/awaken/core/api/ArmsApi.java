@@ -99,6 +99,9 @@ public final class ArmsApi {
 
         /** Fits the Mark: the weapon carries it, alone, in place of one fitted before. False when it can't ({@link #fits}). */
         default boolean fit(net.minecraft.world.item.ItemStack weapon, String markId) { return false; }
+
+        /** Takes the fitted Mark off again (SPEC §73.9, the Fitter's Awl): the weapon is as it was forged. False when none is fitted. */
+        default boolean unfit(net.minecraft.world.item.ItemStack weapon) { return false; }
     }
 
     /** One pattern on a village smith's rack: the style, its Blueprint to hand over, and its price in emeralds (before standing). */
@@ -218,6 +221,10 @@ public final class ArmsApi {
 
     public static boolean fit(net.minecraft.world.item.ItemStack weapon, String markId) {
         return hooks != null && !weapon.isEmpty() && hooks.fit(weapon, markId);
+    }
+
+    public static boolean unfit(net.minecraft.world.item.ItemStack weapon) {
+        return hooks != null && !weapon.isEmpty() && hooks.unfit(weapon);
     }
 
     /** The living module says what people say ("Hale: ...") on screen; arms asks it to, without knowing how. */

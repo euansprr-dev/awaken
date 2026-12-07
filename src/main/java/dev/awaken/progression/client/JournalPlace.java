@@ -33,7 +33,7 @@ final class JournalPlace implements BandPlaces.Place {
     private static final float TILE = 76, STEP = 90, ROW = 54;
     private static final String[] EMBLEMS = {"minecraft:bone", "minecraft:lead", "minecraft:grass_block", "minecraft:filled_map", "minecraft:ender_eye",
             "minecraft:pointed_dripstone", "minecraft:bell", "minecraft:written_book", "minecraft:clock", "minecraft:raw_iron", "minecraft:enchanted_book",
-            "minecraft:writable_book"};
+            "awaken:heirloom", "minecraft:writable_book"};
 
     private final ItemStack[] emblems = new ItemStack[Shelf.values().length];
     private final float[] shelfY = new float[Shelf.values().length];

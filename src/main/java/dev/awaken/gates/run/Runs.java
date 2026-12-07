@@ -754,7 +754,13 @@ public final class Runs {
             // The Clone Vat grew a body for you: the whole Satchel comes back with it (the claim window says so).
             bankSatchel(p, g, run, "c" + label(run.area, run.floor), "clone", "");
         }
+        // the Second Strap (SPEC §73.9): the best prize taken this gate leaves the Satchel before the Satchel is lost
+        ItemStack strapped = g == null ? ItemStack.EMPTY : dev.awaken.core.api.LootApi.strapped(p, run.satchel);
         List<ItemStack> kept = satchelOnDeath(run, diff);
+        if (!strapped.isEmpty()) {
+            kept = new ArrayList<>(kept);
+            kept.add(0, strapped);
+        }
         // what you left in chests goes the Satchel's way (Story keeps half); a fallen Lord's hoard was already won (SPEC §73.4)
         List<ItemStack> fromChests = diff == AwakenConfig.Difficulty.STORY ? dev.awaken.core.api.LootApi.sweep(p, true) : dev.awaken.core.api.LootApi.forfeit(p);
         if (!fromChests.isEmpty()) {
@@ -763,8 +769,10 @@ public final class Runs {
         }
         if (g != null && (!kept.isEmpty() || (diff == AwakenConfig.Difficulty.STORY && run.satchelXp > 0))) {
             double xp = diff == AwakenConfig.Difficulty.STORY ? run.satchelXp * 0.5 : 0;
-            if (!Claims.write(p, new Claim(claimId(g, run, "d" + label(run.area, run.floor), p), p.getUUID(), g.id, kept, xp, "death",
-                    diff == AwakenConfig.Difficulty.STORY ? "Story mode: half of what you carried is yours." : "The Lord's hoard was already yours."))) keepRefused(p, kept, xp, "death");
+            if (!Claims.write(p, new Claim(claimId(g, run, "d" + label(run.area, run.floor), p), p.getUUID(), g.id, kept, xp, diff == AwakenConfig.Difficulty.STORY ? "death" : "kept",
+                    (strapped.isEmpty() ? "" : "The Second Strap held on to your " + strapped.getHoverName().getString() + ". ")
+                            + (diff == AwakenConfig.Difficulty.STORY ? "Story mode: half of what you carried is yours."
+                            : strapped.isEmpty() || !fromChests.isEmpty() ? "The Lord's hoard was already yours." : "")))) keepRefused(p, kept, xp, "death");
         }
         run.satchelXp = 0;
         if (diff != AwakenConfig.Difficulty.STORY) Progression.fracture(p, FRACTURE_TICKS);

@@ -231,6 +231,15 @@ public final class ArmsIssue implements ArmsApi.Hooks {
     }
 
     @Override
+    public boolean unfit(ItemStack weapon) {
+        if (!weapon.has(ArmsContent.FITTED.get())) return false;
+        Marks.Instance inst = Marks.of(weapon);
+        Marks.put(weapon, new Marks.Instance(Marks.Instance.SCHEMA, java.util.List.of(), inst.attunement()));
+        weapon.remove(ArmsContent.FITTED.get());
+        return true;
+    }
+
+    @Override
     public String rankOfLevel(int level) {
         return ArmsHomes.rankOfLevel(level).label;
     }

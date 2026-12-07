@@ -127,8 +127,9 @@ public final class LootApi {
     }
 
     /**
-     * The other mods' and vanilla's tables whose unopened chests take our look when their land loads (Gilded and better,
-     * SPEC §73.8). Whoever else gives a chest to each player on its own must leave these alone, or the two race for it.
+     * The other mods' and vanilla's listed tables whose unopened chests take our look when their land loads: every
+     * chest's table with {@code lootEveryChest} on (SPEC §73.10), else the Gilded and better ones (SPEC §73.8). Whoever
+     * else gives a chest to each player on its own must leave these alone, or the two race for it.
      */
     public static Set<Identifier> promotedTables() {
         return hooks == null ? Set.of() : hooks.promotedTables();
@@ -171,6 +172,8 @@ public final class LootApi {
         void runStarts(ServerPlayer player);
 
         void gateCleared(ServerPlayer player, int hoardGrade);
+
+        default ItemStack strapped(ServerPlayer player, List<ItemStack> satchel) { return ItemStack.EMPTY; }
 
         ItemStack prize(ServerPlayer player, int grade, String rankLabel, String themeId, RandomSource random);
 
@@ -275,6 +278,14 @@ public final class LootApi {
 
     public static void gateCleared(ServerPlayer player, int hoardGrade) {
         if (hooks != null) hooks.gateCleared(player, hoardGrade);
+    }
+
+    /**
+     * The player fell in a gate (SPEC §73.9, the Second Strap). Called before the Satchel is lost: if the Strap holds, the
+     * best prize they took into {@code satchel} this gate is taken out of that list and returned, to be kept; else empty.
+     */
+    public static ItemStack strapped(ServerPlayer player, List<ItemStack> satchel) {
+        return hooks == null ? ItemStack.EMPTY : hooks.strapped(player, satchel);
     }
 
     /** A prize of that grade for this player (SPEC §73.5); empty for a grade that has none this time. */
