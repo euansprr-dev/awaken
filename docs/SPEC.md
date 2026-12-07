@@ -28968,7 +28968,7 @@ share for each player, the grade's essence and prize at the land's rank, and its
     eight round it are loaded (`BlockEntityTicker`, from a `ServerTickEvent.Post` listener of default priority). A
     chest minecart it changes as the cart joins its level (`HandleCart`, default priority). Nothing else of its own
     changes one. Both ask `isLootTableBlacklisted` at that moment and leave a listed table's container as it is; the
-    answer comes from one set, built once and handed out itself (`LootrConfig.getLootTableBlacklist`). Our look comes at
+    answer comes from one set, built once from its settings and handed out itself (`LootrAPI.getLootTableBlacklist`). Our look comes at
     the end of the tick a chunk loads in, and our cart look first in line as the cart joins.
   - *What the bridge does.* `LootApi.claimedTables(server)` names every table of vanilla's and the other mods' whose
     chest takes our look: with every chest ours the listed chest tables and each one nobody listed that is plainly a

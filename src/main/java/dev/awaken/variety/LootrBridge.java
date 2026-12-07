@@ -7,8 +7,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.loot.LootTable;
+import noobanidus.mods.lootr.common.api.LootrAPI;
 import noobanidus.mods.lootr.common.api.config.LootrCommonConfig;
-import noobanidus.mods.lootr.common.api.config.LootrConfig;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
@@ -24,7 +24,7 @@ import java.util.Set;
  * loaded ({@code BlockEntityTicker}, from a {@code ServerTickEvent.Post} listener of default priority). A chest minecart
  * it changes as the cart joins its level ({@code HandleCart}, default priority). Nothing else of its own changes one.
  * Both ask {@code isLootTableBlacklisted} at that moment and leave a listed table's container as it is; the answer comes
- * from one set that {@link LootrConfig#getLootTableBlacklist} builds once and hands out itself.
+ * from one set, built once from its settings, that {@link LootrAPI#getLootTableBlacklist} hands out itself.
  *
  * <p>So the tables whose chests take our look ({@link LootApi#claimedTables}) are put in that set before the server's
  * first tick, and the set is looked at again as every tick starts: who comes to a chest first no longer matters. It is
@@ -56,7 +56,7 @@ final class LootrBridge {
     static void keepOff(MinecraftServer server) {
         if (broken) return;
         try {
-            Set<ResourceKey<LootTable>> live = LootrConfig.getLootTableBlacklist();
+            Set<ResourceKey<LootTable>> live = LootrAPI.getLootTableBlacklist();
             int now = LootApi.claimStamp();
             if (live == filled && now == stamp) return;
             Set<Identifier> ours = LootApi.claimedTables(server);
