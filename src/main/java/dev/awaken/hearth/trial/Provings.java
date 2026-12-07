@@ -472,21 +472,18 @@ public final class Provings {
         }
     }
 
-    /** What it left (its trophy, what it dropped) goes into the hands of whoever beat it, before the way home. */
+    /**
+     * What it left (its trophy, what it dropped) goes to whoever beat it before the way home: pockets, and what doesn't
+     * fit is held for you. Never the floor, which is cleared once the hall is empty.
+     */
     private static void gather(Run run, List<ServerPlayer> here) {
         ServerPlayer to = null;
         for (ServerPlayer m : here) if (to == null || m.getUUID().equals(run.killer)) to = m;
         if (to == null || to.level() != run.level) return;
         for (ItemEntity it : run.level.getEntitiesOfClass(ItemEntity.class, run.warden.hall.box(run.centre))) {
             ItemStack st = it.getItem().copy();
-            to.getInventory().add(st);
-            if (st.isEmpty()) {
-                it.discard();
-            } else {
-                it.setItem(st);
-                it.teleportTo(to.getX(), to.getY(), to.getZ());
-                it.setNoPickUpDelay();
-            }
+            it.discard();
+            dev.awaken.gates.run.Spoils.give(to, st);
         }
     }
 
@@ -498,8 +495,12 @@ public final class Provings {
         s.state = passed ? Trials.State.PASSED : Trials.State.FAILED;
         Trials.LAST.put(s.player, s.state);
         Run run = s.run;
-        if (run != null && run.members.remove(s.player) && run.members.isEmpty()) close(server, run);
         ServerPlayer sp = server.getPlayerList().getPlayer(s.player);
+        // the last one out of a won hall takes what is still lying there (left early, or dropped after the first sweep)
+        if (sp != null && run != null && run.stage == Stage.WON && run.members.size() == 1 && run.members.contains(s.player)) {
+            gather(run, List.of(sp));
+        }
+        if (run != null && run.members.remove(s.player) && run.members.isEmpty()) close(server, run);
         if (sp == null) return;
         if (!s.practice && run != null) dev.awaken.fault.Faults.mend(sp); // the bell stops: the System steadies, held or not
         outcome(sp, s, passed, why);

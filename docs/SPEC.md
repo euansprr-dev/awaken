@@ -1182,6 +1182,9 @@ Gates:
 - Claim ids carry a run index after the first run, so a re-entered gate can pay again. Retreating through floor 1's
   entrance forfeits the Satchel. A Clone Vat save banks the whole Satchel; what doesn't fit your pockets on the way out is
   held for you ("Gate spoils", below).
+- **A won Proving's drops** (Euan 2026-12-07, "a ton of the loot was lost"): whatever the Warden's hall holds goes to
+  whoever beat it by the same rule, pockets then **held for you**, at 1.5 s and again as the last one leaves. Nothing is
+  left on the floor, which is cleared with the hall.
 - **Gate spoils** (Euan 2026-11-02, "go ahead with the gate loot plan", all four decisions yes; docs/gate-spoils/PLAN.md):
   nothing a gate gives you is lost except by the stake (dying, retreating through floor 1's door, the story's forced
   extraction).
