@@ -107,7 +107,7 @@ public final class TallowRun extends GeneratedCrawl<WaxGalleries.M> {
 
     @Override
     protected BlockState rock(WaxGalleries.M m, int x, int y, int z) {
-        if (walls()) return strata(soot, band, x, y, z);
+        if (walls()) return strata(m.cold, m.run, x, y, z);
         return Math.floorMod(y + (int) Math.floor(1.5 * patch.get(x / 14.0, z / 14.0)), 5) == 0 ? band : soot;
     }
 
@@ -160,8 +160,8 @@ public final class TallowRun extends GeneratedCrawl<WaxGalleries.M> {
 
     @Override
     protected BlockState inWall(WaxGalleries.M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
-        // wax run down from the roof, one stuff to a curtain; never the lit comb in patches
-        return put == m.run ? put : put == m.cold || put == m.old ? m.cold : was;
+        // here the wax has covered all of the stone: cold wax, and broad layers of it that ran and set
+        return was;
     }
 
     @Override

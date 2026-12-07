@@ -1168,6 +1168,7 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
         }
         boolean a0 = v.get(x, y, z) == null, a1 = over == null, a2 = v.get(x, y + 2, z) == null, a3 = v.get(x, y + 3, z) == null;
         adorn(v, m, p, x, y, z, onFloor, underRoof, wx, wz);
+        if (a0 && p instanceof Sculpt s && s.hollow(x, y, z) && V.holds(v.get(x, y, z)) && underStep(s, x, y, z)) v.set(x, y, z, null);
         int up = y - Part.airFrom(p.feet2(x, z));
         boolean out = underRoof && kept(v, m, p, x, y + 1, z, over, true, up, x);
         if (wall) {
@@ -1181,6 +1182,15 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
         if (a1) dark(v, x, y + 1, z);
         if (a2) dark(v, x, y + 2, z);
         if (a3) dark(v, x, y + 3, z);
+    }
+
+    /** Whether a step up is in reach of this cell of a hollow: snow or a lamp stood there would be a stair beside what is to be climbed. */
+    private static boolean underStep(Sculpt s, int x, int y, int z) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int[] f : s.floors(x + dx, z + dz)) {
+            int rise = Part.airFrom(f[0]) - y;
+            if (rise > 0 && rise <= 4) return true;
+        }
+        return false;
     }
 
     private boolean kept(V v, M m, Part p, int x, int y, int z, BlockState was, boolean roof, int up, int along) {

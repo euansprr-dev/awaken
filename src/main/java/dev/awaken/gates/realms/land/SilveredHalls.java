@@ -130,7 +130,7 @@ public final class SilveredHalls extends GeneratedCrawl<SilveredHalls.M> {
 
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
-        if (walls()) return strata(m.marble, m.veined, x, y, z);
+        if (walls()) return strata(m.marble, null, x, y, z);
         // dressed marble in courses, one stone three cells long, a veined one among them now and then
         int off = (int) (rnd(y, 0, 1001) * 3);
         return rnd(Math.floorDiv(x + off, 3) * 31 + Math.floorDiv(z + off, 3), y, 1002) < 0.14 ? m.veined : m.marble;

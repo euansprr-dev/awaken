@@ -162,8 +162,8 @@ public final class SunkenStacks extends GeneratedCrawl<SunkenStacks.M> {
 
     @Override
     protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
-        // the stacks: books in their bays, the piers between them carved, a plinth under them
-        return put == m.shelf || put == m.shelfLit ? put : put == m.brick ? m.carved : put == m.rough || put == m.dark ? m.dark : was;
+        // the stacks: books in their bays, a plinth under them, and one carved stone over head height in each pier between
+        return put == m.shelf || put == m.shelfLit ? put : put == m.brick ? up == 3 && !(part instanceof Chasm) ? m.carved : m.stone : put == m.rough || put == m.dark ? m.dark : was;
     }
 
     @Override

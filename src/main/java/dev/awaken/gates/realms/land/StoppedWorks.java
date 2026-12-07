@@ -138,7 +138,7 @@ public final class StoppedWorks extends GeneratedCrawl<StoppedWorks.M> {
 
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
-        if (walls()) return strata(m.iron, m.plate, x, y, z);
+        if (walls()) return strata(m.iron, null, x, y, z);
         // courses: a band of brass every fourth, with a cog let into it now and then; between them plate in runs of three,
         // panels of copper sheet, and a run of dark brick where the plate was never hung
         if (Math.floorMod(y, 4) == 0) return rnd(Math.floorDiv(x, 2), Math.floorDiv(z, 2), 991) < 0.12 ? m.gear : m.brass;
@@ -165,6 +165,7 @@ public final class StoppedWorks extends GeneratedCrawl<StoppedWorks.M> {
         double n = rnd(Math.floorDiv(x, 2), Math.floorDiv(z, 2), 994);
         if (part.name.equals("hidden")) return n < 0.5 ? m.brass : m.gear;
         if (room && Math.floorMod(x, 4) == 0) return m.brass;
+        if (walls()) return m.plate; // the walls are the plain one
         return n < 0.3 ? m.sheetOld : n < 0.84 ? m.plate : m.iron;
     }
 
@@ -180,10 +181,10 @@ public final class StoppedWorks extends GeneratedCrawl<StoppedWorks.M> {
 
     @Override
     protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
-        // the pipe run, the gauge lights, the furnace mouths; a roof's ribs stand six apart
-        if (put == m.iron || put == m.plate) return m.plate;
-        if (put == m.brass) return Math.floorMod(z, 6) == 0 ? put : m.plate;
-        return put == m.gear || put == m.cog ? was : put;
+        // the pipe run, the gauge lights, every other furnace mouth; a roof's ribs stand six apart. All the rest is one plate
+        if (put == m.furnace) return Math.floorMod(along, 12) <= 1 ? put : was;
+        if (put == m.brass) return Math.floorMod(z, 6) == 0 ? put : m.iron;
+        return put == m.iron || put == m.plate ? m.iron : put == m.gear || put == m.cog ? was : put;
     }
 
     @Override

@@ -180,7 +180,10 @@ public final class SleeplessWard extends GeneratedCrawl<SleeplessWard.M> {
     @Override
     protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
         // a house's walls: wainscot, rails, doors and windows. Down a shaft the windows came in patches: there the paper is all there is
-        return part instanceof Shaft || part instanceof Chasm ? was : put;
+        if (part instanceof Shaft || part instanceof Chasm) return was;
+        // the ceiling is dark board, as near to the paper as the pale one was far from it; no sheet hangs flat in a wall, and no rail among the roof's steps
+        if (put == m.sheet) return roof ? m.wood : was;
+        return put == m.wood && up > 4 ? was : put;
     }
 
     @Override

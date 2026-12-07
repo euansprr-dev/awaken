@@ -35,7 +35,7 @@ public final class Growth {
 
     private static final int STEM = 0, CAP = 1, GILLS = 2, LIGHT = 3;
     /** The light between the pools: unseen, and low enough that a pool still reads as one, so the rock's shape is seen everywhere. */
-    private static final BlockState FILL = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 8);
+    private static final BlockState FILL = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 10);
     private static final double FILL_APART = 7;
 
     private final GeneratedCrawl<?> land;

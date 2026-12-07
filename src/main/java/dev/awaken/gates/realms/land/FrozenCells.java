@@ -8,6 +8,7 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndRodBlock;
@@ -164,8 +165,14 @@ public final class FrozenCells extends GeneratedCrawl<FrozenCells.M> {
 
     @Override
     protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
-        // a pane of lit ice in each bay, and ice down from the roof, one stuff to a sheet
-        return put == m.iceLit ? put : put == m.packed || put == m.blue ? m.packed : was;
+        // a pane of lit ice in each bay. The rest of the ice stands out of the wall (growth), never flat in it
+        return put == m.iceLit && Math.floorMod(along, 5) == 2 ? put : was;
+    }
+
+    /** Ice that came through the wall and set, snow lying on it and the light in under it. */
+    @Override
+    protected Growth.Kind growth(M m) {
+        return new Growth.Kind(m.packed, m.snow, m.iceLit, false);
     }
 
     @Override
@@ -254,7 +261,7 @@ public final class FrozenCells extends GeneratedCrawl<FrozenCells.M> {
     /** Its small pieces (SPEC §50.9 "Depth"): snow drifted into every corner, chips of ice, frost crystals, icicles under the vaults. */
     @Override
     protected Trim trim(FrozenCells.M m) {
-        return new Trim(named("frost_stone_stairs"), named("frost_stone_stairs"), named("frost_snow_drift"), named("frost_chips"),
+        return new Trim(named("frost_stone_stairs"), named(walls() ? "minecraft:polished_diorite_stairs" : "frost_stone_stairs"), named("frost_snow_drift"), named("frost_chips"),
                 namedAll("frost_crystal"), namedAll("frost_icicles"), 0.7);
     }
 
