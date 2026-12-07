@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.common.extensions.IItemExtension;
 
 import java.util.function.Consumer;
@@ -19,7 +20,8 @@ import java.util.function.Consumer;
  * <p>
  * It also carries a stack made under older numbers: one that holds its own count of uses, lower than its kind has
  * today, was given that count as a share over its kind's old one (the Armoury's quarter, a craft's tenth) and keeps the
- * same share over today's ({@link #formerUses}).
+ * same share over today's ({@link #formerUses}). One whose armour was written onto it (Temper writes the whole list)
+ * before its kind got more is raised to its kind's ({@link #raiseOld}).
  */
 public interface Lasting extends IItemExtension {
     /** What a worn-out weapon's blows and a worn-out piece's protection are worth. */
@@ -58,6 +60,26 @@ public interface Lasting extends IItemExtension {
         if (stack.isEmpty() || !(stack.getItem() instanceof Lasting) || !stack.isDamageableItem() || wornOut(stack)) return false;
         int max = stack.getMaxDamage();
         return max > 0 && (max - stack.getDamageValue()) < max * NEARLY;
+    }
+
+    /**
+     * A stack that carries its own attribute list from under older numbers is raised to what its kind has today, number by
+     * number, never lowered; what was added to it (Temper) stays. Nothing is allocated unless something is behind.
+     */
+    static void raiseOld(ItemStack stack) {
+        ItemAttributeModifiers own = stack.get(DataComponents.ATTRIBUTE_MODIFIERS), kind = stack.getPrototype().get(DataComponents.ATTRIBUTE_MODIFIERS);
+        if (own == null || kind == null || own == kind) return;
+        ItemAttributeModifiers out = own;
+        for (int i = 0; i < kind.modifiers().size(); i++) {
+            ItemAttributeModifiers.Entry k = kind.modifiers().get(i);
+            for (int j = 0; j < own.modifiers().size(); j++) {
+                ItemAttributeModifiers.Entry o = own.modifiers().get(j);
+                if (o.matches(k.attribute(), k.modifier().id()) && o.modifier().amount() < k.modifier().amount()) {
+                    out = out.withModifierAdded(k.attribute(), k.modifier(), k.slot());
+                }
+            }
+        }
+        if (out != own) stack.set(DataComponents.ATTRIBUTE_MODIFIERS, out);
     }
 
     /** The tooltip's line for a worn-out stack (a weapon's or a piece of armour's), or nothing. */

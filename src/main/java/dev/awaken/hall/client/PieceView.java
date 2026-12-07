@@ -8,17 +8,23 @@ import dev.awaken.arms.ArmsItems;
 import dev.awaken.arms.Archetype;
 import dev.awaken.arms.Archetypes;
 import dev.awaken.arms.LordForged;
+import dev.awaken.arms.anvil.AnvilSong;
 import dev.awaken.arms.anvil.WarAnvil;
 import dev.awaken.arms.client.ArmouryCache;
 import dev.awaken.arms.net.ArmsPayloads;
 import dev.awaken.core.api.ForgeHooks;
+import dev.awaken.core.api.Lasting;
+import dev.awaken.hall.Compare;
 import dev.awaken.hall.HallNet;
+import dev.awaken.hearth.Upgrades;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -67,9 +73,9 @@ final class PieceView extends CloseView {
     /** What makes this kind different, each a few words and its number; the whole sentence shows for the one you point at. */
     private final List<HallSpecial.Mark> marks = new ArrayList<>(6);
     private HallSpecial.@Nullable Mark overMark;
-    private final List<String[]> stats = new ArrayList<>(4);
-    private String compare = "";
-    private int compareColour = Stage.LABEL;
+    /** Reach and uses, up beside the rank; damage and swings are the compare's. */
+    private String handling = "";
+    private final Ledger ledger = new Ledger();
     private final List<Panel.Need> needs = new ArrayList<>(6);
     private int whyColour = Stage.LABEL;
     private Panel.@Nullable Act primary;
@@ -265,24 +271,20 @@ final class PieceView extends CloseView {
         String blurbText = hidden ? "A shape on the wall, nothing more." : Language.getInstance().getOrDefault("awaken.style." + style + ".blurb");
         blurb = s.wrap(blurbText, TEXT_W, 3F);
 
-        stats.clear();
-        compare = "";
+        handling = "";
+        ledger.clear();
         ItemStack stack = ItemStack.EMPTY;
         Item item = BuiltInRegistries.ITEM.getValue(Awaken.id(id));
         if (item != Items.AIR) stack = new ItemStack(item);
         if (!hidden && data != null) {
-            float damage = data.damage() + 1F;
-            stats.add(new String[] {HallSpecial.n(damage), "Damage", ""});
-            stats.add(new String[] {HallSpecial.n(data.speed() + 4F), "Swings a second", ""});
-            stats.add(new String[] {String.format(Locale.ROOT, "%,d", data.durability()), "Uses", ""});
             Archetypes.Loaded l = Archetypes.get(style);
             float reach = 0F;
             if (l != null) for (Archetype.Move m : l.chain()) {
                 Archetype.MoveDef def = l.move(m);
                 if (def != null) reach = Math.max(reach, def.reach());
             }
-            if (reach > 0F) stats.add(new String[] {HallSpecial.n(reach), "Reach", ""});
-            compare(damage);
+            handling = (reach > 0F ? "Reach " + HallSpecial.n(reach) + ", " : "") + String.format(Locale.ROOT, "%,d", data.durability()) + " uses";
+            if (!stack.isEmpty()) compare(s, stack, state);
         }
 
         List<String> sp = new ArrayList<>();
@@ -313,26 +315,51 @@ final class PieceView extends CloseView {
         return w.at(c, tier) == HallNet.SHAPE ? "Not found" : WallView.styleName(HallNet.COLUMNS[c]);
     }
 
-    private void compare(float damage) {
+    /** This weapon against the one in your hand, each as what it is and what you've added to it (SPEC §52, "The compare"). */
+    private void compare(Stage s, ItemStack here, int state) {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
         ItemStack held = player.getMainHandItem();
-        ArmsData.Weapon h = held.isEmpty() ? null : ArmsItems.of(held.getItem());
-        if (h == null) return;
-        if (h.id().equals(id)) {
-            compare = "This is the one in your hand.";
-            compareColour = Stage.LABEL;
-            return;
-        }
-        float delta = damage - (h.damage() + 1F);
-        String on = held.getItem().getName(held).getString();
-        if (Math.abs(delta) < .05F) {
-            compare = "The same damage as your " + on + ".";
-            compareColour = Stage.LABEL;
+        if (held.isEmpty() || ArmsItems.of(held.getItem()) == null) held = ItemStack.EMPTY;
+        boolean bare = held.isEmpty(), same = !bare && held.is(here.getItem());
+
+        int mine = Upgrades.temperOf(held);
+        // empty gold: what a good forging gives (or what yours has, if you've taken it further); a Lord's can't be forged
+        int levels = Math.max(0, Math.max(lord == null ? AnvilSong.Quality.FLAWLESS.temper : 0, mine) - (same ? mine : 0));
+        Compare.Part[] a = same ? null : parts(here), b = bare ? null : parts(held);
+        ledger.rows(List.of(
+                new Ledger.Measure("Damage", 1, false, a == null ? null : a[0], levels * Upgrades.TEMPER_DAMAGE, b == null ? null : b[0], "hits harder", "hits softer"),
+                new Ledger.Measure("Swings a second", .25, false, a == null ? null : a[1], 0, b == null ? null : b[1], "swings faster", "swings slower")),
+                "This one", same ? ItemStack.EMPTY : here, bare ? "Yours" : "In hand", held);
+
+        var v = ArmouryCache.view;
+        String raise = v == null ? "" : v.raise();
+        boolean raising = lord == null && !bare && !same && raise.startsWith(ArmsArmoury.TIERS[tier] + "|")
+                && ArmsItems.of(held.getItem()).style().equals(style);
+        String forging = lord != null || state == HallNet.MADE ? "" : "Forge it well and it comes out {tempered} too.";
+        if (raising) forging = "Raising yours keeps its {Temper}.";
+        if (!bare && Lasting.wornOut(held)) forging = "Yours is worn out, so it only hits half as hard until it's mended.";
+        if (same) {
+            ledger.say(s, "This is the one in your hand. " + (mine > 0 ? "It's at {Temper " + Upgrades.roman(mine) + "}." : "{Temper} can still make it hit harder."));
+        } else if (bare) {
+            ledger.say(s, forging);
         } else {
-            compare = (delta > 0F ? "+" : "") + HallSpecial.n(delta) + " on your " + on;
-            compareColour = delta > 0F ? Stage.GOOD : Stage.BAD;
+            String how = mine > 0 ? "you {tempered} it" : "of what's been added to it";
+            ledger.say(s, ledger.judged("weapon", how, forging));
         }
+
+        if (!bare) ledger.noteYours(held.getHoverName().getString() + (mine > 0 ? ", Temper " + Upgrades.roman(mine) : ""));
+        ledger.note(Upgrades.temperWhat(here));
+        if (lord == null) ledger.note("A good forging gives it some from the start: Fine is Temper I, Masterwork II, Flawless III. "
+                + "Your Forge at home sets how far; without a Forge room it stops at I.");
+        ledger.note("A Forge at your Hearth can take it further, up to " + Upgrades.roman(Upgrades.MAX_TEMPER) + ".");
+        if (!bare && !same && !raising && held.isEnchanted()) ledger.note("Yours is enchanted. A new one comes without.");
+    }
+
+    private static Compare.Part[] parts(ItemStack stack) {
+        Compare.Part damage = Compare.of(stack, Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND, 1);
+        if (Lasting.wornOut(stack)) damage = damage.times(Lasting.WORN_OUT_SHARE);
+        return new Compare.Part[] {damage, Compare.of(stack, Attributes.ATTACK_SPEED, EquipmentSlot.MAINHAND, 4)};
     }
 
     private static Panel.Need need(Stage s, ArmsPayloads.NeedRow n, int across) {
@@ -420,58 +447,63 @@ final class PieceView extends CloseView {
         int colour = 0xFF000000 | Stage.RANK[rank];
         float y = PANEL_Y0 + 22F;
         s.text(eyebrow, X, y, 3F, colour);
+        if (!handling.isEmpty()) s.fitted(handling, RIGHT, y + 6F, TEXT_W - s.width(eyebrow, 3F) - 18F, 2F, Stage.EDGE, 1);
         y += 36F;
         float wide = s.titleWidth(name, nameSize);
         s.glow(X + wide / 2F, y + 12F * nameSize, wide / 2F + 40F, 22F * nameSize, Stage.RANK[rank], .22F);
         s.title(name, X, y, nameSize, Stage.TITLE);
         y += 26F * nameSize + 4F;
-        y = lines(s, blurb, y, 2, Stage.LABEL) + 16F;
-
-        // the numbers: wide as they need, side by side
-        if (!stats.isEmpty()) {
-            float x = X;
-            for (String[] st : stats) {
-                float column = Math.max(s.width(st[0], 5F), s.width(st[1], 2F));
-                s.text(st[0], x, y, 5F, Stage.TITLE);
-                s.text(st[1], x, y + 44F, 2F, Stage.EDGE);
-                x += column + 30F;
-            }
-            y += 72F;
-            if (!compare.isEmpty()) {
-                y += Math.max(32F, s.fitted(compare, X, y, TEXT_W, 3F, compareColour, -1) + 2F);
-            }
-            y += 8F;
-        }
-
         // the action zone stands at the bottom; everything else fits above it
         float bottom = PANEL_Y1 - 22F, subTop = bottom - 36F;
         boolean hasSubs = !subs.isEmpty();
         float primaryTop = (hasSubs ? subTop - 12F : bottom) - 60F;
         float actionTop = primary != null ? primaryTop : hasSubs ? subTop : bottom;
         float whyTop = actionTop - 12F - why.size() * 30F;
-        float needHeight = Panel.needsHeight(needs.size());
+
+        // the compare and what it takes always show; its words, what makes it different, the blurb, the kind's extra lines
+        // and where a material comes from come in as there's room, in that order
+        float needRow = needs.isEmpty() ? 0F : Panel.needsHeight(needs.size()) - Panel.SOURCE_H;
+        float room = whyTop - 8F - y - ledger.height() - needRow;
+        boolean showWords = ledger.wordsHeight() <= room;
+        if (showWords) room -= ledger.wordsHeight();
+        float markStep = 40F + marks.size() * 30F <= room ? 30F : 26F;
+        int fit = Math.clamp((int) ((room - 40F) / markStep), 0, marks.size());
+        if (fit > 0) room -= 40F + fit * markStep;
+        float blurbH = Math.min(2, blurb.size()) * 30F + 12F;
+        boolean showBlurb = blurbH <= room;
+        if (showBlurb) room -= blurbH;
+        int paragraphs = 0;
+        while (paragraphs < special.size() && special.get(paragraphs).size() * 30F + 6F <= room) room -= special.get(paragraphs++).size() * 30F + 6F;
+        boolean hint = !needs.isEmpty() && Panel.SOURCE_H <= room;
+
+        if (showBlurb) y = lines(s, blurb, y, 2, Stage.LABEL) + 12F;
+        y = ledger.draw(s, y, showWords, mx, my, fly >= 1F, dt);
 
         overMark = null;
-        if (!marks.isEmpty() || !special.isEmpty()) {
+        if (fit > 0 || paragraphs > 0) {
+            y += 4F;
             s.text("What makes it different", X, y, 3F, Stage.EDGE);
             y += 32F;
+            float size = markStep == 30F ? 3F : 2.5F;
             // marks with their numbers (they were a paragraph each, and the ones that didn't fit were dropped)
-            for (HallSpecial.Mark m : marks) {
-                boolean on = fly >= 1F && mx >= X - 6F && mx < RIGHT + 6F && my >= y - 3F && my < y + 27F;
+            for (int i = 0; i < fit; i++) {
+                HallSpecial.Mark m = marks.get(i);
+                boolean on = fly >= 1F && mx >= X - 6F && mx < RIGHT + 6F && my >= y - 3F && my < y + markStep - 3F;
                 if (on) {
                     overMark = m;
-                    s.fill(X - 6F, y - 3F, RIGHT + 6F, y + 27F, 0x332A3A56);
+                    s.fill(X - 6F, y - 3F, RIGHT + 6F, y + markStep - 3F, 0x332A3A56);
                 }
-                float vw = m.value().isEmpty() ? 0F : s.width(m.value(), 3F) + 16F;
-                s.fitted(m.label(), X, y, TEXT_W - vw, 3F, on ? Stage.TITLE : Stage.LABEL, -1);
-                if (!m.value().isEmpty()) s.right(m.value(), RIGHT, y, 3F, Stage.TITLE);
-                y += 30F;
+                float vw = m.value().isEmpty() ? 0F : s.width(m.value(), size) + 16F;
+                s.fitted(m.label(), X, y, TEXT_W - vw, size, on ? Stage.TITLE : Stage.LABEL, -1);
+                if (!m.value().isEmpty()) s.right(m.value(), RIGHT, y, size, Stage.TITLE);
+                y += markStep;
             }
-            for (List<FormattedCharSequence> paragraph : special) y = lines(s, paragraph, y, paragraph.size(), Stage.TITLE) + 6F;
-            y += 8F;
+            for (int i = 0; i < paragraphs; i++) y = lines(s, special.get(i), y, special.get(i).size(), Stage.TITLE) + 6F;
         }
+        y += 4F;
 
-        if (!needs.isEmpty()) Panel.needs(s, "What it takes", needs, y, mx, my, fly >= 1F, time);
+        int pointed = needs.isEmpty() ? -1 : Panel.needs(s, "What it takes", needs, y, mx, my, fly >= 1F, time, hint);
+        float belowNeeds = y + needRow;
 
         lines(s, why, whyTop, why.size(), whyColour);
         primaryY0 = primaryTop;
@@ -496,16 +528,9 @@ final class PieceView extends CloseView {
             x += w + 14F;
         }
         pendingFor = Math.max(0F, pendingFor - dt);
-        if (overMark != null) { // the whole sentence, by the pointer
-            List<FormattedCharSequence> tip = s.wrap(overMark.says(), 520F, 2F);
-            float tw = 0F;
-            for (FormattedCharSequence l : tip) tw = Math.max(tw, s.font.width(l) * s.snap(2F));
-            float th = tip.size() * 21F + 18F, tx = Math.min(mx + 18F, Stage.W - tw - 34F), ty = Math.min(my + 20F, Stage.H - th - 8F);
-            s.g.nextStratum();
-            s.fill(tx, ty, tx + tw + 24F, ty + th, 0xF50F1724);
-            s.outline(tx, ty, tx + tw + 24F, ty + th, 1, 0x997FC3FF);
-            for (int i = 0; i < tip.size(); i++) s.text(tip.get(i), tx + 12F, ty + 10F + i * 21F, 2F, Stage.TITLE);
-        }
+        if (!hint && pointed >= 0) Panel.sourceTip(s, needs.get(pointed), belowNeeds);
+        if (overMark != null) Panel.tip(s, List.of(overMark.says()), mx, my); // the whole sentence, by the pointer
+        ledger.tip(s, mx, my);
         g.pose().popMatrix();
     }
 

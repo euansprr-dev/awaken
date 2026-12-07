@@ -2,22 +2,29 @@ package dev.awaken.hall.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.awaken.armour.ArmourBonus;
+import dev.awaken.armour.ArmourContent;
 import dev.awaken.armour.ArmourForge;
 import dev.awaken.armour.ArmourInlay;
 import dev.awaken.armour.ArmourNow;
 import dev.awaken.armour.ArmourSet;
+import dev.awaken.armour.FittingStandBlockEntity;
+import dev.awaken.armour.Forged;
 import dev.awaken.armour.ForgeSong;
 import dev.awaken.armour.client.ForgeClient;
 import dev.awaken.armour.net.ArmourPayloads;
 import dev.awaken.arms.ArmsArmoury;
 import dev.awaken.core.Forces;
+import dev.awaken.core.api.Lasting;
 import dev.awaken.gear.SetBonus;
+import dev.awaken.hall.Compare;
 import dev.awaken.hall.HallNet;
+import dev.awaken.hearth.Upgrades;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -45,7 +52,7 @@ final class SuitView extends CloseView {
     private static final float[][] ANCHOR = {{0F, -.25F, -.28F}, {0F, .32F, -.2F}, {0F, .92F, -.16F}, {0F, 1.38F, -.18F}};
     private static final float ZONE_W = 176F, ZONE_H = 64F;
     private static final int FORGE = 0, MEMORY = 1, TRACK = 2, UNTRACK = 3, LOOKS = 4, CHOOSE = 5, TAKE_ONE = 6, TAKE_ALL = 7;
-    private static final float INLAY_SIZE = 52F, INLAY_STEP = 60F;
+    private static final float INLAY_SIZE = 52F, INLAY_STEP = 60F, PIECE_H = 40F;
     /** The catalyst chosen to inlay (its Force + 1; 0 none), kept between visits. */
     private static int inlay;
 
@@ -76,13 +83,11 @@ final class SuitView extends CloseView {
     private ArmourPayloads.@Nullable Offers built;
     private @Nullable Component name, pieceName;
     private float nameSize = 4F;
-    private String eyebrow = "", compare = "";
-    private int compareColour = Stage.LABEL;
+    private String eyebrow = "", madeCount = "", totals = "";
+    private final Ledger ledger = new Ledger();
     private List<FormattedCharSequence> blurb = List.of(), why = List.of(), inlayLine = List.of();
-    private final List<List<FormattedCharSequence>> special = new ArrayList<>(4);
-    private final List<String[]> stats = new ArrayList<>(3);
+    private final List<List<FormattedCharSequence>> special = new ArrayList<>(4), specialSmall = new ArrayList<>(4);
     private final List<Panel.Need> needs = new ArrayList<>(6);
-    private ItemStack pieceIcon = ItemStack.EMPTY;
     private int whyColour = Stage.LABEL;
     private Panel.@Nullable Act primary;
     private final List<Panel.Act> subs = new ArrayList<>(3);
@@ -187,13 +192,15 @@ final class SuitView extends CloseView {
         eyebrow = hidden ? "Not found · " + rank : set.archetype.label + " · " + rank;
         blurb = s.wrap(hidden ? "A shape on the terraces, nothing more." : ROLE[TerraceLayout.column(set.archetype)], TEXT_W, 3F);
 
-        stats.clear();
-        compare = "";
+        totals = "";
+        madeCount = "";
+        ledger.clear();
         special.clear();
+        specialSmall.clear();
         needs.clear();
         ArmorType piece = ForgeSong.PIECES[slot];
-        pieceIcon = ArmourForge.make(set, piece);
-        pieceName = Stage.blackletter(hidden || pieceIcon.isEmpty() ? PIECE[slot] : pieceIcon.getHoverName().getString());
+        ItemStack named = ArmourForge.make(set, piece);
+        pieceName = Stage.blackletter(hidden || named.isEmpty() ? PIECE[slot] : named.getHoverName().getString());
         if (!hidden) {
             double armour = 0, tough = 0;
             for (ArmorType p : ForgeSong.PIECES) {
@@ -201,9 +208,8 @@ final class SuitView extends CloseView {
                 armour += ArmourNow.armour(made, p.getSlot());
                 tough += ArmourNow.toughness(made, p.getSlot());
             }
-            stats.add(new String[] {Integer.toString((int) Math.round(armour)), "Armour, whole suit"});
-            if (tough > 0) stats.add(new String[] {HallSpecial.n((float) tough), "Toughness"});
-            stats.add(new String[] {SuitState.count(o, set, SuitState.MADE) + "/4", "Pieces made"});
+            totals = "Whole suit: " + Upgrades.number(armour) + " armour" + (tough > 0 ? ", " + Upgrades.number(tough) + " toughness" : "");
+            madeCount = SuitState.count(o, set, SuitState.MADE) + " of 4 made";
             compare(s, piece);
             // the suit's own trick first, the rest as room allows
             List<String> say = new ArrayList<>(4);
@@ -214,7 +220,10 @@ final class SuitView extends CloseView {
                 if (!say.contains(line)) say.add(line);
             }
             say.sort(java.util.Comparator.comparing(line -> line.startsWith("Two pieces"))); // the whole suit's line is the one that must show
-            for (String one : say) special.add(s.wrap(one, TEXT_W, 3F));
+            for (String one : say) {
+                special.add(s.wrap(one, TEXT_W, 3F));
+                specialSmall.add(s.wrap(one, TEXT_W, 2.5F));
+            }
         }
         ArmourPayloads.Offer offer = SuitState.offer(o, set, slot);
         int state = states[slot];
@@ -238,31 +247,60 @@ final class SuitView extends CloseView {
         return TerraceLayout.kind(col);
     }
 
-    /** The long way if the line has room for it, the short way if not: a long item name must never cut the sentence off. */
-    private static String say(Stage s, String longer, String shorter) {
-        return s.width(longer, 3F) <= TEXT_W ? longer : shorter;
-    }
-
+    /** This piece against the one you wear there, each as what it is and what you've added to it (SPEC §52, "The compare"). */
     private void compare(Stage s, ArmorType piece) {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
         EquipmentSlot equip = piece.getSlot();
         ItemStack worn = player.getItemBySlot(equip), made = ArmourForge.make(set, piece);
         if (made.isEmpty()) return;
-        double mine = ArmourNow.armour(worn, equip), here = ArmourNow.armour(made, equip);
-        if (!worn.isEmpty() && worn.is(made.getItem())) {
-            compare = "You are wearing this one.";
-            compareColour = Stage.LABEL;
-        } else if (worn.isEmpty()) {
-            compare = "+" + HallSpecial.n((float) here) + " armour. That slot is empty.";
-            compareColour = Stage.GOOD;
+        // one standing on this stand is the very thing you'd put on, Temper and all
+        ItemStack stood = stands[slot] ? onStand() : ItemStack.EMPTY;
+        ItemStack here = stood.isEmpty() ? made : stood;
+        boolean wearing = stood.isEmpty() && !worn.isEmpty() && worn.is(made.getItem());
+        boolean bare = worn.isEmpty();
+
+        int mine = Upgrades.temperOf(worn), now = Upgrades.temperOf(here);
+        // empty gold: what a good forging gives (or what yours has, if you've taken it further)
+        int levels = Math.max(0, Math.max(ForgeSong.Quality.FLAWLESS.temper, mine) - (wearing ? mine : now));
+        Compare.Part[] a = wearing ? null : parts(here, equip), b = bare ? null : parts(worn, equip);
+        ledger.rows(List.of(
+                new Ledger.Measure("Armour", 1, false, a == null ? null : a[0], levels * Upgrades.TEMPER_ARMOUR, b == null ? null : b[0], "has more armour", "less armour"),
+                new Ledger.Measure("Toughness", 1, false, a == null ? null : a[1], levels * Upgrades.TEMPER_TOUGHNESS, b == null ? null : b[1], "has more toughness", "less toughness")),
+                stood.isEmpty() ? "This one" : "On stand", wearing ? ItemStack.EMPTY : here, "Yours", bare ? ItemStack.EMPTY : worn);
+
+        boolean forgeable = stood.isEmpty() && states[slot] != SuitState.MADE;
+        String forging = forgeable ? "Forge it well and it comes out {tempered} too." : "";
+        if (!bare && Lasting.wornOut(worn)) forging = "Yours is worn out, so it only gives half until it's mended.";
+        if (wearing) {
+            ledger.say(s, "You're wearing this one. " + (mine > 0 ? "It's at {Temper " + Upgrades.roman(mine) + "}." : "{Temper} can still make it stronger."));
+        } else if (bare) {
+            ledger.say(s, "[You have nothing on there, so it's all gain.]" + (forging.isEmpty() ? "" : " " + forging));
         } else {
-            double delta = here - mine;
-            String on = worn.getHoverName().getString();
-            String change = (delta > 0 ? "+" : "") + HallSpecial.n((float) delta) + " armour on ";
-            compare = Math.abs(delta) < .05 ? say(s, "The same armour as your " + on + ".", "The same armour as what you wear.") : say(s, change + "your " + on, change + "what you wear");
-            compareColour = delta > .05 ? Stage.GOOD : delta < -.05 ? Stage.BAD : Stage.LABEL;
+            Forged story = worn.get(ArmourContent.FORGED.get());
+            String how = mine > 0 ? "you {tempered} it" : story != null && story.inlayForce() == Forces.Force.FROST ? "of its {inlay}" : "of what's been added to it";
+            ledger.say(s, ledger.judged("piece", how, forging));
         }
+
+        if (!bare) ledger.noteYours(worn.getHoverName().getString() + (mine > 0 ? ", Temper " + Upgrades.roman(mine) : ""));
+        ledger.note(Upgrades.temperWhat(made));
+        ledger.note("Forging it well gives it some from the start: Fine is Temper I, Masterwork II, Flawless III.");
+        ledger.note("A Forge at your Hearth can take it further, up to " + Upgrades.roman(Upgrades.MAX_TEMPER) + ".");
+        if (!bare && !wearing && worn.isEnchanted()) ledger.note("Yours is enchanted. A new one comes without.");
+    }
+
+    /** A worn piece's armour and toughness: its own, what's on it, and half of both once it's worn out. */
+    private static Compare.Part[] parts(ItemStack stack, EquipmentSlot equip) {
+        Compare.Part armour = Compare.of(stack, Attributes.ARMOR, equip, 0), tough = Compare.of(stack, Attributes.ARMOR_TOUGHNESS, equip, 0);
+        Forged story = stack.get(ArmourContent.FORGED.get());
+        if (story != null && story.inlayForce() == Forces.Force.FROST) tough = tough.plus(ArmourInlay.FROST_TOUGHNESS);
+        double share = Lasting.wornOut(stack) ? Lasting.WORN_OUT_SHARE : 1;
+        return new Compare.Part[] {armour.times(share), tough.times(share)};
+    }
+
+    private ItemStack onStand() {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getBlockEntity(HallClient.standPos()) instanceof FittingStandBlockEntity stand ? stand.suit(slot) : ItemStack.EMPTY;
     }
 
     private void actions(Stage s, HallNet.Wall w, ArmourPayloads.@Nullable Offers o, ArmourPayloads.@Nullable Offer offer, boolean hidden, int state) {
@@ -469,21 +507,16 @@ final class SuitView extends CloseView {
         int colour = 0xFF000000 | Stage.RANK[set.rank.ordinal()];
         float y = Panel.Y0 + 22F;
         s.text(eyebrow, X, y, 3F, colour);
+        s.right(madeCount, RIGHT, y, 3F, Stage.LABEL);
         y += 36F;
         float wide = s.titleWidth(name, nameSize);
         s.glow(X + wide / 2F, y + 12F * nameSize, wide / 2F + 40F, 22F * nameSize, Stage.RANK[set.rank.ordinal()], .22F);
         s.title(name, X, y, nameSize, Stage.TITLE);
         y += 26F * nameSize + 4F;
-        if (stats.isEmpty() || special.isEmpty()) y = Panel.lines(s, blurb, y, 2, Stage.LABEL) + 12F;
-        if (!stats.isEmpty()) {
-            float x = X;
-            for (String[] st : stats) {
-                float column = Math.max(s.width(st[0], 5F), s.width(st[1], 2F));
-                s.text(st[0], x, y, 5F, Stage.TITLE);
-                s.text(st[1], x, y + 44F, 2F, Stage.EDGE);
-                x += column + 30F;
-            }
-            y += 70F;
+        if (totals.isEmpty() || special.isEmpty()) y = Panel.lines(s, blurb, y, 2, Stage.LABEL) + 12F;
+        if (!totals.isEmpty()) {
+            s.fitted(totals, X, y, TEXT_W, 3F, Stage.EDGE, -1);
+            y += 36F;
         }
 
         float bottom = Panel.Y1 - 22F, subTop = bottom - 36F;
@@ -491,55 +524,58 @@ final class SuitView extends CloseView {
         float primaryTop = (hasSubs ? subTop - 12F : bottom) - 60F;
         float actionTop = primary != null ? primaryTop : hasSubs ? subTop : bottom;
         float whyTop = actionTop - 8F - why.size() * 30F;
-        float inlayH = showInlay ? INLAY_SIZE + 12F + inlayLine.size() * 30F : 0F;
-        float needHeight = Panel.needsHeight(needs.size());
-        float pieceH = 52F + (compare.isEmpty() ? 0F : 40F);
-        float last = whyTop - inlayH - needHeight - pieceH - 12F;
 
-        // What the suit does is why you'd want it, so a full panel never drops its first line. It gives up other things in turn:
-        // where a material comes from (that moves to a tip on the material), a reason the red counts already give, then the comparison.
-        float first = special.isEmpty() ? 0F : special.getFirst().size() * 30F;
-        boolean hint = !needs.isEmpty(), showCompare = !compare.isEmpty(), showWhy = !why.isEmpty();
-        if (hint && y + first > last) {
-            hint = false;
-            needHeight -= Panel.SOURCE_H;
-            last += Panel.SOURCE_H;
+        // A full panel always keeps what the suit does, the compare's bars, what it takes and the inlay's squares. The rest
+        // comes in as there's room: the compare's words, what an inlay would give, the second bonus, where a material comes
+        // from, and last a reason the red counts already give.
+        boolean whyCanGo = states[slot] == SuitState.SHORT;
+        float needRow = needs.isEmpty() ? 0F : Panel.needsHeight(needs.size()) - Panel.SOURCE_H;
+        float lineH = inlayLine.size() * 30F;
+        float must = (pieceName == null ? 0F : PIECE_H) + ledger.height() + needRow + (showInlay ? INLAY_SIZE + 12F + (inlay > 0 ? lineH : 0F) : 0F);
+        float limit = whyCanGo || why.isEmpty() ? actionTop - 6F : whyTop - 4F;
+        List<List<FormattedCharSequence>> bonus = special;
+        float step = 30F;
+        if (!bonus.isEmpty() && y + bonus.getFirst().size() * step + 6F + must > limit) {
+            bonus = specialSmall;
+            step = 25F;
         }
-        if (showWhy && states[slot] == SuitState.SHORT && y + first > last) {
-            showWhy = false;
-            last += why.size() * 30F;
-        }
-        if (showCompare && y + first > last) {
-            showCompare = false;
-            last += 40F;
-        }
-        boolean headline = true;
-        for (List<FormattedCharSequence> paragraph : special) {
-            if (!headline && y + paragraph.size() * 30F > last) break;
-            headline = false;
-            y = Panel.lines(s, paragraph, y, paragraph.size(), Stage.TITLE) + 4F;
+        float room = limit - y - must - (bonus.isEmpty() ? 0F : bonus.getFirst().size() * step + 6F);
+        boolean showWords = ledger.wordsHeight() <= room;
+        if (showWords) room -= ledger.wordsHeight();
+        boolean showInlayLine = showInlay && (inlay > 0 || lineH <= room);
+        if (showInlayLine && inlay == 0) room -= lineH;
+        int paragraphs = Math.min(1, bonus.size());
+        while (paragraphs < bonus.size() && bonus.get(paragraphs).size() * step + 4F <= room) room -= bonus.get(paragraphs++).size() * step + 4F;
+        boolean hint = !needs.isEmpty() && Panel.SOURCE_H <= room;
+        if (hint) room -= Panel.SOURCE_H;
+        boolean showWhy = !why.isEmpty() && (!whyCanGo || why.size() * 30F + 4F <= room);
+
+        float bonusSize = bonus == special ? 3F : 2.5F;
+        for (int i = 0; i < paragraphs; i++) {
+            for (FormattedCharSequence line : bonus.get(i)) {
+                s.text(line, X, y, bonusSize, Stage.TITLE);
+                y += step;
+            }
+            y += 4F;
         }
         y += 6F;
 
-        // the piece you've picked, named as the thing itself
-        if (!pieceIcon.isEmpty() && !SuitState.hidden(HallClient.suits, set)) Panel.icon(s, pieceIcon, X, y, 3F);
-        s.title(pieceName, X + (SuitState.hidden(HallClient.suits, set) ? 0F : 58F), y + 2F, 2F, Stage.LANTERN);
-        y += 52F;
-        if (showCompare) {
-            y += Math.max(40F, s.fitted(compare, X, y, TEXT_W, 3F, compareColour, -1) + 10F);
-        }
+        // the piece you've picked, named as the thing itself, and under it how it stands against yours
+        if (pieceName != null) s.title(pieceName, X, y + 2F, 2F, Stage.LANTERN);
+        y += PIECE_H;
+        y = ledger.draw(s, y, showWords, mx, my, fly >= 1F, dt);
 
         int pointed = -1;
         if (!needs.isEmpty()) {
             pointed = Panel.needs(s, "What it takes", needs, y, mx, my, fly >= 1F, time, hint);
-            y += needHeight;
+            y += needRow + (hint ? Panel.SOURCE_H : 0F);
         }
         float belowNeeds = y;
 
         inlayY = -1F;
         if (showInlay) {
             inlayY = y;
-            drawInlay(s, y, mx, my);
+            drawInlay(s, y, mx, my, showInlayLine);
         }
 
         if (showWhy) Panel.lines(s, why, whyTop, why.size(), whyColour);
@@ -572,11 +608,12 @@ final class SuitView extends CloseView {
             x += w + 14F;
         }
         if (!hint && pointed >= 0) Panel.sourceTip(s, needs.get(pointed), belowNeeds);
+        ledger.tip(s, mx, my);
         g.pose().popMatrix();
     }
 
     /** Which catalysts you hold: the none-square, then one for each Force, shown as the real items. */
-    private void drawInlay(Stage s, float y, float mx, float my) {
+    private void drawInlay(Stage s, float y, float mx, float my, boolean line) {
         if (inlay > 0 && have(inlay) <= 0) {
             inlay = 0;
             dirty = true;
@@ -596,7 +633,7 @@ final class SuitView extends CloseView {
                 if (!open) s.right("0", sx + INLAY_SIZE - 3F, y + INLAY_SIZE - 22F, 2F, Stage.BAD); // drawn in full, so you know it when you find it
             }
         }
-        Panel.lines(s, inlayLine, y + INLAY_SIZE + 6F, inlayLine.size(), inlay == 0 ? Stage.DIM : ArmourInlay.colour(Forces.Force.values()[inlay - 1]));
+        if (line) Panel.lines(s, inlayLine, y + INLAY_SIZE + 6F, inlayLine.size(), inlay == 0 ? Stage.DIM : ArmourInlay.colour(Forces.Force.values()[inlay - 1]));
     }
 
     private static float inlayX() {

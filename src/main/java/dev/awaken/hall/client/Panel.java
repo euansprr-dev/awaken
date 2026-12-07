@@ -116,6 +116,31 @@ final class Panel {
         lines(s, text, y + 10F, text.size(), Stage.LABEL);
     }
 
+    /** A card by the pointer: the whole sentences behind something said shortly, a paragraph apiece. */
+    static void tip(Stage s, List<String> paragraphs, float mx, float my) {
+        List<List<FormattedCharSequence>> wrapped = new ArrayList<>(paragraphs.size());
+        float tw = 0F, th = 18F - 8F;
+        for (String p : paragraphs) {
+            List<FormattedCharSequence> lines = s.wrap(p, 520F, 2F);
+            wrapped.add(lines);
+            for (FormattedCharSequence l : lines) tw = Math.max(tw, s.font.width(l) * s.snap(2F));
+            th += lines.size() * 21F + 8F;
+        }
+        // to the left of the pointer when the right has no room, so it never runs off the sheet
+        float tx = mx + 18F + tw + 34F > Stage.W ? Math.max(8F, mx - tw - 42F) : mx + 18F, ty = Math.max(8F, Math.min(my + 20F, Stage.H - th - 8F));
+        s.g.nextStratum();
+        s.fill(tx, ty, tx + tw + 24F, ty + th, 0xF50F1724);
+        s.outline(tx, ty, tx + tw + 24F, ty + th, 1, 0x997FC3FF);
+        float y = ty + 10F;
+        for (List<FormattedCharSequence> lines : wrapped) {
+            for (FormattedCharSequence l : lines) {
+                s.text(l, tx + 12F, y, 2F, Stage.TITLE);
+                y += 21F;
+            }
+            y += 8F;
+        }
+    }
+
     private static Need firstShort(List<Need> needs) {
         for (Need n : needs) if (!n.ok) return n;
         return null;
