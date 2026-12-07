@@ -81,7 +81,7 @@ Rules for builders:
   given the menu's parameters for registry-made stacks), sets together and tiers in order, and the module that owns a
   tab's icon item sets it (`Tabs.icon`). The shelves:
   - Weapons: the forged weapons (a style at a time, E to S, the Lords' own after), the Hunter blades and foci, the
-    Blueprints.
+    Blueprints, a Fitting of every Mark (§73.7).
   - Armour: the forged sets (helmet to boots, then the set's pattern), the Hunter armour, the Frames and their modules.
   - Tools and Gear: picks (the Waking Pick, the Delver's old head and the forged picks form by form, the Delver's pick),
     the Hunter mattocks, climbing (rope fittings, pitons, runner rope), gear (binoculars, the band, lamps, the lode map,
@@ -94,13 +94,14 @@ Rules for builders:
     trophy), what the wild's beasts leave, and Unsorted.
   - Building Blocks: Precursor blocks, monuments (the Olden stone, the finds' props), the home kit (every bloom of the
     window box), the Descent's strata, the Veil's and the Stillpoint's blocks, the dream's blocks.
-  - Gate World Blocks: a gate's own pieces (frames, shrine, seal, cache, set pieces, the rig), then every world's blocks,
-    each with the slabs, stairs and drifts cut from it beside it.
+  - Gate World Blocks: a gate's own pieces (frames, shrine, seal, cache, set pieces, the rig, then the graded chest and
+    the parts it is drawn from, §73.2), then every world's blocks, each with the slabs, stairs and drifts cut from it
+    beside it.
   - Nature and Food: the Awakened Lands, the ground (cover, wild plants, soft slabs), caves (deepglass and the lode
     hearts, then the caves' rock and growths), herbs and meals.
   - Relics and Keepsakes: relics (the wayfarers' and the finds'), the bells (the hundred in number order, the heart
     clapper, the Sovereign's relic, a village's bell), keepsakes (the licence, letters, keys, the Delver's logs, a
-    village's keepsake and token), the townsfolk's things.
+    village's keepsake and token, the six Heirlooms of §73.9), the townsfolk's things.
   - Creatures: the gates' creatures and bosses in bestiary order (and Vael), the wild's beasts.
   Every Awaken item sits in exactly one tab. JEI lists exactly what the tabs hold (§14), so an item no shelf places would
   be lost there: it lands on Materials' Unsorted shelf instead and the check names it. A stack a shelf gives twice is
@@ -29082,6 +29083,22 @@ worked out live from its rank (`GearLive`, §74.2). Read against §74 on 7 Dec 2
 - Another mod's gear in a chest whose table we keep is as its mod made it (§74.1).
 
 Test: `loot_fitting_fits` (a chest's weapon of every rank is its rank's; found or fitted, nothing is written on it).
+
+### 73.12 Ways in, and the creative menu
+
+- **The ledger** (§43.11; `LootModule.ways`). A Fitting, an Heirloom and the graded chest each say how they come into
+  the game: a Fitting from a Banded, Gilded or Horned chest, a stowaway or the Fitter's Awl; an Heirloom out of a
+  Crowned chest or one Horned chest in ten; the chest wherever a gate, a place of ours or a structure of the land has
+  one. The eleven parts the chest is drawn from (five lids, three seams, the horn, the tine, the seal's shard) are on
+  the never-held list: nothing gives one.
+- **The creative menu** (§1 "Creative tabs"; `LootContent.shelve`). Weapons has a shelf of its own for Fittings
+  (`Tabs.Shelf.FITTINGS`), one of every Mark, or the bare part with Arms off. The six Heirlooms stand with the
+  keepsakes; one taken from the menu becomes its taker's and is gone, as one in a pocket does. The chest stands with a
+  gate's own pieces, its parts after it; set by hand it is a Worn one.
+- **It stops motion**: the chest is in `#minecraft:blocks_motion_no_leaves` (§1 "Blocks that stop motion"), so rain,
+  snow and spawning treat it as the solid thing it is.
+
+Tests: `journey_ledger`, `core_creative_tabs`, `core_blocks_motion`.
 
 ---------------------------------------------------------------------------------------------------------------------
 
