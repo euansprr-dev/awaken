@@ -28171,7 +28171,8 @@ signs as it goes.
   four (`SLIDE_V0` 0.38, half of it gone over 14 ticks), so it can begin up to two and a half short of the low part; what
   is left of the six is half a second of running to see it and decide. Run off an edge three up and you touch down nearly
   three out; jump off it and it is five. In a line there are also the two cells of pad before every beat, so a slide has
-  eight, and after any beat that comes down (drop and roll, drop to a hang, chain fall) twelve or more.
+  eight (six where a way's own rubble lies at the sides of the pad), and after any beat that comes down (drop and roll, drop to
+  a hang, chain fall) eleven or more.
   - The landing slide's edge is three long and the whole lane below it is open to the edge's own roof, so the beam at the
     far end is seen from up there, before the drop (14 off).
   - The way out of a gate is four (`WAY_OUT`): a slide begun right at it ends three past it.
