@@ -17,7 +17,7 @@ public record RealmPlan(String id, Blueprint bp, Rank rank, long seed, int versi
     public static final int BEFORE_BEATS = 2;
     /** The version that gave what you slide into a run-up and a way out (SPEC §72.2): before it a slide gate had two cells of each. */
     public static final int RUN_UPS = 4;
-    /** The version from which a kind that has been given the wall rules (SPEC §50.9 "Walls") is drawn by them. */
+    /** The version from which every rolled kind is drawn by the wall rules (SPEC §50.9 "Walls"). */
     public static final int WALLS = 5;
     /** The version that fixed the open lands (SPEC §50.9): one drawn before it comes back as the land Euan didn't enjoy. */
     public static final int OPEN_LANDS_FIXED = 2;
