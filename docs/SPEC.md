@@ -2246,6 +2246,11 @@ biome table (§15). No mixin, no reflection; without the mods all of it does not
   structures, HopoBetter's ruins and portals, Explorify, Formations, The Graveyard, Structure Layout Optimizer. Life:
   Naturalist, Variants and Ventures. Nether: BetterNether. Finds: Lootr, Crop & Kettle, Dawn of Time. `tools/play.sh --pack`
   installs it; `--no-variety` leaves it out. Never Stardust Labs' or Explorer's Eden's mods (no AI-made projects).
+- **Alex's Caves is relinked.** Its only 26.3 build (1.1.3) was made on an early NeoForge beta and calls two names NeoForge has since
+  changed (`ModConfig.Type.COMMON`, now `LOCAL`; `TextureAtlasSprite.getPixelRGBA`, now `getPixelARGB`), so the game didn't start.
+  `mods.json` "relink" names them, and `tools/pack.py` installs a copy of the locked jar with only those references changed
+  (LGPL-3.0; the copy says so in `META-INF/awakened-pack-changes.txt`). Locked to that version: a new one stops the install until
+  it's looked at again.
 - **The lands lie among ours.** Both biome mods' own overworld placement is off (`pack/variety`: TerraBlender regions at weight 0,
   which would cut whole patches of map with no Awakened land). The data pack `datapacks/awakened_variety`, behind the flag
   `awaken:awakened_variety` (new worlds only, as §15), lays them with Lithostitched injectors at priority 2000, after ours at 1000:
