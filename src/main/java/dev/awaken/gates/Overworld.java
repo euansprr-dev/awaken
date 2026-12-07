@@ -321,8 +321,9 @@ public final class Overworld {
     private static final int TREE_READ = 12;
 
     /** The furthest (blocks from the centre, along either axis) the clearing, the fangs and the crater can cut a tree. */
-    private static int cutReach(int rank) {
-        return (int) Math.ceil(GateVortex.size(rank).ringRadius()) + 2;
+    static int cutReach(int rank) {
+        // an S gate's outer fangs lean three blocks past its crater
+        return (int) Math.ceil(GateVortex.size(rank).ringRadius()) + 3;
     }
 
     /** Whether all that {@link #fellCut} reads is loaded. */
@@ -438,6 +439,8 @@ public final class Overworld {
                 }
             }
         }
+        // and wherever the gate wrote its own rock: a fang takes a leaf and tells nothing that hung from it
+        for (Placed p : blocks(pos, g.axis, g.plan.rank().ordinal(), false)) gone.add(p.pos());
         while (!gone.isEmpty()) {
             BlockPos p = gone.poll();
             for (Direction side : Direction.values()) {
