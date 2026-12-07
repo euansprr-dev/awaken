@@ -116,6 +116,8 @@ public final class FarPalette {
         // blocks' textures' average colours) over the archetype's forest
         String own = holder.unwrapKey().filter(k -> k.identifier().getNamespace().equals("awaken")).map(k -> k.identifier().getPath()).orElse("");
         Look base = compute(a, grass, lawn, leaves);
+        Look theirs = holder.unwrapKey().map(k -> FarLands.look(k.identifier().toString(), base, lawn, leaves)).orElse(null);
+        if (theirs != null) return theirs;
         return switch (own) {
             case "frost_spires" -> new Look(mix(0xAECCDC, lawn, 0.75f), base.density(), base.canopy(), base.shape(), base.crown(), HOARFROST, a);
             case "shattered_highlands" -> new Look(mix(0x3B3B47, lawn, 0.55f), base.density(), base.canopy(), base.shape(), base.crown(), SHALE, a);
@@ -126,7 +128,7 @@ public final class FarPalette {
     }
 
     /** Spruce leaves wear the game's fixed evergreen tint whatever the biome (FoliageColor.FOLIAGE_EVERGREEN), darker than its foliage. */
-    private static final int SPRUCE = scale(FoliageColor.FOLIAGE_EVERGREEN & 0xFFFFFF, 0.56f);
+    static final int SPRUCE = scale(FoliageColor.FOLIAGE_EVERGREEN & 0xFFFFFF, 0.56f);
 
     private static Look compute(String a, int grass, int lawn, int leaves) {
         if (a.contains("badlands")) {

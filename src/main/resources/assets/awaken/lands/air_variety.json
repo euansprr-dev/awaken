@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "_doc": "What drifts in the air of the variety mods' lands (docs/SPEC.md 14.2): read before air.json's rules, which every other biome and leaf falls through to. A block or biome whose mod isn't there is skipped.",
+  "leaves": [
+    {"match": ["biomesoplenty:snowblossom_leaves", "biomesoplenty:jacaranda_leaves"], "skip": true, "_why": "they drop their own petals, as thick as cherry's"},
+    {"match": ["biomesoplenty:fir_leaves", "biomesoplenty:pine_leaves", "biomesoplenty:redwood_leaves"], "sprites": [5, 3], "size": 0.85, "_why": "needles"},
+    {"match": ["biomesoplenty:pink_maple_leaves", "biomesoplenty:magenta_maple_leaves", "biomesoplenty:purple_maple_leaves", "ecologics:red_maple_leaves", "ecologics:orange_maple_leaves", "ecologics:yellow_maple_leaves", "ecologics:green_maple_leaves"], "sprites": [2, 4], "rate": 1.4},
+    {"match": ["biomesoplenty:mahogany_leaves", "biomesoplenty:willow_leaves", "alexscaves:ancient_leaves"], "sprites": [1, 0], "size": 1.15},
+    {"match": ["biomesoplenty:palm_leaves", "ecologics:coconut_leaves"], "skip": true, "_why": "fronds don't shed leaf by leaf"},
+    {"match": ["biomesoplenty:dead_leaves"], "sprites": [4, 2], "size": 0.9, "rate": 0.5}
+  ],
+  "biomes": [
+    {"match": ["biomesoplenty:maple_woods", "biomesoplenty:seasonal_forest", "biomesoplenty:pumpkin_patch"], "rate": 2.0, "_why": "autumn all year: the most leaves of any wood but the Elderwood"},
+    {"match": ["biomesoplenty:mystic_grove"], "rate": 0.6, "motes": {"color": "#ffb7e6", "rate": 0.7, "night": true}},
+    {"match": ["biomesoplenty:ominous_woods", "nyctophobia:haunted_forest", "nyctophobia:eroded_haunted_forest", "nyctophobia:haunted_lakes"], "rate": 0.7, "motes": {"kind": "mist", "color": "#b4b8c4", "rate": 1.6}, "_why": "wisps low between the trunks"},
+    {"match": ["biomesoplenty:marsh", "biomesoplenty:bog", "biomesoplenty:moor", "biomesoplenty:wetland", "nyctophobia:marshlands"], "rate": 0.5, "motes": {"kind": "mist", "color": "#c8d6cf", "rate": 1.8}},
+    {"match": ["biomesoplenty:auroral_garden"], "rate": 0.2, "motes": {"kind": "frost", "color": "#e4fdff", "rate": 4.0}},
+    {"match": ["biomesoplenty:snowblossom_grove"], "rate": 0.0},
+    {"match": ["biomesoplenty:wasteland", "biomesoplenty:wasteland_steppe", "biomesoplenty:volcano", "biomesoplenty:volcanic_plains", "nyctophobia:burnt_forest"], "rate": 0.0}
+  ]
+}

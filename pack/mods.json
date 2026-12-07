@@ -778,6 +778,24 @@
       "source": "pack/shouldersurfing/shouldersurfing-client.toml",
       "target": "config/shouldersurfing-client.toml",
       "why": "Shoulder Surfing 5.2.0's own defaults, exactly as it writes them on a first start. Without the file, NeoForge writes it during loading and its config watcher fires Shoulder Surfing's reload on another thread, which crashes the game ('Initializing game', gameRenderer null) if the window isn't up yet: half the CI tours on a fresh folder. Write it again from a fresh start when the lock moves Shoulder Surfing: a missing key makes NeoForge rewrite the file and the race is back."
+    },
+    {
+      "profile": "variety",
+      "source": "pack/variety/biomesoplenty-generation.toml",
+      "target": "config/biomesoplenty/generation.toml",
+      "why": "Biomes O' Plenty's own overworld regions at weight 0: TerraBlender would carve the map into patches with none of the Awakened lands in them. Awaken's variety data pack places its biomes instead (SPEC 14.2). Its Nether keeps its own weights. A partial file is filled in on the first start."
+    },
+    {
+      "profile": "variety",
+      "source": "pack/variety/nyctophobia_config.json5",
+      "target": "config/nyctophobia_config.json5",
+      "why": "The same for Nyctophobia's region, and its own fog off: it sets only the render-distance planes, which Far Sight moves. Awaken gives those lands their mist (awaken:biome_air)."
+    },
+    {
+      "profile": "variety",
+      "source": "pack/variety/graveyard.json5",
+      "target": "config/graveyard.json5",
+      "why": "The Graveyard's night hordes off: a crowd spawned round the player at random isn't something you come upon. Its places and what lives in them stay."
     }
   ]
 }

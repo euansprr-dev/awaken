@@ -1,0 +1,4 @@
+[overworld]
+bop_primary_overworld_region_weight = 0
+bop_secondary_overworld_region_weight = 0
+bop_overworld_rare_region_weight = 0

@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "nyctophobia"
+    }
+  ],
+  "type": "awaken:biome_air",
+  "biomes": "nyctophobia:eroded_haunted_forest",
+  "attributes": {
+    "minecraft:visual/fog_end_distance": {
+      "modifier": "multiply",
+      "argument": 0.16
+    },
+    "minecraft:visual/sky_fog_end_distance": {
+      "modifier": "multiply",
+      "argument": 0.32
+    },
+    "minecraft:visual/cloud_fog_end_distance": {
+      "modifier": "multiply",
+      "argument": 0.32
+    }
+  }
+}

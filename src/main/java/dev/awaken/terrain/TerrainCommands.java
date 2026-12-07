@@ -178,6 +178,7 @@ final class TerrainCommands {
         c.getSource().sendSuccess(() -> Component.literal("Surveying " + name + "..."), false);
         CompletableFuture.supplyAsync(() -> {
             Survey.Grid g = Survey.sample(name, level.getSeed(), gen, rs, level, x, z, radius, step);
+            Awaken.LOG.info("[terrain] survey {} land: {}", name, Survey.shares(g));
             try {
                 return Survey.write(g, dir).toString() + " (" + g.size() + "² samples, " + g.millis() + " ms)";
             } catch (java.io.IOException e) {

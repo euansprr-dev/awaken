@@ -159,6 +159,13 @@ PACK_HUNTERS = {"naturalist": "lion"}
 LEVELLED = {"naturalist": HERDS["naturalist"] + " alligator hippo komodo_dragon lion tiger"}
 
 # ---------------------------------------------------------------------------------------------------------------------
+# The haunted lands' mist. Nyctophobia draws its own over the near chunks only (off in pack/variety), so Far Sight's land stood
+# clear behind it. As the biome's own fog it blends at the edges, and Lens and Far Sight both know it: under about 200 blocks
+# Far Sight never thins it. Shares of the plain distances (1024 for fog).
+
+MIST = {"haunted_forest": 0.13, "eroded_haunted_forest": 0.16, "haunted_lakes": 0.12, "marshlands": 0.18, "burnt_forest": 0.3}
+
+# ---------------------------------------------------------------------------------------------------------------------
 # A home furnished from these mods (SPEC §14.2, §28: RoomScanner): Dawn of Time's furniture, Better Archeology's fossils and
 # vases, and Macaw's furniture cut from Biomes O' Plenty's woods. Blocks, by what the room reading takes them for.
 
@@ -333,6 +340,12 @@ def outputs():
     for name in ("off", "places_only"):
         out[f"{ALWAYS}/data/awaken/neoforge/biome_modifier/variety/{name}.json"] = {
             "type": "neoforge:remove_spawns", "biomes": {"type": "neoforge:any"}, "entity_types": f"#awaken:variety/{name}"}
+    for name, share in MIST.items():
+        out[f"{ALWAYS}/data/awaken/neoforge/biome_modifier/variety/mist_{name}.json"] = {
+            "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": NYCTO}],
+            "type": "awaken:biome_air", "biomes": f"{NYCTO}:{name}",
+            "attributes": {f"minecraft:visual/{a}": {"modifier": "multiply", "argument": round(s, 3)} for a, s in (
+                ("fog_end_distance", share), ("sky_fog_end_distance", min(1, share * 2)), ("cloud_fog_end_distance", min(1, share * 2)))}}
     for name, table in HOME.items():
         out[f"{ALWAYS}/data/awaken/tags/block/hearth/{name}.json"] = {
             "values": [{"id": f"{mod}:{n}", "required": False} for mod, names in table.items() for n in names.split()]}

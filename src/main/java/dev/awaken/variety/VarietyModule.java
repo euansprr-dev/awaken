@@ -1,5 +1,6 @@
 package dev.awaken.variety;
 
+import com.mojang.serialization.MapCodec;
 import dev.awaken.Awaken;
 import dev.awaken.variety.api.Variety;
 import net.minecraft.network.chat.Component;
@@ -10,12 +11,15 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * The variety mods (SPEC §14.2) made part of our world: their lands lie among ours, their places are rare and keep clear of
@@ -28,7 +32,15 @@ public final class VarietyModule {
     /** Biome placement of Biomes O' Plenty's and Nyctophobia's lands, behind the feature flag of the same name: new worlds only. */
     public static final String LANDS_PACK = "mod/awaken:datapacks/awakened_variety";
 
+    private static final DeferredRegister<MapCodec<? extends BiomeModifier>> BIOME_MODIFIERS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, Awaken.MODID);
+
+    static {
+        BIOME_MODIFIERS.register("biome_air", () -> BiomeAir.CODEC);
+    }
+
     public static void init(IEventBus modBus) {
+        BIOME_MODIFIERS.register(modBus);
         modBus.addListener(AddPackFindersEvent.class, e -> {
             e.addPackFinders(Awaken.id("datapacks/variety"), PackType.SERVER_DATA, Component.literal("Awaken: the variety mods"), PackSource.BUILT_IN,
                     true, Pack.Position.TOP);

@@ -2233,6 +2233,58 @@ recommendations". Every mod was checked on Modrinth for 26.3 + NeoForge; no auto
 - **Checked:** a CI start-up tour with the profile (`tools/autopilot/chill-start.txt`). Not yet seen or heard by a person:
   the look of any of it, Chimes' sounds, Animated Doors on Macaw's doors, our first-person hands with the camera, Room
   for Two with Dreams, Fish of Thieves with the fishing perks.
+
+### 14.2 The variety profile (more to stumble on; plan page https://claude.ai/artifact/YNeH51YidY9uTcgZ9Y9Fju)
+
+Euan, 7 Dec 2026, on the plan (source `docs/variety-mods/index.html`): "go ahead with the entire plan ... make sure that they're
+all compatible with Awaken ... all of the new biomes and stuff have custom mobs, have all of the stuff that Awaken actually
+adds as well ... so it kind of creates one main vibe." Module `dev.awaken.variety`; data from `tools/terrain/variety.py` and the
+biome table (§15). No mixin, no reflection; without the mods all of it does nothing.
+- **The profile** `variety` in `pack/mods.json`, 29 mods and their libraries. Lands: Biomes O' Plenty, Macaw's BOP, Nyctophobia,
+  Ecologics, Climate Rivers, Snow Under Trees. Deep: Alex's Caves Continued, Better Archeology, Little Joys, Not Enough Trials,
+  Dungeons and Taverns' ancient city and stronghold, Decubed Dungeons. Places: Moog's Voyager, Bountiful, Ocean and Nether
+  structures, HopoBetter's ruins and portals, Explorify, Formations, The Graveyard, Structure Layout Optimizer. Life:
+  Naturalist, Variants and Ventures. Nether: BetterNether. Finds: Lootr, Crop & Kettle, Dawn of Time. `tools/play.sh --pack`
+  installs it; `--no-variety` leaves it out. Never Stardust Labs' or Explorer's Eden's mods (no AI-made projects).
+- **The lands lie among ours.** Both biome mods' own overworld placement is off (`pack/variety`: TerraBlender regions at weight 0,
+  which would cut whole patches of map with no Awakened land). The data pack `datapacks/awakened_variety`, behind the flag
+  `awaken:awakened_variety` (new worlds only, as §15), lays them with Lithostitched injectors at priority 2000, after ours at 1000:
+  the Awakened biomes keep their 40%, and the rest is shared about 33% new, 27% vanilla by the table `LANDS`. Two noises a
+  kilometre broad, `land` (where new land is) and `pick` (which); lands written side by side lie side by side. The Nether's
+  sources are joined by BetterNether's own library, so BOP's Nether lands keep their weights.
+- **Every new land has a row in the biome table** (`MODDED`): the vanilla biome it stands for, its fauna, lair, cottage palette,
+  world sounds and ground cover, so our creatures, beasts, herds, plants, hunts and kin live there. `Variety.like(biome, key)` is
+  for the few rules that name a biome. A modded land is never `awaken:alpine` or `awaken:upland`. Alex's Caves' lands are a world
+  of their own (`Variety.ownWorld`): nothing of ours dresses them. `AlexsCavesBridge` hands its caves the world seed through
+  Lithostitched's wrapper; without it none of them generate.
+- **One light.** A land takes its own Lens look (`looks_lands.json`: autumn, lavender, mystic, ominous, haunted, ashen, wasted,
+  jade, auroral; some share ours), else the look of the biome it stands for. `lands/air_variety.json` gives their leaves and
+  showpiece lands their drift. Nyctophobia's fog hook is off and its mist is the biomes' own fog (`awaken:biome_air`, a biome
+  modifier that sets environment attributes), so it blends at the edges and Far Sight keeps it. `farsight/FarLands` gives the
+  far view the ground and crowns of lands unlike their archetype (salt, black sand, maple, redwood), averaged from the mods'
+  textures; the Atlas shades leaves and sands of any colour by tag.
+- **Places are rare and keep clear.** `Places` caps each structure set at a number a square kilometre (`PER_KM2`; never denser than
+  the mod's own), as a server starts. Every one of them keeps clear (`KeepClear`, as an outpost keeps off a village) of the
+  opening and the far landing, and what stands on the land also of settlements, monuments, wonders, roads and vanilla's places.
+  Our own placement never asks about theirs. Moog's floating islands never come.
+- **Places count.** Some forty kinds (`awaken:variety/kinds.json`: "A lonely tower", "A drowned city"): the first of each a
+  player walks up to is a discovery, with a line, a share of a level and a place on the Journal's wall.
+- **Nobody lives in the wild** (§43.1): a villager or trader their places bring becomes a seated stone figure (`Quiet`). Fizz
+  the frog stays.
+- **Creatures.** Euan: "My worry with the mobs additions is they won't have animations on par with ours." `#awaken:variety/off` never
+  comes by itself (spawn eggs and commands still work): doubles of ours, and bodies under the Fresh Animations bar. The
+  Graveyard's dead keep to its places, and its night hordes are off. Variants and Ventures' four are drawn on vanilla's zombie
+  and skeleton bodies, so Fresh Animations moves them (`client/VariantBodies`). Naturalist's grazers run in our herds (the big
+  ones a few together), lions trail them, and those and its other large animals carry their land's level (§21.10), can be
+  alpha, and can be hunted and butchered (§41.2).
+- **Home.** The Hearth reads Dawn of Time's, Better Archeology's and Macaw's BOP pieces by tag (seats, tables, lights, and new
+  tags `fires`, `rugs`, `planters`, `keepsakes`); the top half of a two-block chair isn't a second chair. The Mallet takes another
+  mod's families (§52.3, §52.4).
+- **Finds.** Lootr gives each player their own find in the mods' and vanilla's chests; ours share themselves, so it leaves our
+  tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`).
+- **An older world** still gets the places, Climate Rivers and BetterNether's lands in new chunks, never BOP's or Nyctophobia's.
+- **Licences:** fine to play. Most are All Rights Reserved: a public .mrpack points at Modrinth, and each gets a read first.
+- **Tests:** `variety_*`, `stilled_sits_in_anothers_place`, `shaping_looks_list`. The test server has none of the mods.
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 15. Awakened Lands (terrain, biomes, trees, living foliage; plan in docs/plan-lands.html, approved 2026-10-24)
