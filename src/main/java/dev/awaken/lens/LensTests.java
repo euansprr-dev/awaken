@@ -109,19 +109,27 @@ final class LensTests {
             var m = java.util.regex.Pattern.compile("\\b" + names[i] + " = (-?[0-9.]+)").matcher(glsl);
             h.assertTrue(m.find() && Float.parseFloat(m.group(1)) == here[i], names[i] + " is the shader's");
         }
-        h.assertTrue(LensFarFog.TREES_TO <= LensFarFog.DETAIL_TO, "the trees are gone by where the land gives up its blocks");
-        float[] day = new float[2], dusk = new float[2], wet = new float[2], thick = new float[2];
-        LensFarFog.curve(0.9f, 0f, 0f, 1f, day, 0);
-        LensFarFog.curve(0f, 0f, 0f, 1f, dusk, 0);
-        LensFarFog.curve(0.9f, 1f, 0f, 1f, wet, 0);
-        LensFarFog.curve(0.9f, 0f, 0f, 2f, thick, 0);
+        float[] hides = new float[4];
+        for (float blue = 0f; blue <= 1f; blue += 0.25f) {
+            LensFarFog.detail(blue, hides);
+            h.assertTrue(hides[0] < hides[2] && hides[2] + 0.05f < hides[3] && hides[3] <= hides[1], "the trees go after the blocks start to, and are gone by where those are");
+        }
+        float[] day = new float[2], land = new float[2], dusk = new float[2], wet = new float[2], thick = new float[2];
+        LensFarFog.curve(0.9f, 0f, false, 0f, 1f, day, 0);
+        LensFarFog.curve(0.9f, 0f, true, 0f, 1f, land, 0);
+        LensFarFog.curve(0f, 0f, false, 0f, 1f, dusk, 0);
+        LensFarFog.curve(0.9f, 1f, false, 0f, 1f, wet, 0);
+        LensFarFog.curve(0.9f, 0f, false, 0f, 2f, thick, 0);
         float end = 14592f, before = 0f;
         for (float d = 32f; d < end; d *= 2f) {
             float f = level(day, end, d);
             h.assertTrue(f > before && f < level(dusk, end, d) && level(dusk, end, d) < level(wet, end, d), "thicker by distance, at dusk and in rain, at " + d);
+            h.assertTrue(level(land, end, d) < f, "a land with a sky of its own keeps its thinner day, at " + d);
             before = f;
         }
-        h.assertTrue(level(day, end, 64f) < 0.25f && level(day, end, 4000f) > 0.8f && level(day, end, 4000f) < 0.9f, "near land clear, ridges still there at four kilometres");
+        h.assertTrue(level(day, end, 64f) < 0.27f && level(day, end, 4000f) > 0.88f && level(day, end, 4000f) < 0.94f, "near land clear, ridges still there at four kilometres");
+        h.assertTrue(level(day, end, 128f) > 0.38f && level(day, end, 1000f) > 0.78f, "thick from where the real chunks end at eight chunks, and by a kilometre");
+        h.assertTrue(LensAir.blue(0.9f, 0f) == 1f && LensAir.blue(0f, 0f) < 0.1f && LensAir.blue(-0.5f, 0f) == 0f && LensAir.blue(0.9f, 1f) == 0f, "the air is blue by clear day only");
         h.assertTrue(level(day, end, end) == 1f && level(day, 3456f, 3456f) == 1f, "whole where the land ends, on both settings");
         // twice as thick: what stood two kilometres off stands one off (the four blocks before it starts aside)
         h.assertTrue(Math.abs(level(thick, end, 1004f) - level(day, end, 2004f)) < 0.002f, "a thickness brings it nearer");

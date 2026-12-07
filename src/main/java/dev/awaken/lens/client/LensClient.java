@@ -11,6 +11,7 @@ import dev.awaken.terrain.api.BiomeTable;
 import dev.awaken.variety.api.Variety;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
@@ -440,6 +441,35 @@ public final class LensClient {
     // it from 0.5 (the same numbers as delve.client.DayLight's DAY_FROM and DAY_FULL)
     private static final float TORCH_DAY_FROM = 0.28f, TORCH_DAY_FULL = 0.5f;
 
+    /** One block a carried light reaches and its level there (0..15, part levels kept so a moving light moves smoothly). */
+    @FunctionalInterface
+    public interface CarriedLight {
+        void at(int x, int y, int z, float level);
+    }
+
+    /** Lights the game's own light data doesn't hold (a torch in a hand), told block by block when asked. */
+    @FunctionalInterface
+    public interface CarriedLights {
+        void each(ClientLevel level, CarriedLight out);
+    }
+
+    private static @org.jspecify.annotations.Nullable CarriedLights carriedLights;
+
+    /**
+     * Who tells Lens of the lights in hands (set once, at start). Asked once a client tick, by day, on Cinematic and
+     * Ultra: what it gives is spared by the shade as a placed light's share is.
+     */
+    public static void carriedLights(CarriedLights lights) {
+        carriedLights = lights;
+    }
+
+    /** The day's share for the torches in the shade, by the game's own lightmap inputs: 0 all night, 1 by day. */
+    private static float torchDay() {
+        float day = Mth.clamp((Minecraft.getInstance().gameRenderer.gameRenderState().lightmapRenderState.skyFactor - TORCH_DAY_FROM)
+                / (TORCH_DAY_FULL - TORCH_DAY_FROM), 0f, 1f);
+        return day * day * (3f - 2f * day);
+    }
+
     // Dust and fog as air (SPEC §22): the volumes handed over for the frame being drawn (haze), written with its values
     public static final int HAZES = 3;
     static final int HAZE_FLOATS = 12;
@@ -541,7 +571,7 @@ public final class LensClient {
     /**
      * {@code /awaken lens blocklight off|on|setting} (autopilot {@code lens blocklight}): for A/B in play. Off, the sun's
      * shadow and the ambient shade darken a torch's pool as they darken anything else, as before (the light exactly as
-     * it was); on, by day they leave a placed light's share of the light to it.
+     * it was); on, by day they leave a placed or held light's share of the light to it.
      */
     public static String torches(String arg) {
         forcedTorches = switch (arg.trim()) {
@@ -740,7 +770,8 @@ public final class LensClient {
             if (sunMap != null) sunMap.tick(heightfield, moonLight ? -sunDir.x : sunDir.x, moonLight ? -sunDir.y : sunDir.y,
                     moonLight ? -sunDir.z : sunDir.z, at.getX(), at.getZ());
             long t2 = System.nanoTime();
-            if (forcedTorches != Boolean.FALSE && blockLight != null) blockLight.tick(mc.level, at.getX(), at.getY(), at.getZ());
+            // (at night the shade never reads it: no carried light to keep up)
+            if (forcedTorches != Boolean.FALSE && blockLight != null) blockLight.tick(mc.level, at.getX(), at.getY(), at.getZ(), torchDay() > 0f ? carriedLights : null);
             cost(0, t1 - t0);
             cost(1, t2 - t1);
             cost(3, System.nanoTime() - t2);
@@ -1111,8 +1142,7 @@ public final class LensClient {
         // (none at all where no block light is in the window: the composite then skips it for every pixel)
         long columns = blockLight != null ? blockLight.columns() : 0L;
         boolean torchesOn = forcedTorches != Boolean.FALSE && lit && sunHere && columns != 0L;
-        float day = Mth.clamp((lightmap.skyFactor - TORCH_DAY_FROM) / (TORCH_DAY_FULL - TORCH_DAY_FROM), 0f, 1f);
-        lensFrame.torches(torchesOn ? day * day * (3f - 2f * day) : 0f, blockLight != null ? blockLight.minY() : 0f,
+        lensFrame.torches(torchesOn ? torchDay() : 0f, blockLight != null ? blockLight.minY() : 0f,
                 torchesOn ? LensBlockLight.TRUSTED : 0f, lightmap.blockFactor, lightmap.brightness, columns);
         lensFrame.hazes(hazeAt, hazeIs, hazeN);
         hazeN = 0;
@@ -1150,7 +1180,7 @@ public final class LensClient {
         a[FarTerrain.AIR_LAND + 1] = landColour(1, fogG);
         a[FarTerrain.AIR_LAND + 2] = landColour(2, fogB);
         a[FarTerrain.AIR_OWN] = ownSky() ? 1f : 0f;
-        dev.awaken.lens.LensFarFog.curve(sunDir.y, rain, LensGrades.shader()[8], farFogThick, a, FarTerrain.AIR_CURVE);
+        dev.awaken.lens.LensFarFog.curve(sunDir.y, rain, ownSky(), LensGrades.shader()[8], farFogThick, a, FarTerrain.AIR_CURVE);
         a[FarTerrain.AIR_DESATURATE] = graded[Look.HAZE_DESATURATE];
         a[FarTerrain.AIR_SHARE] = Math.clamp((envEnd - 8f) / Math.max(rdEnd, 16f), 0f, 1f) * (lit ? 1f : 1f - under);
     }

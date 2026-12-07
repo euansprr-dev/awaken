@@ -92,8 +92,7 @@ final class FarPipelines {
             .withUniform("GenHeightSampler", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("HeightSampler", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("LightSampler", UniformType.COMBINED_IMAGE_SAMPLER)
-            .withUniform("ChunkSampler", UniformType.COMBINED_IMAGE_SAMPLER)
-            .withUniform("VoxelSampler", UniformType.COMBINED_IMAGE_SAMPLER)
+            .withUniform("ClearingSampler", UniformType.COMBINED_IMAGE_SAMPLER)
             .build();
 
     /** Far forests: opaque voxel trees from the tree buffer, after the terrain, into the same targets. */

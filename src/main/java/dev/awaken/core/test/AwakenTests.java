@@ -357,6 +357,7 @@ public final class AwakenTests {
         JourneyLedgerTests.register();
         BlocksMotionTests.register();
         CreativeTabsTests.register();
+        TreeTests.register();
         FUNCTIONS.register(modBus);
         modBus.addListener(AwakenTests::onRegisterTests);
         NeoForge.EVENT_BUS.addListener(AwakenTests::onDespawnCheck);

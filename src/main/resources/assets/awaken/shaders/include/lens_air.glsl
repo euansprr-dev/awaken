@@ -22,6 +22,15 @@ vec3 airHour(float sy) {
     return vec3(day, dusk, night);
 }
 
+// the sky's colours, overhead, half way and at the horizon: by day, at dusk and dawn (the horizon's away from the sun and
+// toward it), by night; and its glow round the sun, by day and at dusk
+const vec3 AIR_DAY_Z = vec3(0.33, 0.41, 0.86), AIR_DAY_M = vec3(0.53, 0.61, 0.95), AIR_DAY_H = vec3(0.83, 0.86, 0.98);
+const vec3 AIR_DUSK_Z = vec3(0.17, 0.16, 0.44), AIR_DUSK_M = vec3(0.47, 0.34, 0.66);
+const vec3 AIR_DUSK_AWAY = vec3(0.60, 0.50, 0.80), AIR_DUSK_SUN = vec3(1.0, 0.64, 0.46);
+const vec3 AIR_NIGHT_Z = vec3(0.010, 0.016, 0.046), AIR_NIGHT_M = vec3(0.022, 0.036, 0.092), AIR_NIGHT_H = vec3(0.050, 0.076, 0.155);
+const vec3 AIR_GLOW_DAY = vec3(1.0, 0.93, 0.80), AIR_GLOW_DUSK = vec3(1.0, 0.56, 0.32), AIR_MOONLIT = vec3(0.020, 0.030, 0.055);
+const vec3 AIR_WET = vec3(0.90, 0.95, 1.02);
+
 // the sky in a direction, without the sun's disc, the stars or the clouds: a deep violet-blue overhead paling to the
 // horizon by day; rose and gold toward the sun and violet away from it at dusk and dawn; near-black blue by night
 vec3 airSky(vec3 dir, vec3 sun, float rain) {
@@ -29,27 +38,24 @@ vec3 airSky(vec3 dir, vec3 sun, float rain) {
     float e = clamp(dir.y, 0.0, 1.0);
     // toward the sun round the horizon (by compass only), 0 away from it to 1 at it
     float side = 0.5 + 0.5 * dot(normalize(dir.xz + vec2(1.0e-5)), normalize(sun.xz + vec2(1.0e-5)));
-    vec3 dayZ = vec3(0.33, 0.41, 0.86), dayM = vec3(0.53, 0.61, 0.95), dayH = vec3(0.83, 0.86, 0.98);
-    vec3 duskZ = vec3(0.17, 0.16, 0.44), duskM = vec3(0.47, 0.34, 0.66);
-    vec3 duskH = mix(vec3(0.60, 0.50, 0.80), vec3(1.0, 0.64, 0.46), side * side);
-    vec3 nightZ = vec3(0.010, 0.016, 0.046), nightM = vec3(0.022, 0.036, 0.092), nightH = vec3(0.050, 0.076, 0.155);
-    vec3 z = mix(nightZ, dayZ, hr.x), m = mix(nightM, dayM, hr.x), h = mix(nightH, dayH, hr.x);
-    z = mix(z, duskZ, hr.y * 0.85);
-    m = mix(m, mix(duskM, duskH, 0.35 * side), hr.y * 0.85);
+    vec3 duskH = mix(AIR_DUSK_AWAY, AIR_DUSK_SUN, side * side);
+    vec3 z = mix(AIR_NIGHT_Z, AIR_DAY_Z, hr.x), m = mix(AIR_NIGHT_M, AIR_DAY_M, hr.x), h = mix(AIR_NIGHT_H, AIR_DAY_H, hr.x);
+    z = mix(z, AIR_DUSK_Z, hr.y * 0.85);
+    m = mix(m, mix(AIR_DUSK_M, duskH, 0.35 * side), hr.y * 0.85);
     h = mix(h, duskH, hr.y * 0.9);
     float up = 1.0 - e;
     vec3 c = mix(z, m, smoothstep(0.0, 1.0, pow(up, 1.5)));
     c = mix(c, h, pow(up, 4.0));
     // the sun's glow in the air: wide and faint by day, low, wide and warm at dusk
     float mu = max(dot(dir, sun), 0.0);
-    vec3 glowC = mix(vec3(1.0, 0.93, 0.80), vec3(1.0, 0.56, 0.32), hr.y);
+    vec3 glowC = mix(AIR_GLOW_DAY, AIR_GLOW_DUSK, hr.y);
     float glow = (pow(mu, 5.0) * 0.10 + pow(mu, 36.0) * 0.20) * max(hr.x, hr.y) * (1.0 - hr.z);
     c = c + glowC * glow * (1.0 - c);
     // the moon's side of the night sky is a little lighter
-    c += vec3(0.020, 0.030, 0.055) * pow(max(dot(dir, -sun), 0.0), 6.0) * hr.z;
+    c += AIR_MOONLIT * pow(max(dot(dir, -sun), 0.0), 6.0) * hr.z;
     // rain and storm: toward a cool grey as bright as the sky was
     float l = dot(c, vec3(0.299, 0.587, 0.114));
-    c = mix(c, vec3(l) * vec3(0.90, 0.95, 1.02) * 0.82, rain * 0.85);
+    c = mix(c, vec3(l) * AIR_WET * 0.82, rain * 0.85);
     // a land's own sky: its sky colour overhead (a little deeper at the top), its horizon below, in the model's own
     // shape, with the sun's glow in its air. The game's colours already carry the land's hour and weather
     vec4 land = airLand();
@@ -65,28 +71,79 @@ vec3 airSky(vec3 dir, vec3 sun, float rain) {
 
 // the fog's colour for land seen in a direction: the sky that stands behind it there (the horizon's, for land seen
 // from above), so far land fades into exactly what is drawn behind it
+#ifndef AIR_FOG_LEAN
 vec3 airFog(vec3 dir, vec3 sun, float rain) {
     return airSky(normalize(vec3(dir.x, max(dir.y, 0.0), dir.z) + vec3(1.0e-5, 0.0, 0.0)), sun, rain);
 }
+#else
+// The same colour for much less work a pixel, for Far Sight's land, which lays it on every pixel it draws
+// (farsight_air.glsl). What the frame alone decides is gathered up first, which the GPU works out once and not per pixel;
+// the powers are multiplied out; dir needn't be of length one. Change airSky and this has to follow: run
+// tools/lens/airfog.py, which runs the two against each other over the hours, the weathers and the ways to look.
+vec3 airFog(vec3 dir, vec3 sun, float rain) {
+    vec3 hr = airHour(sun.y);
+    float k = hr.y * 0.85, l = hr.y * 0.9;
+    vec3 turn = AIR_DUSK_SUN - AIR_DUSK_AWAY;
+    vec3 z = mix(mix(AIR_NIGHT_Z, AIR_DAY_Z, hr.x), AIR_DUSK_Z, k);
+    vec3 m0 = mix(mix(AIR_NIGHT_M, AIR_DAY_M, hr.x), AIR_DUSK_M, k), m1 = (AIR_DUSK_AWAY - AIR_DUSK_M) * (0.35 * k), m3 = turn * (0.35 * k);
+    vec3 h0 = mix(mix(AIR_NIGHT_H, AIR_DAY_H, hr.x), AIR_DUSK_AWAY, l), h2 = turn * l;
+    vec3 glowC = mix(AIR_GLOW_DAY, AIR_GLOW_DUSK, hr.y);
+    vec2 glows = vec2(0.10, 0.20) * (max(hr.x, hr.y) * (1.0 - hr.z));
+    vec2 compass = normalize(sun.xz + vec2(1.0e-5));
+    vec3 moonlit = AIR_MOONLIT * hr.z, wet = AIR_WET * (0.82 * 0.85 * rain);
+
+    vec3 d = vec3(dir.x, max(dir.y, 0.0), dir.z);
+    float over = max(dot(d.xz, d.xz), 1.0e-6), one = inversesqrt(over + d.y * d.y);
+    float side = 0.5 + 0.5 * dot(d.xz, compass) * inversesqrt(over), side2 = side * side;
+    float up = 1.0 - d.y * one, up2 = up * up, t = up * sqrt(up);
+    vec3 c = mix(z, m0 + side * (m1 + m3 * side2), t * t * (3.0 - 2.0 * t));
+    c = mix(c, h0 + h2 * side2, up2 * up2);
+    float mu = dot(d, sun) * one, a = max(mu, 0.0), b = min(mu, 0.0);
+    float a4 = a * a * a * a, a16 = a4 * a4 * a4 * a4, b2 = b * b;
+    float glow = a4 * a * glows.x + a16 * a16 * a4 * glows.y;
+    c += glowC * glow * (1.0 - c);
+    c += moonlit * (b2 * b2 * b2);
+    c = c * (1.0 - 0.85 * rain) + wet * dot(c, vec3(0.299, 0.587, 0.114));
+    vec4 land = airLand();
+    if (land.a > 0.0) {
+        vec3 lz = F(23).rgb;
+        vec3 cl = mix(lz * 0.80, lz, t * t * (3.0 - 2.0 * t));
+        cl = mix(cl, land.rgb, up2 * up2);
+        cl += glowC * glow * 0.6 * (1.0 - cl);
+        c = mix(c, cl, land.a);
+    }
+    return c;
+}
+#endif
 
 // The fog made for Far Sight (SPEC §22 "One air to the horizon"): how much of it lies on land past and before the real
 // chunks' end is lens_far_fog.glsl's; this is what it does to a colour, the composite's real chunks and Far Sight's own
 // land (farsight_air.glsl) through this one function, so nothing about it can differ where they meet.
 #include <awaken:lens_far_fog.glsl>
 
-// the land's own colour goes before its shape does: by the square, so near land keeps its colour and a far ridge is grey
+// the land's own colour goes before its shape does: by the square, so near land keeps its colour and a far ridge has none
 const float AIR_GREYS = 0.85;
-// half way out the air is deeper and bluer than the pale sky at the horizon, as it is over real distance, so a ridge
-// stands against the next one; it comes back to the sky's own colour as the last of the land goes
-const vec3 AIR_DISTANT = vec3(0.86, 0.93, 1.04);
+// By clear day it goes to blue and not to grey, and the air itself is a clear blue and not the near-white of the sky at the
+// horizon (Euan, 7 Dec: "that kind of bluish color and fantasy style"): green hills turn blue-green, then blue, each range
+// paler than the one before it. AIR_BLUED: what the colour that goes turns into, over its own brightness. AIR_BLUE: the
+// air, over the sky's own colour that way.
+const vec3 AIR_BLUED = vec3(0.72, 1.0, 1.33), AIR_BLUE = vec3(0.62, 0.85, 1.04);
+// The last land has the sky's own colour, or it would end in a blue wall: the blue leaves the air over the last of the fog,
+// and by the distance too (half of it gone this many blocks off), since from a height the fog on the farthest land is thin.
+const float AIR_BLUE_REACH = 4000.0;
 
-// c: the land's colour. fog: how much of it lies here. dir: toward the land. greys: in a land with a sky of its own, the
-// look's `hazeDesaturate` (there the fog is the land's own colour, with no blue laid in it)
-vec3 airLay(vec3 c, float fog, vec3 dir, vec3 sun, vec3 hour, float rain, float greys) {
-    float own = airLand().a;
-    c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), mix(AIR_GREYS * fog, greys, own) * fog);
-    float distant = hour.x * (1.0 - hour.y) * (1.0 - rain) * (1.0 - own) * (1.0 - smoothstep(0.55, 0.97, fog));
-    return mix(c, airFog(dir, sun, rain) * mix(vec3(1.0), AIR_DISTANT, distant), fog);
+// how far the air is blue now: by clear day. Not at dusk, by night or in rain, which have colours of their own, nor in a
+// land with a sky of its own (LensAir.blue is the same on the CPU)
+float airBlue(vec3 hour, float rain) { return hour.x * (1.0 - hour.y) * (1.0 - rain) * (1.0 - airLand().a); }
+
+// c: the land's colour. fog: how much of it lies here. p: the land from the eye. greys: in a land with a sky of its own,
+// the look's `hazeDesaturate`
+vec3 airLay(vec3 c, float fog, vec3 p, vec3 sun, vec3 hour, float rain, float greys) {
+    float blue = airBlue(hour, rain);
+    vec3 gone = dot(c, vec3(0.2126, 0.7152, 0.0722)) * mix(vec3(1.0), AIR_BLUED, blue);
+    c = mix(c, gone, mix(AIR_GREYS * fog, greys, airLand().a) * fog);
+    float here = blue * (1.0 - smoothstep(0.86, 1.0, fog)) / (1.0 + dot(p, p) * (1.0 / (AIR_BLUE_REACH * AIR_BLUE_REACH)));
+    return mix(c, airFog(p, sun, rain) * mix(vec3(1.0), AIR_BLUE, here), fog);
 }
 
 float airHash(vec3 p) {

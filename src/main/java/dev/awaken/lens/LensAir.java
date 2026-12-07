@@ -27,6 +27,11 @@ public final class LensAir {
         return smooth(-0.32f, -0.06f, sunY) * (1f - smooth(0.10f, 0.50f, sunY));
     }
 
+    /** How far the air between far hills is blue now (airBlue in lens_air.glsl, a land with a sky of its own aside): by clear day. */
+    public static float blue(float sunY, float rain) {
+        return day(sunY) * (1f - dusk(sunY)) * (1f - rain);
+    }
+
     /**
      * The sky at the horizon toward a compass heading, into {@code out} (r, g, b): the colour the Air's far fog has for
      * land seen that way. {@code hx, hz}: the heading, a unit vector on the ground. {@code sunX..Z}: toward the sun

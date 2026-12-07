@@ -80,7 +80,7 @@ final class FarHorizon implements AutoCloseable {
     }
 
     // what the light and air were when a slice was drawn: the look vector (FarSightClient#look), and how far each may drift
-    static final int LOOK = 43;
+    static final int LOOK = 44;
     private static final float[] TOLERANCE = {
             0.012f, 0.012f, 0.012f, 0.006f,          // sun direction (about 0.7 degrees), strength
             0.006f, 0.006f, 0.006f, 0.006f,          // sun colour, golden hour
@@ -94,7 +94,8 @@ final class FarHorizon implements AutoCloseable {
             0.006f, 0.006f, 0.006f,                  // and away from it
             0.006f, 0.006f, 0.006f,                  // a land's own sky
             0.006f, 0.006f, 0.006f,                  // and its horizon
-            0.004f, 0.003f, 1f};                     // the look's desaturation; the fog's curve, its step and its scale
+            0.004f, 0.003f, 1f,                      // the look's desaturation; the fog's curve, its step and its scale
+            0.02f};                                  // how far the air is blue (about 1.5/255 on a far hill)
 
     // the panorama: one row of slices, colour and depth
     private GpuTexture colour, depth;
@@ -375,7 +376,7 @@ final class FarHorizon implements AutoCloseable {
     void patch(FarField field, int r, int px, int pz, double camX, double camZ) {
         if (!held || r < ring) return;
         int slot = Rings.slot(px, pz), pb = Rings.patchBlocks(r);
-        float lo = (field.lo[r][slot] & 0xFFFF) - dev.awaken.farsight.FarColumns.HEIGHT_BASE - 32 - (float) eyeY;
+        float lo = field.bottom(r, slot) - dev.awaken.farsight.FarColumns.HEIGHT_BASE - 32 - (float) eyeY;
         float hi = field.top(r, slot) - dev.awaken.farsight.FarColumns.HEIGHT_BASE + 32 + 72 - (float) eyeY;
         float ax = (float) ((double) px * pb - camX), az = (float) ((double) pz * pb - camZ), bx = ax + pb, bz = az + pb;
         float nx = Math.max(0, Math.max(ax, -bx)), nz = Math.max(0, Math.max(az, -bz)), d = Math.max(1f, (float) Math.sqrt(nx * nx + nz * nz));
@@ -405,10 +406,16 @@ final class FarHorizon implements AutoCloseable {
         return nx * nx + nz * nz >= cityFrom * cityFrom;
     }
 
-    /** A City Sight chunk's blocks changed (a mesh up, a dissolve's step, one let go): its slices are drawn again. */
+    /**
+     * A City Sight chunk's blocks changed (a mesh up, a dissolve's step, one let go): its slices are drawn again, and those
+     * of the far trees round it that reach into it and step aside with it (or one on two slices' edge is gone from one and
+     * stands cut off in the other).
+     */
     void cityChanged(float ax, float az, float bx, float bz) {
         if (!cachedCity(ax, az, bx, bz)) return;
-        int[] span = span(ax, az, bx, bz);
+        // (the panorama holds no trees in the live window)
+        float crown = ax - CROWN < wx0 || az - CROWN < wz0 || bx + CROWN > wx1 || bz + CROWN > wz1 ? CROWN : 0f;
+        int[] span = span(ax - crown, az - crown, bx + crown, bz + crown);
         for (int n = 0, i = span[0]; n <= span[1]; n++, i = (i + 1) % SLICES) {
             ok[i] = false;
             changedAt[i] = frame;
@@ -439,6 +446,8 @@ final class FarHorizon implements AutoCloseable {
         return held && r >= ring;
     }
 
+    /** How far past a chunk the trees that reach into it extend: the widest crown (FarTrees: 255 eighths of a block), its trunk in the middle. */
+    private static final float CROWN = 32f;
     private final int[] spanOut = new int[2];
 
     /** The slices a rectangle (blocks from the camera, not around it) spans: the first and how many more. */
@@ -540,7 +549,7 @@ final class FarHorizon implements AutoCloseable {
                     pass.enableScissor(x0, 0, sliceW, atlasH);
                     renderer.terrain(pass, views[k], k + 1, field, projection, frame, draws, lightmap, voxels, 0, Rings.RINGS - 1);
                     voxels.drawSlice(k, pass, projection, frame, lightmap, renderer.sectionsView);
-                    renderer.trees(pass, views[k], k + 1, field, projection, frame, treeCommands, lightmap, voxels);
+                    renderer.trees(pass, views[k], k + 1, field, projection, frame, treeCommands, lightmap);
                 }
             }
         } catch (RuntimeException e) {

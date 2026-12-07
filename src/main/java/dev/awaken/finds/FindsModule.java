@@ -37,6 +37,19 @@ public final class FindsModule {
         AllSets.init();
         Kinds.seal();
         FindsEvents.init(NeoForge.EVENT_BUS);
+        // a monument may hang a bough or a clump of leaves on purpose: what its scene built stays (SPEC §12, "Trees")
+        dev.awaken.core.api.Trees.keep((level, chunk) -> {
+            int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
+            var sites = Sites.near(level, x0, z0, x0 + 15, z0 + 15, 0);
+            if (sites.isEmpty()) return null;
+            return (x, y, z) -> {
+                for (Site s : sites) {
+                    var own = Sites.scene(level, s).blocks().get(net.minecraft.core.BlockPos.asLong(x - s.x(), y - s.y(), z - s.z()));
+                    if (own != null && dev.awaken.core.api.Trees.part(own)) return true;
+                }
+                return false;
+            };
+        });
         FindsCommands.init();
         FindsJournal.init();
         FindsGoals.register();

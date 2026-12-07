@@ -106,6 +106,17 @@ public final class HeldLightFlood {
         return head >= tail || n >= cap;
     }
 
+    /** The open cells reached so far (what a light in them would fill), for {@link #copyCells}. */
+    public int cells() {
+        return tail;
+    }
+
+    /** Copies the reached open cells and each one's flood steps from the flame, {@link #cells} of them. */
+    public void copyCells(long[] to, byte[] toSteps) {
+        System.arraycopy(q, 0, to, 0, tail);
+        System.arraycopy(qs, 0, toSteps, 0, tail);
+    }
+
     /** Walks up to {@code budget} cells; returns how many it walked (at least 1, so a caller's budget always falls). */
     public int step(int budget) {
         float r2 = (reach + 0.5F) * (reach + 0.5F);

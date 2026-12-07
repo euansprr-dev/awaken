@@ -34,8 +34,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * the vertex shader pulls them by index. A chunk table gives each slot's origin, a look table each look's atlas
  * rectangle. Each frame every chunk picks its level by how big its blocks look (a block under {@link #PIXELS} pixels
  * goes to the next level), the levels cross-fading over a band, and chunks Sodium draws whole are skipped. A coverage
- * mask (256×256 chunks, toroidal) tells the far terrain and far trees where City Sight stands, so they step aside: the
- * chunks it draws this frame, never just the ones it holds (a chunk held but not drawn left the far land stepping
+ * mask (256×256 chunks, toroidal) tells the far terrain where City Sight stands, so it steps aside (the far trees go by
+ * {@link dev.awaken.farsight.FarClearing}): the chunks it draws this frame, never just the ones it holds (a chunk held but not drawn left the far land stepping
  * aside for nothing, a hole to the sky: Euan, 2026-10-26, the city seen from the Commons).
  */
 final class VoxelLayer implements AutoCloseable {
@@ -47,8 +47,8 @@ final class VoxelLayer implements AutoCloseable {
     /** At most this many quads kept (256 MB of pages): past it, the farthest chunks go first. */
     static final long MAX_QUADS = 16L << 20;
     /**
-     * A chunk new to City Sight dissolves in over this long (ms) while the far terrain and far trees it replaces
-     * dissolve out in the same dither, so wherever the prediction differed from the real blocks it changes gently,
+     * A chunk new to City Sight dissolves in over this long (ms) while the far terrain it replaces dissolves
+     * out in the same dither (its far trees sink, FarClearing), so wherever the prediction differed from the real blocks it changes gently,
      * never pops (Euan: gradual, imperceptible change).
      */
     static final long FADE_MS = 1000L;
@@ -88,6 +88,14 @@ final class VoxelLayer implements AutoCloseable {
     private final Long2IntOpenHashMap slotOf = new Long2IntOpenHashMap();
     private final it.unimi.dsi.fastutil.longs.LongOpenHashSet pinned = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private long quadsKept;
+    /**
+     * How near the farthest chunk let go for want of room lies (blocks), eased out again as there is some: no chunk is read
+     * back from disk past it. Without it the farthest ones were let go, read back within ten seconds, shown and let go
+     * again, over and over, once {@link #MAX_QUADS} was full.
+     */
+    private float room = KEEP;
+    /** Chunks let go for want of room (status). */
+    int crowdedOut;
     private double lastCamX, lastCamZ;
     private final IntArrayList freeSlots = new IntArrayList();
     private int nextSlot;
@@ -346,12 +354,18 @@ final class VoxelLayer implements AutoCloseable {
             order[i] = (long) Math.min(Integer.MAX_VALUE, (long) Math.sqrt(dx * dx + dz * dz)) << 32 | live.getInt(i);
         }
         java.util.Arrays.sort(order);
+        if (quadsKept < MAX_QUADS * 4 / 5) room = Math.min(KEEP, room + 16f);
         for (int i = n - 1; i >= 0; i--) {
             int s = (int) order[i];
             Chunk c = chunks[s];
             long key = ChunkPos.pack(c.cx, c.cz);
             if (pinned.contains(key)) continue;
-            if ((order[i] >>> 32) <= KEEP && quadsKept <= MAX_QUADS) break;
+            float away = order[i] >>> 32;
+            if (away <= KEEP) {
+                if (quadsKept <= MAX_QUADS) break;
+                room = Math.min(room, away - 32f);
+                crowdedOut++;
+            }
             release(c);
             chunks[s] = null;
             live.rem(s);
@@ -363,8 +377,23 @@ final class VoxelLayer implements AutoCloseable {
         }
     }
 
+    /** How far a chunk may lie to be read back from disk (blocks). */
+    float room() {
+        return room;
+    }
+
+    /** What City Sight has of a chunk, in words ({@code farsight look}). */
+    String describe(int cx, int cz) {
+        int s = slotOf.getOrDefault(ChunkPos.pack(cx, cz), -1);
+        Chunk c = s < 0 ? null : chunks[s];
+        if (c == null) return "no blocks of this chunk";
+        return String.format(java.util.Locale.ROOT, "its blocks for %.1f s, %s", (net.minecraft.util.Util.getMillis() - c.appeared) / 1000.0,
+                (coverShown[(cz & 255) << 8 | (cx & 255)] & 255) == 255 ? "drawn" : coverShown[(cz & 255) << 8 | (cx & 255)] == 0 ? "not drawn" : "dissolving in");
+    }
+
     /** Forgets every chunk (a new world, a resource reload). */
     void clear() {
+        room = KEEP;
         for (int s : live) {
             Chunk c = chunks[s];
             if (c != null) release(c);
@@ -458,11 +487,19 @@ final class VoxelLayer implements AutoCloseable {
             // counting those drew most chunks for 2 ms more at the Roost; nor a timer: on a busy machine Sodium builds
             // late, and land it hadn't built stood as a hole). The chunks drawn hide per section (the section mask)
             if (far < realWithin - 2 && Math.max(Math.abs(ay), Math.abs(by)) < realWithin - 2
-                    && renderer.sectionsBuilt(c.cx, c.cz, c.groundY, c.maxY, levelMinY)) continue;
+                    && renderer.sectionsBuilt(c.cx, c.cz, c.groundY, c.maxY, levelMinY)) {
+                // (its far trees stay away without a frame between the two)
+                if (slice == null) renderer.clearing.real(c.cx, c.cz);
+                continue;
+            }
             boolean cached = horizon.cachedCity(ax, az, bx, bz);
-            int at = (c.cz & 255) << 8 | (c.cx & 255);
+            int at = (c.cz & 255) << 8 | (c.cx & 255), asked = 0;
             if (slice == null) {
-                if (near < COVER && hasLevel(c, near, far)) cover[at] = (byte) c.fade;
+                asked = renderer.clearing.asked(c.cx, c.cz);
+                if (near < COVER && hasLevel(c, near, far)) {
+                    cover[at] = (byte) c.fade;
+                    renderer.clearing.dissolving(c.cx, c.cz, c.fade);
+                }
                 if (!renderer.inView(ax, ay, az, bx, by, bz)) continue;
                 if (cached && horizon.serves(ax, ay, az, bx, by, bz)) continue;
             } else if (!cached || !slice.testAab(ax, ay, az, bx, by, bz)) {
@@ -509,7 +546,10 @@ final class VoxelLayer implements AutoCloseable {
                 p.quadsDrawn = quadsMark;
                 drawn = false;
                 capped = true;
-                if (slice == null) cover[at] = 0;
+                if (slice == null) {
+                    cover[at] = 0;
+                    if (near < COVER) renderer.clearing.ask(c.cx, c.cz, asked);
+                }
             }
             if (!drawn) continue;
             p.chunksDrawn++;

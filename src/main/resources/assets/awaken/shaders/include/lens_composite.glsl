@@ -826,7 +826,7 @@ void main() {
             if (made) lies = airBetween(pRel, vec4(F(36).w, F(37).w, f62.zw));
             float fog = lies * clamp((envEnd - 8.0) / rdEnd, 0.0, 1.0) * (1.0 - inside) * airK;
             if (made) {
-                c = airLay(c, fog, dirA, f22.xyz, hrA, rainA, h.a);
+                c = airLay(c, fog, pRel, f22.xyz, hrA, rainA, h.a);
             } else {
                 vec3 fc = airFog(dirA, f22.xyz, rainA);
                 // (how grey far land goes: the Air's own share, or in a land with its own sky the look's `hazeDesaturate`)

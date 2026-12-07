@@ -307,6 +307,7 @@ public final class FarSightClient {
             if (took && field.again) field.regenerate(p.ring, p.px, p.pz, cam.x, cam.z, level, workers);
             workers.recycle(p);
         }
+        field.forest.tend(horizon, cam.x, cam.z);
         // City Sight: the server's snapshots to the workers (the city before the nearer far land), their meshes up
         for (int i = 0; i < SNAPSHOTS_PER_FRAME; i++) {
             VoxelSnapshot snap = VoxelCapture.SNAPSHOTS.poll();
@@ -335,7 +336,10 @@ public final class FarSightClient {
             });
         }
         voxels.upload(VOXEL_UPLOAD_BYTES);
-        if (++tendTurn % 60 == 0) voxels.tend(cam.x, cam.z, VoxelCapture::forget);
+        if (++tendTurn % 60 == 0) {
+            voxels.tend(cam.x, cam.z, VoxelCapture::forget);
+            VoxelCapture.room = voxels.room();
+        }
         for (int i = 0; i < voxels.changed.size(); i++) {
             long k = voxels.changed.getLong(i);
             float ax = (float) (net.minecraft.world.level.ChunkPos.getX(k) * 16 - cam.x), az = (float) (net.minecraft.world.level.ChunkPos.getZ(k) * 16 - cam.z);
@@ -396,9 +400,12 @@ public final class FarSightClient {
         horizon.prepare(renderer, field, cam.x, cam.y, cam.z, e.getModelViewMatrix(), pixelsAt1, camFov, aspect, rd * 16, main.width, main.height, look);
         renderer.leaveServed(horizon);
         float voxelHaze = 1.5e-4f * (1f + 3f * mc.level.getRainLevel(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+        renderer.clearing(mc.level, mc.levelRenderer, cam.x, cam.y, cam.z, rd * 16);
         voxels.plan(renderer, cam.x, cam.y, cam.z, pixelsAt1, rd * 16, (partsOff & 256) == 0, voxelHaze, horizon);
         // the far land steps aside exactly where City Sight draws this frame
         voxels.cover();
+        // and its trees where the real ones are drawn, by it or by the game's own chunks
+        renderer.clear(cam.x, cam.z, rd * 16);
         horizon.planSlices(renderer, field, voxels, cam.x, cam.y, cam.z, rd * 16, zeroToOne);
         if ((partsOff & 2) != 0) {
             renderer.screen.treeDraws = 0;
@@ -521,7 +528,8 @@ public final class FarSightClient {
      * Lens's Air as the cached horizon checks it: how much of its fog the land wears, and the fog's colour toward the sun
      * and away from it. The colours and not the sun's place: at dusk they run through gold and violet in a few degrees, by
      * day they hardly move in an hour. A world with a sky of its own has the land's colours there; then the look's share of
-     * the fog, and its curve, which what the slices leave out goes by too.
+     * the fog, its curve, which what the slices leave out goes by too, and how blue the air is, which moves more
+     * than they do and moves what the fog hides.
      */
     private static void lensLook(float[] l, float[] lens) {
         java.util.Arrays.fill(l, 26, FarHorizon.LOOK, 0f);
@@ -542,6 +550,7 @@ public final class FarSightClient {
         l[40] = lens[FarTerrain.AIR_DESATURATE];
         l[41] = lens[FarTerrain.AIR_CURVE];
         l[42] = lens[FarTerrain.AIR_CURVE + 1];
+        l[43] = FarRenderer.blue(lens);
     }
 
     private static void fog(ViewportEvent.RenderFog e) {
@@ -589,13 +598,14 @@ public final class FarSightClient {
                 }))));
     }
 
-    /** Autopilot: {@code farsight on|off|status|debug <n>}. */
+    /** Autopilot: {@code farsight on|off|status|look|debug <n>}. */
     public static String autopilot(String arg) {
         String a = arg.trim();
         if (a.startsWith("debug")) {
             debug = a.length() > 5 ? Integer.parseInt(a.substring(5).trim()) : 0;
             return "debug view " + debug;
         }
+        if (a.equals("look")) return look();
         if (a.startsWith("wateredge")) return "water edges " + dev.awaken.turbo.wateredge.WaterEdge.autopilot(a.substring(9));
         if (a.startsWith("occlusion")) {
             String w = a.substring(9).trim();
@@ -642,10 +652,42 @@ public final class FarSightClient {
             case "status" -> {
             }
             default -> {
-                return "unknown: " + arg.trim() + " (on|off|setting|status|debug <n>|part <name> on|off)";
+                return "unknown: " + arg.trim() + " (on|off|setting|status|look|debug <n>|part <name> on|off)";
             }
         }
         return status();
+    }
+
+    /**
+     * {@code farsight look}: the far land the camera looks at, where it is, what draws it, and why and when its trees last
+     * changed. A tree that comes and goes while this says nothing changed is a fault in the drawing, not in what stands.
+     */
+    private static String look() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!drawing() || field == null) return "not drawing";
+        var camera = mc.gameRenderer.mainCamera();
+        Vec3 eye = camera.position();
+        var dir = camera.forwardVector();
+        double far = -1;
+        for (double s = 16; s < 4000 && far < 0; s += s < 1000 ? 4 : 16) {
+            double g = dev.awaken.core.api.FarGround.ground((int) Math.floor(eye.x + dir.x() * s), (int) Math.floor(eye.z + dir.z() * s));
+            if (!Double.isNaN(g) && eye.y + dir.y() * s <= g) far = s;
+        }
+        if (far < 0) return "no land there within 4 km";
+        int x = (int) Math.floor(eye.x + dir.x() * far), z = (int) Math.floor(eye.z + dir.z() * far);
+        StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.0f blocks away at %d, %d. City Sight has %s.", far, x, z, voxels.describe(x >> 4, z >> 4)));
+        boolean any = false;
+        for (int r = dev.awaken.farsight.FarTrees.FIRST_RING; r <= dev.awaken.farsight.FarTrees.LAST_RING && !any; r++) {
+            int pb = Rings.patchBlocks(r), px = Math.floorDiv(x, pb), pz = Math.floorDiv(z, pb);
+            if (!field.forest.shown(r, px, pz)) continue;
+            out.append(" Far trees: ring ").append(r).append(", ").append(field.forest.describe(r, px, pz)).append('.');
+            any = true;
+        }
+        if (!any) out.append(" No far trees stand there yet.");
+        int gone = renderer.clearing.gone(x >> 4, z >> 4);
+        if (gone > 0) out.append(gone == 255 ? " The real trees are drawn there, so the far ones are hidden."
+                : String.format(Locale.ROOT, " The far ones are %d%% out of the real ones' way.", gone * 100 / 255));
+        return out.toString();
     }
 
     static String status() {
@@ -672,6 +714,7 @@ public final class FarSightClient {
                 voxels.meshed.get() == 0 ? 0.0 : voxels.meshNanos.get() / 1e6 / voxels.meshed.get(), voxels.empty.get(), voxels.chunksDrawn, voxels.quadsDrawn, voxels.commands(),
                 (field.memoryBytes() + renderer.memoryBytes() + voxels.memoryBytes() + horizon.memoryBytes()) >> 20) + FarNear.status() + voxels.quadsStatus() + horizon.status() + split
                 + (renderer.fogged() ? String.format(Locale.ROOT, " fog=[share %.2f step %.3f scale %.0f]", FarTerrain.air()[FarTerrain.AIR_SHARE], FarTerrain.air()[FarTerrain.AIR_CURVE], FarTerrain.air()[FarTerrain.AIR_CURVE + 1]) : " fog=own")
-                + String.format(Locale.ROOT, " veiled=%d/%d pieces", renderer.screen.veiledPieces, renderer.screen.pieces) + voxels.reachStatus();
+                + String.format(Locale.ROOT, " veiled=%d/%d pieces", renderer.screen.veiledPieces, renderer.screen.pieces) + voxels.reachStatus()
+                + field.forest.status() + " crowded_out=" + voxels.crowdedOut;
     }
 }

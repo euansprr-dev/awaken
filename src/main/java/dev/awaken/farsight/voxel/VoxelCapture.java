@@ -40,6 +40,8 @@ public final class VoxelCapture {
     private static boolean started;
     /** Kept chunks within this of the player are read back from disk (under the client's keep, 1.9 km). */
     static final double FROM_DISK = 1700;
+    /** And within this: nearer than where the client had to let chunks go for want of room. */
+    public static volatile double room = Double.MAX_VALUE;
     private static int lastDiskTick = Integer.MIN_VALUE;
     /** Snapshots read back from disk this session (status). */
     public static final AtomicInteger fromDisk = new AtomicInteger();
@@ -168,7 +170,7 @@ public final class VoxelCapture {
         if (now - lastDiskTick >= 200 && !overworld.players().isEmpty()) {
             lastDiskTick = now;
             var p = overworld.players().getFirst().position();
-            VoxelDisk.of(overworld).around(p.x, p.z, FROM_DISK, key -> {
+            VoxelDisk.of(overworld).around(p.x, p.z, Math.min(FROM_DISK, room), key -> {
                 synchronized (PENDING) {
                     // taken from the server, or about to be: the world's own copy wins
                     return CITY.contains(key) || LOADED.contains(key);
