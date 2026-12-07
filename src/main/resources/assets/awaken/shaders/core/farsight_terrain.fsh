@@ -16,6 +16,12 @@
 //   patches at the edge; scree and bare rock by slope; badlands strata; water with shallows; forest floor under crowns.
 // - Light: the game's sky light, a warm key where the sun reaches past the ridges and a cool shade where it doesn't.
 // - Air: farsight_air.glsl. Under the real chunks it stays hidden, where they are there, dithering in at their edge.
+// - Detail follows the fog (SPEC §22 "One air to the horizon"): under the fog made for Far Sight a pixel gives up its blocks
+//   for their average as the fog hides them (`veil`, by the fog on it), and where they are hidden whole the walk, the
+//   grain and the patches aren't worked out at all. Colour by colour it is the mean of what it replaces, so nothing
+//   changes but the detail, and the shape of the land (the mesh, the snow line, the light) stays to the horizon.
+//   VEILED: the same shader for pieces that are past all of that (FarRenderer.veiled), with nothing of it compiled in and
+//   no discard. It must give what this gives at veil 1, so write every step by `veil`, never by the define.
 
 uniform sampler2D LightSampler;
 uniform sampler2D ChunkSampler;     // which real chunks the client has (64x64, chunk coordinate masked to 63)
@@ -56,6 +62,11 @@ vec3 band(float y) {
     return c[int(floor(farHash(ivec2(int(floor(y / 2.0)), 77)) * 8.0))];
 }
 
+// and behind the fog (veil) their average
+vec3 strata(float y, float veil) {
+    return veil < 1.0 ? mix(band(y), vec3(0.600, 0.388, 0.264), veil) : vec3(0.600, 0.388, 0.264);
+}
+
 // smooth value noise in 0..1 (the snow line's wander, the patches at the snow's edge)
 float valueNoise(vec2 world, float cell, int seed) {
     vec2 u = world / cell;
@@ -76,11 +87,13 @@ float snowLine(vec2 world, vec2 g) {
 
 // how much snow lies on a top at height y: the alpine line and the game's cold line, each broken into patches over a
 // band (drifts reaching down, bare ground reaching up), never one hard line
-float snowOn(vec2 world, float y, vec2 g, float slope, float alpine) {
-    float patch = (valueNoise(world, 24.0, 5) - 0.5) * 14.0 + (valueNoise(world, 7.0, 9) - 0.5) * 6.0;
+// (behind the fog, veil, the patches' average: the same band, graded)
+float snowOn(vec2 world, float y, vec2 g, float slope, float alpine, float veil) {
+    float patch = veil < 1.0 ? ((valueNoise(world, 24.0, 5) - 0.5) * 14.0 + (valueNoise(world, 7.0, 9) - 0.5) * 6.0) * (1.0 - veil) : 0.0;
+    float edge = mix(1.5, 7.0, veil), coldEdge = mix(1.5, 5.0, veil);
     float snow = 0.0;
-    if (alpine > 0.0) snow = alpine * smoothstep(-1.5, 1.5, y + patch - snowLine(world, g));
-    snow = max(snow, smoothstep(-1.5, 1.5, vCold + patch * 0.7));
+    if (alpine > 0.0) snow = alpine * smoothstep(-edge, edge, y + patch - snowLine(world, g));
+    snow = max(snow, smoothstep(-coldEdge, coldEdge, vCold + patch * 0.7));
     // snow slides off steep faces
     return snow * (1.0 - smoothstep(SNOW_SLOPE - 0.1, SNOW_SLOPE + 0.25, slope));
 }
@@ -91,14 +104,22 @@ float snowOn(vec2 world, float y, vec2 g, float slope, float alpine) {
 // the stored colour, the biome's × 0.62. The floor lies `depth` blocks down along the view ray, so it shifts as the
 // camera moves as the real one does: blocks of sand, gravel in the deep, seagrass in patches, anchored to the world.
 // Under the real water's surface (its floor's section out of Sodium's reach) the floor alone: the real surface lies over it.
-vec3 seaFloor(vec3 water, vec2 world, vec3 d, float depth, bool underRealSurface) {
+// Behind the fog (veil) it is the floor's average.
+vec3 seaFloor(vec3 water, vec2 world, vec3 d, float depth, bool underRealSurface, float veil) {
     float facing = max(-d.y, 0.03);
     vec2 floorXZ = world + d.xz / facing * depth;
     ivec2 fb = ivec2(floor(floorXZ));
-    float patches = valueNoise(vec2(fb) + 0.5, 7.0, 41), pebble = farHash(fb * 5 + ivec2(13, 7));
+    float patches = 0.5, pebble = 0.5, meadow = 0.0;
+    if (veil < 1.0) {
+        patches = valueNoise(vec2(fb) + 0.5, 7.0, 41);
+        pebble = mix(farHash(fb * 5 + ivec2(13, 7)), 0.5, veil);
+        meadow = step(0.62, patches);
+        patches = mix(patches, 0.5, veil);
+    }
+    meadow = mix(meadow, 0.31, veil);
     vec3 sand = vec3(0.80, 0.75, 0.58), gravel = vec3(0.50, 0.49, 0.46), grass = vec3(0.20, 0.38, 0.17);
     vec3 bed = mix(sand, gravel, smoothstep(9.0, 18.0, depth + 6.0 * (patches - 0.5)));
-    bed = mix(bed, grass, step(0.62, patches) * smoothstep(2.0, 5.0, depth) * (1.0 - smoothstep(14.0, 22.0, depth)));
+    bed = mix(bed, grass, meadow * smoothstep(2.0, 5.0, depth) * (1.0 - smoothstep(14.0, 22.0, depth)));
     bed *= 0.85 + 0.3 * pebble;
     // lit by the sky light under that much water, as a share of the open sky's (the light comes at the end)
     vec3 open = texture(LightSampler, vec2(0.5, 15.5) / 16.0).rgb;
@@ -186,6 +207,8 @@ void main() {
     // water where it's cold enough to snow is frozen over, as the chunks freeze it: ice, never open water with its floor
     // showing (frozen rivers' indigo water drew far valleys purple and see-through, Euan 2026-10-26)
     bool frozen = water && (flags & 2) != 0;
+    bool keptUnder = false;
+#ifndef VEILED
     // under the real chunks it stays hidden, but only where they are drawn: where they are loaded (a fresh teleport, a
     // fast flight) and in a section Sodium draws (farRealSection: seen from high up, the sea floor falls out of its reach
     // well inside the horizontal render distance); far water keeps to its own floor's reach,
@@ -212,7 +235,7 @@ void main() {
     // distance's outer band, where a real floor can be missing: nearer, the real floor is always drawn, and far water
     // there would show as boxes on the city's canals
     bool surface = abs(facet.y) > 0.97 * length(facet) && horizontal > FarDepth.z - 80.0;
-    bool underReal = !(water && surface && FarFog.z >= FarFog.w), keptUnder = false;
+    bool underReal = !(water && surface && FarFog.z >= FarFog.w);
     if (farRealSection(reach)) {
         ivec2 chunk = (FarCamInt.xz >> 4) + ivec2(floor(rel / 16.0));
         if (texelFetch(ChunkSampler, chunk & 63, 0).r > 0.5) {
@@ -228,6 +251,16 @@ void main() {
             keptUnder = true;
         }
     }
+    // how far this pixel's blocks have gone behind the fog (0 all there, 1 only their average shows), and its trees
+    float veil = 0.0, treeless = 0.0, hides = farHides(horizontal);
+    if (hides > 0.0) {
+        float hidden = airBetween(vRel, farCurve()) * hides;
+        veil = smoothstep(FarDetail.x, FarDetail.y, hidden);
+        treeless = smoothstep(FarDetail.z, FarDetail.w, hidden);
+    }
+#else
+    const float veil = 1.0, treeless = 1.0;
+#endif
     vec3 n = normalize(vNormal);
     vec2 g = -n.xz / max(n.y, 0.12);
     float slope = length(g);
@@ -241,11 +274,13 @@ void main() {
     // as the camera moves (narrower, a pixel jumps between a column's lit top and its shaded side: far slopes glitter);
     // between two widths each world cell of the wider one picks one, anchored to the land, never a screen pattern
     // that crawls over it. Part "steady" off: the old pixel-wide columns, screen-dithered (to measure the difference).
-    float level;
-    if ((int(FarCam.y) & 32) != 0) {
+    float level, lf = clamp(log2(max(footprint * 3.0, 1.0)), 0.0, 6.0);
+    if (veil >= 1.0) {
+        level = lf;
+    } else if ((int(FarCam.y) & 32) != 0) {
         level = clamp(log2(max(footprint * 1.3, 1.0)) + bayer4(gl_FragCoord.xy) - 0.5, 0.0, 6.0);
     } else {
-        float lf = clamp(log2(max(footprint * 3.0, 1.0)), 0.0, 6.0), base = floor(lf);
+        float base = floor(lf);
         float pick = farHash(ivec2(floor(rel / exp2(base + 1.0))) * 3 + ivec2(31, 77));
         level = min(base + (pick < lf - base ? 1.0 : 0.0), 6.0);
     }
@@ -253,7 +288,7 @@ void main() {
     Hit hit;
     hit.ok = false;
     hit.below = 0.0;
-    if (!water) hit = columns(vRel, g, w);
+    if (!water && veil < 1.0) hit = columns(vRel, g, w);
     vec3 pos = hit.ok ? normalize(vRel) * hit.t : vRel;
     vec3 face = hit.ok ? hit.n : n;
     // a column's side is lit by the way the slope faces, not by the axis its column happens to show: a steep slope's
@@ -268,11 +303,14 @@ void main() {
     // filtered texture would
     float drop = max(-dir.y, 0.0), rise = max(g.x * dir.x, 0.0) + max(g.y * dir.z, 0.0);
     float fine = hit.ok ? 1.0 - smoothstep(1.0, 3.0, w * min(drop, rise) / max(across, 1e-6)) : 0.0;
-    float share = drop / max(drop + rise, 1e-6), riser = max(w * slope, 1e-3);
+    // (behind the fog, the average everywhere; a little of it to the tops, where the slope is seen along its face and
+    // neither share says anything)
+    if (!water) fine = max(fine, veil);
+    float share = (drop + 0.01 * veil) / max(drop + rise + 0.01 * veil, 1e-6), riser = max(mix(w, exp2(lf), veil) * slope, 1e-3);
     float y = pos.y + FarFog.z;
     vec2 world = vec2(FarCamInt.xz) + pos.xz + FarCam.xz;
     ivec2 blk = hit.ok ? hit.cell : FarCamInt.xz + ivec2(floor(rel));
-    float grain = farHash(blk * 7 + ivec2(int(floor(y)), 3));
+    float grain = veil < 1.0 ? mix(farHash(blk * 7 + ivec2(int(floor(y)), 3)), 0.5, veil) : 0.5;
 
     // the top's material, as the chunks choose it (the real chunks' colour where seen)
     vec3 top = vColor;
@@ -285,29 +323,40 @@ void main() {
     if (frozen) {
         top = ICE * (0.92 + 0.16 * grain);
     } else if (water) {
-        if ((int(FarCam.y) & 128) == 0) top = seaFloor(top, world, normalize(vRel), depth, keptUnder);
+        if ((int(FarCam.y) & 128) == 0) top = seaFloor(top, world, normalize(vRel), depth, keptUnder, veil);
     } else {
         float jag = 0.25 * (grain - 0.5);
         // the rock of the biome this block stands in: where biomes meet, block by block, each biome's share its odds
         // (never one rock per triangle: a border across a steep face drew grey spikes, Euan 2026-10-26)
-        float pick = farHash(blk * 13 + ivec2(int(floor(y)), 41));
         float r0 = vRocks.x, r1 = r0 + vRocks.y, r2 = r1 + vRocks.z, r3 = r2 + vRocks.w;
-        int ri = pick < r0 ? 0 : pick < r1 ? 1 : pick < r2 ? 2 : pick < r3 ? 3 : 4;
-        vec3 STONE = ROCKS[ri];
+        vec3 STONE = vec3(0.0);
+        float bare = 0.0;   // plain stone, whose slopes have scree
+        if (veil < 1.0) {
+            float pick = farHash(blk * 13 + ivec2(int(floor(y)), 41));
+            int ri = pick < r0 ? 0 : pick < r1 ? 1 : pick < r2 ? 2 : pick < r3 ? 3 : 4;
+            STONE = ROCKS[ri];
+            bare = float(ri == 0);
+        }
+        if (veil > 0.0) {
+            vec3 mean = ROCKS[0] * r0 + ROCKS[1] * vRocks.y + ROCKS[2] * vRocks.z + ROCKS[3] * vRocks.w + ROCKS[4] * max(1.0 - r3, 0.0);
+            STONE = mix(STONE, mean, veil);
+            bare = mix(bare, r0, veil);
+        }
         if (!generated) {
             rock = smoothstep(ROCK_SLOPE - 0.2, ROCK_SLOPE + 0.1, slope + jag);
-            float scree = smoothstep(SCREE_SLOPE - 0.15, SCREE_SLOPE + 0.1, slope + jag) * (1.0 - rock) * float(ri == 0);
+            float scree = smoothstep(SCREE_SLOPE - 0.15, SCREE_SLOPE + 0.1, slope + jag) * (1.0 - rock) * bare;
             vec3 plain = mix(mix(top, SCREE, scree * 0.85), STONE, rock * 0.9);
             vec3 own = mix(top, STONE, 0.6 + 0.4 * rock);
-            vec3 banded = badlands > 0.0 ? mix(top, band(y), smoothstep(0.5, 1.2, slope) * 0.85) : top;
+            vec3 banded = badlands > 0.0 ? mix(top, strata(y, veil), smoothstep(0.5, 1.2, slope) * 0.85) : top;
             top = mix(mix(plain, own, stony), banded, badlands);
         }
         // forests: the floor under them takes the crowns' tint (the trees themselves stand on it)
         if (density > 0.0) top = mix(top, vCrown.rgb * (0.8 + 0.3 * grain), density * 0.6 * (1.0 - rock));
         // past a few hundred blocks the drawn trees thin to dots and a forest is its canopy: crowns over every face
         // of the slope, risers too, speckled crown by crown, so forested far slopes read as forest, not as bare terraces
-        canopy = density * (1.0 - rock) * smoothstep(600.0, 2400.0, horizontal);
-        if (!generated) snow = snowOn(world, y, g, slope, alpine);
+        // (and wherever the fog has taken the trees)
+        canopy = density * (1.0 - rock) * max(smoothstep(600.0, 2400.0, horizontal), treeless);
+        if (!generated) snow = snowOn(world, y, g, slope, alpine, veil);
     }
     bool grassy = top.g > top.r * 1.05 && top.g > top.b && rock < 0.5;
     // a column's side: stone, sand, snow blocks and the like are the same all through; under grass, dirt with the
@@ -316,10 +365,10 @@ void main() {
     float snowLip = 0.22 + 0.6 * alpine * float(!grassy);
     vec3 side = grassy ? mix(DIRT, top * 0.9, mix(step(hit.below, 0.19), min(0.19 / riser, 1.0), fine)) : top;
     side = mix(side, SNOW, snow * mix(step(hit.below, snowLip), min(snowLip / riser, 1.0), fine));
-    if (badlands > 0.0 && !generated) side = mix(side, band(y), badlands);
+    if (badlands > 0.0 && !generated) side = mix(side, strata(y, veil), badlands);
     vec3 above = mix(top, SNOW, snow);
     if (canopy > 0.0) {
-        float crownGrain = farHash(blk * 5 + ivec2(17, int(floor(y / 3.0))));
+        float crownGrain = veil < 1.0 ? mix(farHash(blk * 5 + ivec2(17, int(floor(y / 3.0)))), 0.5, veil) : 0.5;
         vec3 crown = vCrown.rgb * (0.72 + 0.4 * crownGrain);
         side = mix(side, crown, canopy * 0.9);
         above = mix(above, crown, canopy * 0.9);

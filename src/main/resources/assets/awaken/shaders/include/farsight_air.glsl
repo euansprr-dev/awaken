@@ -1,7 +1,7 @@
 // AWAKEN Far Sight 2: the air between the camera and far ground, shared by the terrain and the trees. Aerial perspective
 // from an exponential atmosphere at real scale (density FarAir.x per block at sea level, scale height FarAir.y: low, so
 // valleys hold more haze than ridges and ranges stand out layer by layer), bluer by day, sun-coloured toward the sun; then the game's own weather fog (rain, a gate's fog) and the horizon melting into the sky.
-// While Lens's Air is on it is the Air's own fog instead, the very one the real chunks get (farAir).
+// While Lens's Air is on it is the fog made for Far Sight instead, the very one the real chunks get (farAir).
 // Needs minecraft:fog.glsl and awaken:farsight.glsl.
 
 // the few frame values lens_air.glsl's sky and fog read (Lens's texels 22 to 27), from Far Sight's own frame block
@@ -81,19 +81,17 @@ vec3 farOwnAir(vec3 c, vec3 rel) {
     return mix(c, FogColor.rgb, fog * FogColor.a);
 }
 
-// Under Lens's Air (SPEC §22 "One air to the horizon"): what lens_composite.glsl does to the real chunks beside this land,
-// step for step, so there is no line where they meet. First the game's weather fog in its own colour (the game has laid
-// it on the real chunks before Lens reads the frame), then the Air's fog: the same amount at the same distance, the land
-// a little greyer by it, then into the sky's colour that way. Far Sight's own aerial perspective and horizon are not laid
-// under it: airBetween holds them. The composite leaves this land's fog to this (it has no fog for far pixels), so it is
-// there before Lens trusts far depth, and a particle in front of a far hill isn't fogged as the hill.
+// Under Lens's Air (SPEC §22 "One air to the horizon"): the fog made for Far Sight, as lens_composite.glsl lays it on the
+// real chunks beside this land, step for step, so there is no line where they meet. First the game's weather fog in its
+// own colour (the game has laid it on the real chunks before Lens reads the frame), then the Air's (airBetween, airLay).
+// Far Sight's own aerial perspective and horizon are not laid under it: the curve holds them. The composite leaves this
+// land's fog to this (it has no fog for far pixels), so it is there before Lens trusts far depth, and a particle in front
+// of a far hill isn't fogged as the hill.
 vec3 farAir(vec3 c, vec3 rel) {
     if (FarLens.w <= 0.0) return farOwnAir(c, rel);
     float dist = length(rel);
     vec3 a = mix(c, FogColor.rgb, linear_fog_value(dist, FogEnvironmentalStart, FogEnvironmentalEnd) * FogColor.a);
-    float fog = airBetween(rel, airHour(FarLens.y), FarLensSky.w, FarLensFog.x, vec2(FarFog.y, FarLensFog.z));
-    a = mix(a, vec3(dot(a, vec3(0.2126, 0.7152, 0.0722))), mix(0.3, FarLensFog.y, FarLensLand.a) * fog);
-    a = mix(a, airFog(rel / max(dist, 1.0e-3), FarLens.xyz, FarLensSky.w), fog);
+    a = airLay(a, airBetween(rel, farCurve()), rel / max(dist, 1.0e-3), FarLens.xyz, airHour(FarLens.y), FarLensSky.w, FarLensFog.w);
     // (the Air gives way to the game's own fog: blindness, a boss's fog, a roof over the camera on Lite)
     return FarLens.w >= 1.0 ? a : mix(farOwnAir(c, rel), a, FarLens.w);
 }

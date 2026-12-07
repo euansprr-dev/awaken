@@ -80,7 +80,7 @@ final class FarHorizon implements AutoCloseable {
     }
 
     // what the light and air were when a slice was drawn: the look vector (FarSightClient#look), and how far each may drift
-    static final int LOOK = 42;
+    static final int LOOK = 43;
     private static final float[] TOLERANCE = {
             0.012f, 0.012f, 0.012f, 0.006f,          // sun direction (about 0.7 degrees), strength
             0.006f, 0.006f, 0.006f, 0.006f,          // sun colour, golden hour
@@ -94,7 +94,7 @@ final class FarHorizon implements AutoCloseable {
             0.006f, 0.006f, 0.006f,                  // and away from it
             0.006f, 0.006f, 0.006f,                  // a land's own sky
             0.006f, 0.006f, 0.006f,                  // and its horizon
-            0.004f, 0.004f};                         // the grade's haze, the look's desaturation
+            0.004f, 0.003f, 1f};                     // the look's desaturation; the fog's curve, its step and its scale
 
     // the panorama: one row of slices, colour and depth
     private GpuTexture colour, depth;

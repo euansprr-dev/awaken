@@ -818,15 +818,21 @@ void main() {
             // (Lite has no cover by the pixel: a camera under cover keeps the game's air for all it sees)
             float inside = P(21).r * (lensLite() ? 1.0 : 1.0 - lensOpen);
             float lies = 1.0 - (1.0 - near) * exp(-t * t * 3.2 * thin);
-            // (while Far Sight draws past the real chunks with the Air's own fog on its land, the one amount for both:
-            // frame texel 62 z, w, SPEC §22 "One air to the horizon")
+            // While Far Sight draws past the real chunks with the Air's fog on its land, the real chunks wear the fog made
+            // for it too, the one amount and the one colour for both (frame texels 62 z, w and 36, 37 w; SPEC §22 "One air
+            // to the horizon"). With Far Sight off, the Air's own fog as ever: all gone by the end of the real chunks.
             vec4 f62 = F(62);
-            if (f62.z > 0.0) lies = airBetween(pRel, hrA, rainA, P(24).r, f62.zw);
+            bool made = f62.z > 0.0;
+            if (made) lies = airBetween(pRel, vec4(F(36).w, F(37).w, f62.zw));
             float fog = lies * clamp((envEnd - 8.0) / rdEnd, 0.0, 1.0) * (1.0 - inside) * airK;
-            vec3 fc = airFog(dirA, f22.xyz, rainA);
-            // (how grey far land goes: the Air's own share, or in a land with its own sky the look's `hazeDesaturate`)
-            c = mix(c, mix(c, vec3(luma(c)), mix(0.3, h.a, airLand().a)), fog);
-            c = mix(c, fc, fog);
+            if (made) {
+                c = airLay(c, fog, dirA, f22.xyz, hrA, rainA, h.a);
+            } else {
+                vec3 fc = airFog(dirA, f22.xyz, rainA);
+                // (how grey far land goes: the Air's own share, or in a land with its own sky the look's `hazeDesaturate`)
+                c = mix(c, mix(c, vec3(luma(c)), mix(0.3, h.a, airLand().a)), fog);
+                c = mix(c, fc, fog);
+            }
         } else if (farTerrain && F(62).z > 0.0) {
             // Far Sight has laid the Air's fog on its land itself (farsight_air.glsl). Where that land has melted into the
             // sky, what follows treats it as the sky beside it, or the last ridge would keep an outline. (Its distance
