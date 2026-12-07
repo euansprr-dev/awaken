@@ -224,7 +224,9 @@ final class FarSightTests {
         // City Sight's mesher (SPEC §20) on a real chunk: a 4-block stone cube shows each face once (merged, whatever
         // the light), a slab its top half a block up, a one-block pillar its top; at level 1 (2-block cells) the cube
         // keeps its silhouette and the pillar, a quarter of its cells, thins out instead of swelling. A fence and a poppy
-        // go in level 0's detail run only (perf build C): the fence as its boxes, the poppy as its cross.
+        // go in level 0's detail run only (perf build C): the fence as its boxes, the poppy as its cross. So do tall grass and
+        // grown wheat, whole cubes by their outline (grey blocks over every far meadow, Euan 2026-12-07), and a vine on two
+        // walls, as its two sheets.
         // The Soft Land's pebbles and twigs are a few pixels' worth of stone: City Sight draws them as nothing (as their bounds they were
         // grey boxes over every far meadow, Euan 2026-10-27), its slabs as the slabs they are, a poppy still as its cross
         AwakenTests.register("farsight_voxels_ground_cover", 20, h -> {
@@ -354,12 +356,26 @@ final class FarSightTests {
             level.setBlockAndUpdate(new BlockPos(x0 + 10, y0, z0 + 2), Blocks.GRASS_BLOCK.defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(x0 + 10, y0 + 1, z0 + 2), Blocks.POPPY.defaultBlockState());
             int poppy = Block.BLOCK_STATE_REGISTRY.getId(Blocks.POPPY.defaultBlockState());
+            // (set without updates: nothing here to hold them up)
+            int as = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+            var tall = Blocks.TALL_GRASS.defaultBlockState();
+            var tallTop = tall.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            var wheat = Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
+            var vine = Blocks.VINE.defaultBlockState().setValue(net.minecraft.world.level.block.VineBlock.NORTH, true)
+                    .setValue(net.minecraft.world.level.block.VineBlock.WEST, true);
+            level.setBlock(new BlockPos(x0 + 6, y0, z0 + 1), tall, as);
+            level.setBlock(new BlockPos(x0 + 6, y0 + 1, z0 + 1), tallTop, as);
+            level.setBlock(new BlockPos(x0 + 6, y0, z0 + 3), wheat, as);
+            level.setBlock(new BlockPos(x0 + 8, y0, z0 + 4), vine, as);
+            byte byOutline = dev.awaken.farsight.voxel.VoxelKinds.kind(Block.BLOCK_STATE_REGISTRY.getId(tall));
+            h.assertTrue(byOutline == dev.awaken.farsight.voxel.VoxelKinds.SOFT, "tall grass outlines a whole cube: " + byOutline);
             // faces carry the light in front of them (a dark room's aren't drawn): the light first
             AwakenTests.awaitLight(h, new BlockPos(x0 - 2, y0, z0 - 2), new BlockPos(x0 + 10, y0 + 8, z0 + 8));
             LevelChunk chunk = level.getChunkAt(new BlockPos(x0, y0, z0));
             VoxelSnapshot snap = VoxelSnapshot.take(level, chunk);
             h.assertTrue(snap != null, "the chunk has blocks");
-            VoxelMesher mesher = new VoxelMesher(looks(poppy));
+            VoxelMesher mesher = new VoxelMesher(looks(poppy, Block.BLOCK_STATE_REGISTRY.getId(tall), Block.BLOCK_STATE_REGISTRY.getId(tallTop),
+                    Block.BLOCK_STATE_REGISTRY.getId(wheat)));
             long t0 = System.nanoTime();
             VoxelMesh mesh = mesher.mesh(snap, 7);
             double ms = (System.nanoTime() - t0) / 1e6;
@@ -378,19 +394,29 @@ final class FarSightTests {
             }
             // the detail run: the poppy's two diagonals and the fence's post, nothing of either among the faces
             int[] st = mesh.starts()[0], q0 = mesh.quads()[0];
-            int crosses = 0, posts = 0;
+            int crosses = 0, posts = 0, grass = 0, crop = 0, sheets = 0;
             for (int q = st[6]; q < st[7]; q++) {
                 int dir = q0[q * 4] >> 18 & 7, qx = (q0[q * 4] & 511) >> 4, qz = (q0[q * 4] >> 9 & 511) >> 4;
                 h.assertTrue((q0[q * 4 + 1] >>> 28 & 1) == 1, "a detail quad says so");
                 if (dir >= 6 && qx == lx + 10) crosses++;
                 else if (dir < 6 && qx == lx + 10 && qz == lz + 6) posts++;
+                // (a diagonal from the near corner starts at z, the other at z + 1)
+                if (dir >= 6 && qx == lx + 6 && qz - (dir - 6) == lz + 1) grass++;
+                if (dir >= 6 && qx == lx + 6 && qz - (dir - 6) == lz + 3) crop++;
+                if (qx == lx + 8 && qz == lz + 4) {
+                    h.assertTrue(dir >= 2 && dir < 6, "a vine's sheets show their sides, not their edges: " + dir);
+                    sheets++;
+                }
             }
+            h.assertTrue(grass == 4 && crop == 2, "tall grass and wheat as crosses: " + grass + " " + crop);
+            h.assertTrue(sheets == 4, "a vine on two walls, each sheet's two sides: " + sheets);
             h.assertTrue(crosses == 2, "the poppy as a cross: " + crosses);
             h.assertTrue(posts >= 5, "the fence's post, its sides and top: " + posts);
             for (int q = 0; q < st[6]; q++) {
                 int qx = (q0[q * 4] & 511) >> 4, qz = (q0[q * 4] >> 9 & 511) >> 4, y16 = q0[q * 4 + 1] & 16383;
                 h.assertTrue(!(qx == lx + 10 && qz == lz + 6 && y16 >= base && y16 < base + 16 && (q0[q * 4] >> 18 & 7) >= 2),
                         "the fence isn't among the faces");
+                h.assertTrue(!(qx == lx + 6 && (qz == lz + 1 || qz == lz + 3) && y16 > base), "a plant isn't among the faces, whatever its outline");
             }
             // kept on disk and read back, the same blocks and light
             try {
@@ -683,8 +709,8 @@ final class FarSightTests {
         });
     }
 
-    /** Plain looks for the mesher: a face is its block's id, untinted; {@code cross} is drawn as crossed quads. */
-    private static VoxelMesher.Looks looks(int cross) {
+    /** Plain looks for the mesher: a face is its block's id, untinted; {@code plants} are drawn as crossed quads. */
+    private static VoxelMesher.Looks looks(int... plants) {
         return new VoxelMesher.Looks() {
             @Override
             public int face(int id, int dir) {
@@ -702,8 +728,9 @@ final class FarSightTests {
             }
 
             @Override
-            public boolean cross(int id) {
-                return id == cross;
+            public int[] plant(int id) {
+                for (int p : plants) if (p == id) return new int[]{id & 0xFFFF, id & 0xFFFF};
+                return null;
             }
         };
     }

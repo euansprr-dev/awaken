@@ -103,7 +103,9 @@ vec3 farAir(vec3 c, vec3 rel) {
 // (none at noon, when the game's own face shading is all there is). ridgeLit: 1 lit, 0 behind a ridge.
 vec3 farLight(vec3 n, float ridgeLit) {
     const vec3 SHADE_TINT = vec3(0.86, 0.93, 1.14);
-    float face = (n.y + abs(n.x) * 0.6 + abs(n.z) * 0.8) / max(n.y + abs(n.x) + abs(n.z), 1e-3);
+    // (a face turned down is shaded a half, as the game does: without its own share the sum was nothing for one, and every
+    // underside came out black through any fog. Euan, 2026-12-07)
+    float face = (max(n.y, -0.5 * n.y) + abs(n.x) * 0.6 + abs(n.z) * 0.8) / max(abs(n.y) + abs(n.x) + abs(n.z), 1e-3);
     float low = FarSunColor.a;
     float away = (1.0 - smoothstep(-0.05, 0.2, dot(n, FarSun.xyz))) * low;
     float lit = ridgeLit * (1.0 - away);

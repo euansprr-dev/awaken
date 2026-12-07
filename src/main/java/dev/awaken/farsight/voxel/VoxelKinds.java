@@ -21,6 +21,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * torches, doors): under a pixel past the render distance, where a gap where they stand reads as the real one does,
  * the room behind, but kept as their own boxes (or, plants, a cross) for City Sight's detail run, drawn while blocks
  * are big enough to show them (when Sodium draws only the near chunks, SPEC §20 C).
+ *
+ * <p>This goes by a block's outline, which says nothing of a plant: tall grass outlines a whole cube, short grass nearly
+ * half of one. Whether a block is a standing plant its model says ({@link VoxelMesher.Looks#plant}), and the mesher
+ * takes one as thin whatever its outline.
  */
 public final class VoxelKinds {
     private VoxelKinds() {}
@@ -132,11 +136,29 @@ public final class VoxelKinds {
         }
         if (all.getYsize() <= 0.2 && all.getXsize() * all.getZsize() >= 0.8) return FLAT;
         if (water) return WATER;
+        // sheets lying on two or more of the block's walls (a vine round a corner, glow lichen): each its own, as their bounds
+        // are the whole block, a leafy cube beside the trunk (Euan, 2026-12-07)
+        java.util.List<AABB> sheets = shape.toAabbs();
+        if (sheets.size() > 1 && sheets.stream().allMatch(b -> sheet(pack(b)))) {
+            thin[0] = sheets.stream().mapToInt(VoxelKinds::pack).toArray();
+            return THIN;
+        }
         // a thin thing: its bounds, one box (a fence's post and rails as one board, a pane, a door): from where City Sight
         // draws it a fence's gaps are under a pixel, and each part its own box made a city's panes and fences most of its
         // quads (the first tour's flight over Carillon)
         thin[0] = new int[]{pack(all)};
         return THIN;
+    }
+
+    /** Whether a box is a sheet, a sixteenth thick (a vine on its wall, a pressure plate): its edges are nothing from afar. */
+    public static boolean sheet(int box) {
+        return x1(box) - x0(box) <= 1 || y1(box) - y0(box) <= 1 || z1(box) - z0(box) <= 1;
+    }
+
+    /** Whether the state stands in water (its model is under the surface City Sight draws). */
+    public static boolean inWater(int id) {
+        BlockState state = Block.BLOCK_STATE_REGISTRY.byId(id);
+        return state != null && state.getFluidState().getType().isSame(Fluids.WATER);
     }
 
     private static int pack(AABB b) {
