@@ -1,7 +1,6 @@
 package dev.awaken.arms;
 
 import dev.awaken.core.test.AwakenTests;
-import dev.awaken.core.api.Bodies;
 import dev.awaken.core.api.CoreApi;
 import dev.awaken.core.api.CreatureTag;
 import dev.awaken.core.api.CurveSaved;
@@ -118,7 +117,7 @@ final class CurveTests {
             z.damageCooldownTime = 0;
             z.setHealth(before);
             z.hurtServer(h.getLevel(), h.getLevel().damageSources().cactus(), (float) blow);
-            double lost = (before - z.getHealth()) / Bodies.wanted(z);
+            double lost = (before - z.getHealth()) / before; // of the bar: past vanilla's 1024 the blow is already divided by the bulk
             z.discard();
             return lost;
         } finally {

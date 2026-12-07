@@ -63,6 +63,7 @@ final class MobsTests {
         AwakenTests.register("mobs_scaling_maths", 40, h -> {
             h.assertTrue(Math.abs(MobScaling.healthMultiplier(17) - 2.275 * 7 / 7.5) < 1e-9, "health multiplier at lv17");
             h.assertTrue(Math.abs(MobScaling.damageMultiplier(150) - 7.0 * 1.48) < 1e-9, "damage multiplier at lv150");
+            h.assertTrue(Math.abs(MobScaling.damageMultiplier(150, MobRole.Role.BOSS) - 7.0 * 1.28) < 1e-9, "a Lord's at lv150");
             h.assertTrue(Math.abs(MobScaling.armorBonus(57) - 4.75) < 1e-9, "armour bonus at lv57");
             h.assertTrue(MobLoot.rankFor(0) == dev.awaken.progression.Rank.E && MobLoot.rankFor(57) == dev.awaken.progression.Rank.B
                     && MobLoot.rankFor(200) == dev.awaken.progression.Rank.SOVEREIGN, "rank for content level");

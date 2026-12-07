@@ -19,6 +19,11 @@ public final class GearCurve {
     /** The Longsword's blow at each rank as its tooltip says it (the player's 1 counted), now and before. */
     private static final double[] HIT = {5, 7, 10, 14, 19.5, 27}, HIT_BEFORE = {6.5, 7.5, 8.5, 9.5, 10.5, 11.5};
     private static final double[] MONSTER_DAMAGE = {1, 1, 1.08, 1.18, 1.26, 1.48};
+    /**
+     * The same for a Lord. Armour lets more of a big blow through, so at S, where the step is largest, the monsters' factor
+     * would take a Lord's heavy blow from under half of you to three fifths (SPEC §47.14's budget is half): this keeps its share.
+     */
+    private static final double[] LORD_DAMAGE = {1, 1, 1.08, 1.18, 1.26, 1.28};
     private static final double[] FOCUS = {0.06, 0.15, 0.25, 0.36, 0.48, 0.62}, FOCUS_BEFORE = {0.06, 0.09, 0.12, 0.15, 0.18, 0.22};
     /** Health a piece of armour of each rank adds (a full set: C 4, B 12, A 20, S 40). */
     private static final double[] PIECE_HEALTH = {0, 0, 1, 3, 5, 10};
@@ -94,6 +99,18 @@ public final class GearCurve {
 
     static double damageStep(int level, boolean on) {
         return on ? at(MONSTER_DAMAGE, level) : 1.0;
+    }
+
+    /** {@link #damage(int)} for a body of this role: a Lord's grows by its own column. */
+    public static double damage(int level, MobRole.Role role) {
+        return (1.0 + 0.04 * level) * damageStep(level, role, on());
+    }
+
+    static double damageStep(int level, MobRole.Role role, boolean on) {
+        return switch (role) {
+            case BOSS, BREAK, NIGHTMARE -> on ? at(LORD_DAMAGE, level) : 1.0;
+            default -> damageStep(level, on);
+        };
     }
 
     /**
