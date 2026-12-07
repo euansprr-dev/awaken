@@ -56,6 +56,7 @@ final class LensTests {
             h.assertTrue(wet[2] < 0.98f && Math.abs(wet[0] - wet[2]) < 0.12f, "rain: a cool grey");
             h.succeed();
         });
+        AwakenTests.register("lens_far_fog", 20, LensTests::farFog);
         AwakenTests.register("lens_rain_texture", 20, h -> {
             try (var stream = LensTests.class.getResourceAsStream("/assets/minecraft/textures/environment/rain.png")) {
                 h.assertTrue(stream != null, "the weather texture is packaged at vanilla's rain path");
@@ -87,6 +88,63 @@ final class LensTests {
                 h.fail("rain texture did not decode: " + ex.getMessage());
             }
         });
+    }
+
+    /**
+     * The fog made for Far Sight (SPEC §22 "One air to the horizon"): the CPU's layers are the shader's, and the curve does
+     * what it is for: near land clear, even steps to the horizon, whole at the end, low, and a tree one thing.
+     */
+    private static void farFog(GameTestHelper h) {
+        String glsl;
+        try (var in = LensTests.class.getResourceAsStream("/assets/awaken/shaders/include/lens_far_fog.glsl")) {
+            h.assertTrue(in != null, "the curve's shader side is packaged");
+            glsl = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException ex) {
+            h.fail("lens_far_fog.glsl did not read: " + ex.getMessage());
+            return;
+        }
+        String[] names = {"AIR_LOW", "AIR_LOW_HEIGHT", "AIR_HIGH_HEIGHT", "AIR_DEEP"};
+        float[] here = {LensFarFog.LOW, LensFarFog.LOW_HEIGHT, LensFarFog.HIGH_HEIGHT, LensFarFog.DEEP};
+        for (int i = 0; i < names.length; i++) {
+            var m = java.util.regex.Pattern.compile("\\b" + names[i] + " = (-?[0-9.]+)").matcher(glsl);
+            h.assertTrue(m.find() && Float.parseFloat(m.group(1)) == here[i], names[i] + " is the shader's");
+        }
+        h.assertTrue(LensFarFog.TREES_TO <= LensFarFog.DETAIL_TO, "the trees are gone by where the land gives up its blocks");
+        float[] day = new float[2], dusk = new float[2], wet = new float[2], thick = new float[2];
+        LensFarFog.curve(0.9f, 0f, 0f, 1f, day, 0);
+        LensFarFog.curve(0f, 0f, 0f, 1f, dusk, 0);
+        LensFarFog.curve(0.9f, 1f, 0f, 1f, wet, 0);
+        LensFarFog.curve(0.9f, 0f, 0f, 2f, thick, 0);
+        float end = 14592f, before = 0f;
+        for (float d = 32f; d < end; d *= 2f) {
+            float f = level(day, end, d);
+            h.assertTrue(f > before && f < level(dusk, end, d) && level(dusk, end, d) < level(wet, end, d), "thicker by distance, at dusk and in rain, at " + d);
+            before = f;
+        }
+        h.assertTrue(level(day, end, 64f) < 0.25f && level(day, end, 4000f) > 0.8f && level(day, end, 4000f) < 0.9f, "near land clear, ridges still there at four kilometres");
+        h.assertTrue(level(day, end, end) == 1f && level(day, 3456f, 3456f) == 1f, "whole where the land ends, on both settings");
+        // twice as thick: what stood two kilometres off stands one off (the four blocks before it starts aside)
+        h.assertTrue(Math.abs(level(thick, end, 1004f) - level(day, end, 2004f)) < 0.002f, "a thickness brings it nearer");
+        float foot = up(day, end, 4000f, 0f), peak = up(day, end, 4000f, 250f), tree = up(day, end, 400f, 0f) - up(day, end, 400f, 20f);
+        h.assertTrue(foot - peak > 0.1f, "a mountain's feet go before its peak");
+        h.assertTrue(tree > 0f && tree < 0.03f, "a tree is one thing: " + tree);
+        // a box's nearest distance and its top never have more fog than a point on it (what isn't drawn is hidden)
+        float least = up(day, end, 3000f, 60f);
+        for (float y = -20f; y <= 60f; y += 20f) {
+            for (float d = 3000f; d <= 5000f; d += 500f) {
+                float far = LensFarFog.amount(day[0], day[1], end, 0f, (float) Math.hypot(d, y), d, y);
+                h.assertTrue(far >= least - 1.0e-5f, "the nearest and highest point has the least fog");
+            }
+        }
+        h.succeed();
+    }
+
+    private static float level(float[] curve, float end, float d) {
+        return up(curve, end, d, 0f);
+    }
+
+    private static float up(float[] curve, float end, float d, float y) {
+        return LensFarFog.amount(curve[0], curve[1], end, 0f, d, d, y);
     }
 
     /**

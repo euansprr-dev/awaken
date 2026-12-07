@@ -69,35 +69,24 @@ vec3 airFog(vec3 dir, vec3 sun, float rain) {
     return airSky(normalize(vec3(dir.x, max(dir.y, 0.0), dir.z) + vec3(1.0e-5, 0.0, 0.0)), sun, rain);
 }
 
-// One air to the horizon (SPEC §22): how much of the Air's fog lies between the eye and a point while Far Sight draws land
-// past the real chunks. The composite fogs the real chunks with this and Far Sight's own shaders fog its land with it
-// (farsight_air.glsl), so where one ends and the other begins the fog is one amount of one colour. Three parts:
-//   the near haze: it starts as the Air's own does without Far Sight (as thick a block, at every hour), but fills to a
-//     share of the picture and no more (over half by day, seven tenths at dusk, by night and in rain), since an
-//     exponential that never stops has hidden nearly everything a kilometre off;
-//   the far air: Far Sight's atmosphere at its real scale, so each ridge stands a little paler than the one before it;
-//   the horizon: the outer half of Far Sight's reach melts whole into the sky.
-// p: the point from the eye, so the distance is the straight line's, for a real block and a far one alike (the depth
-// along the view is up to 1.7 times shorter at the screen's corners, and a cached slice of far land has another view's).
-// hour: airHour. grade: the player's grade's haze (parameter texel 24 r). far: x where Far Sight's land ends (blocks over
-// the ground), y its air's thickness at the eye, per block.
-const float AIR_SCALE_HEIGHT = 500.0; // FarRenderer.AIR_SCALE_HEIGHT
+// The fog made for Far Sight (SPEC §22 "One air to the horizon"): how much of it lies on land past and before the real
+// chunks' end is lens_far_fog.glsl's; this is what it does to a colour, the composite's real chunks and Far Sight's own
+// land (farsight_air.glsl) through this one function, so nothing about it can differ where they meet.
+#include <awaken:lens_far_fog.glsl>
 
-// over the ground, how far land this far off has melted into the sky
-float airMelt(float ground, float end) {
-    float m = clamp(2.0 * ground / max(end, 1.0) - 1.0, 0.0, 1.0);
-    return m * m;
-}
+// the land's own colour goes before its shape does: by the square, so near land keeps its colour and a far ridge is grey
+const float AIR_GREYS = 0.85;
+// half way out the air is deeper and bluer than the pale sky at the horizon, as it is over real distance, so a ridge
+// stands against the next one; it comes back to the sky's own colour as the last of the land goes
+const vec3 AIR_DISTANT = vec3(0.86, 0.93, 1.04);
 
-float airBetween(vec3 p, vec3 hour, float rain, float grade, vec2 far) {
-    float d = length(p);
-    float dim = clamp(max(hour.y, hour.z * 0.85) + 0.5 * rain, 0.0, 1.0);
-    // (lying low, as the near haze does without Far Sight: whole at and under the eye's height, thinner well above it)
-    float lying = mix(0.62, 1.0, exp(-max(p.y - 16.0, 0.0) / 130.0));
-    float fill = mix(0.55, 0.70, dim);
-    float haze = fill * (1.0 - exp(-max(d - 4.0, 0.0) * (1.0 + 2.0 * grade) / (fill * mix(280.0, 150.0, dim)))) * lying;
-    float depth = far.y * d * (abs(p.y) < 1.0 ? 1.0 : AIR_SCALE_HEIGHT / p.y * (1.0 - exp(-p.y / AIR_SCALE_HEIGHT)));
-    return 1.0 - (1.0 - haze) * exp(-max(depth, 0.0)) * (1.0 - airMelt(length(p.xz), far.x));
+// c: the land's colour. fog: how much of it lies here. dir: toward the land. greys: in a land with a sky of its own, the
+// look's `hazeDesaturate` (there the fog is the land's own colour, with no blue laid in it)
+vec3 airLay(vec3 c, float fog, vec3 dir, vec3 sun, vec3 hour, float rain, float greys) {
+    float own = airLand().a;
+    c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), mix(AIR_GREYS * fog, greys, own) * fog);
+    float distant = hour.x * (1.0 - hour.y) * (1.0 - rain) * (1.0 - own) * (1.0 - smoothstep(0.55, 0.97, fog));
+    return mix(c, airFog(dir, sun, rain) * mix(vec3(1.0), AIR_DISTANT, distant), fog);
 }
 
 float airHash(vec3 p) {

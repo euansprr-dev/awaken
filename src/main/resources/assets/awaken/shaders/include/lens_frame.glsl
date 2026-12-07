@@ -20,7 +20,7 @@
 //        29 the development view of the Sun Pass's parts, lens_light.fsh; 30 to 33 the small shade's reach: how wide a
 //        light texel may be, in the art's pixels, where the contact shadows fade from and to, then the ambient shade;
 //        34 the edge's hold: how much of a contact shadow the screen can no longer see is let go each frame, 0 none
-//        kept)
+//        kept; 36 and 37 the fog made for Far Sight: its curve's step and its scale, with texel 62)
 //   48-59 dust and fog as air (hazeAir in lens_composite.glsl; LensClient.haze), up to three volumes, four texels each,
 //        filled from the first (a volume with no thickness ends the list):
 //        48 + 4k  its centre, camera-relative; w its density at the core, per block (0: none)
@@ -35,9 +35,9 @@
 //        (lens_composite.glsl torchShare, LensBlockLight): y how much of a placed light's share the shade leaves it (the
 //        day's share; 0: none, the light as it was), z the block light window's lowest y, w its trusted reach (0: none)
 //   62   the torches in the shade: x the lightmap's block factor, y the Brightness setting; one air to the horizon
-//        (lens_air.glsl airBetween, FarTerrain.airTaken): z where Far Sight's land ends, in blocks over the ground, while
-//        it draws with the Air's fog on it (0: it doesn't, and the Air's fog is as without it), w its air's thickness at
-//        the eye, per block
+//        (lens_far_fog.glsl airBetween, FarTerrain.airTaken): z where Far Sight's land ends, in blocks over the ground,
+//        while it draws with the Air's fog on it (0: it doesn't, and the Air's fog is as without it), w the eye's height
+//        over the fog's floor
 //   63   the torches in the shade: the block light window's chunk columns that hold any block light, sixteen bits a
 //        component as whole numbers, chunk slot (z & 7) * 8 + (x & 7) from x's bit 0
 

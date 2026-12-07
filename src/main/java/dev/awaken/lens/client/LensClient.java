@@ -423,9 +423,10 @@ public final class LensClient {
     // Pass holds to it, so open air hidden behind an eave's lip from below is not taken for solid
     private static @org.jspecify.annotations.Nullable Boolean forcedEaves;
 
-    // One air to the horizon (SPEC §22; lens_air.glsl airBetween): while Far Sight draws, the Air's fog is on its land too,
-    // and the real chunks and the far ones share one curve
+    // One air to the horizon (SPEC §22; LensFarFog, lens_far_fog.glsl): while Far Sight draws, the real chunks and its own land
+    // wear one fog made for it. Its thickness tried in play: how many times nearer everything in it comes (1 as built)
     private static @org.jspecify.annotations.Nullable Boolean forcedFarFog;
+    private static float farFogThick = 1f;
 
     // Torches in the shade (SPEC §22 "Torches in the shade"; lens_composite.glsl torchShare): by day the sun's shadow and
     // the ambient shade leave a placed light's share of a surface's light to it
@@ -548,16 +549,31 @@ public final class LensClient {
     }
 
     /**
-     * {@code /awaken lens farfog off|on|setting}: for A/B in play. Off, Far Sight's land keeps its own thin air and the
-     * Air's fog stops where the real chunks end, as before; on, the one fog goes on over both to the horizon.
+     * {@code /awaken lens farfog off|on|setting|<thickness>}: for A/B in play. Off, Far Sight's land keeps its own thin air,
+     * all its detail and all its trees, and the Air's fog stops where the real chunks end, as before; on, the fog made for
+     * Far Sight goes on over both to the horizon, and what it hides isn't drawn. A number is how thick it is: 1 as built,
+     * 2 brings everything in it twice as near, 0.5 half. "setting" is as built.
      */
     public static String farFog(String arg) {
-        forcedFarFog = switch (arg.trim()) {
-            case "on" -> Boolean.TRUE;
-            case "off" -> Boolean.FALSE;
-            default -> null;
-        };
+        String a = arg.trim();
+        switch (a) {
+            case "on" -> forcedFarFog = Boolean.TRUE;
+            case "off" -> forcedFarFog = Boolean.FALSE;
+            case "setting" -> {
+                forcedFarFog = null;
+                farFogThick = 1f;
+            }
+            default -> {
+                try {
+                    farFogThick = Math.clamp(Float.parseFloat(a), 0.1f, 10f);
+                    forcedFarFog = Boolean.TRUE;
+                } catch (NumberFormatException e) {
+                    return "far fog: off, on, setting, or a number for how thick (1 as built)";
+                }
+            }
+        }
         return "far fog " + (forcedFarFog != null ? (forcedFarFog ? "on" : "off: the Air's fog stops where the real chunks end, as before") : "on (built in)")
+                + (farFogThick != 1f ? ", " + farFogThick + " times as thick" : "")
                 + (FarTerrain.airEnd() > 0f ? ", on Far Sight's land now" : ", no far land wears it now");
     }
 
@@ -1075,7 +1091,7 @@ public final class LensClient {
         // the game's fog colour with the look's haze tint over it (SPEC §22 "The Air in other worlds")
         lensFrame.land(landColour(0, fogR), landColour(1, fogG), landColour(2, fogB), ownSky() ? 1f : 0f);
         // what Far Sight drew with, so the near fog follows the very curve its land has this frame
-        lensFrame.farFog(FarTerrain.airEnd(), FarTerrain.airAtEye());
+        lensFrame.farFog(FarTerrain.airEnd(), FarTerrain.airEye(), FarTerrain.air()[FarTerrain.AIR_CURVE], FarTerrain.air()[FarTerrain.AIR_CURVE + 1]);
         lensFrame.blocks(sunPass && sunHere && blocks != null ? LensBlocks.TRUSTED : 0f, blocks != null ? blocks.minY() : 0f);
         lensFrame.lit(litAir != null ? litAir.originX() : 0, litAir != null ? litAir.originY() : 0, litAir != null ? litAir.originZ() : 0,
                 rays && litAir.valid());
@@ -1130,7 +1146,7 @@ public final class LensClient {
         a[FarTerrain.AIR_LAND + 1] = landColour(1, fogG);
         a[FarTerrain.AIR_LAND + 2] = landColour(2, fogB);
         a[FarTerrain.AIR_OWN] = ownSky() ? 1f : 0f;
-        a[FarTerrain.AIR_GRADE] = LensGrades.shader()[8];
+        dev.awaken.lens.LensFarFog.curve(sunDir.y, rain, LensGrades.shader()[8], farFogThick, a, FarTerrain.AIR_CURVE);
         a[FarTerrain.AIR_DESATURATE] = graded[Look.HAZE_DESATURATE];
         a[FarTerrain.AIR_SHARE] = Math.clamp((envEnd - 8f) / Math.max(rdEnd, 16f), 0f, 1f) * (lit ? 1f : 1f - under);
     }

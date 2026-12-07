@@ -18,6 +18,15 @@ public final class LensAir {
         return a + (b - a) * t;
     }
 
+    /** The day's share by the sun's height (airHour's x), and dusk's and dawn's (its y: it peaks as the sun crosses the horizon). */
+    static float day(float sunY) {
+        return smooth(-0.06f, 0.30f, sunY);
+    }
+
+    static float dusk(float sunY) {
+        return smooth(-0.32f, -0.06f, sunY) * (1f - smooth(0.10f, 0.50f, sunY));
+    }
+
     /**
      * The sky at the horizon toward a compass heading, into {@code out} (r, g, b): the colour the Air's far fog has for
      * land seen that way. {@code hx, hz}: the heading, a unit vector on the ground. {@code sunX..Z}: toward the sun
@@ -25,8 +34,7 @@ public final class LensAir {
      */
     public static void horizon(float hx, float hz, float sunX, float sunY, float sunZ, float rain, float[] out) {
         // airHour: day, dusk or dawn, night
-        float day = smooth(-0.06f, 0.30f, sunY);
-        float dusk = smooth(-0.32f, -0.06f, sunY) * (1f - smooth(0.10f, 0.50f, sunY));
+        float day = day(sunY), dusk = dusk(sunY);
         float night = 1f - smooth(-0.26f, -0.02f, sunY);
         // toward the sun round the horizon, 0 away from it to 1 at it
         float flat = (float) Math.sqrt(sunX * sunX + sunZ * sunZ);
