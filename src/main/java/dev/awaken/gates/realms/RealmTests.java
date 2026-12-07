@@ -826,7 +826,7 @@ public final class RealmTests {
         // every open land that can roll, as its blueprint makes it, on gate seeds (hashed, as the Director's are) and at each of its
         // ranks in turn: nobody is put down in one that has no way laid through it (Euan, 7 Dec: "as long as they have direction")
         AwakenTests.register("realm_open_realms_lead", 6000, h -> {
-            int seeds = 10; // 60 on 7 Dec (SPEC §50.9): the Barrow alone takes a third of a second to draw
+            int seeds = 60;
             List<String> bad = new java.util.ArrayList<>();
             Map<String, Blueprint> bps = new java.util.TreeMap<>();
             net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener.scanDirectory(h.getLevel().getServer().getResourceManager(),
@@ -836,7 +836,8 @@ public final class RealmTests {
             if (bps.isEmpty()) h.fail("no open Realm is ready");
             for (var e : bps.entrySet()) {
                 int own = 0;
-                long drawn = 0, checked = 0;
+                long drawn = 0, checked = 0, slowest = 0;
+                int laid = 0;
                 List<Rank> ranks = java.util.Arrays.stream(Rank.values()).filter(r -> e.getValue().ranks().contains(r.label)).toList();
                 for (int i = 0; i < seeds; i++) {
                     long seed = dev.awaken.gates.world.Hash.mix(0x0DDL + i * 7919L);
@@ -846,6 +847,11 @@ public final class RealmTests {
                     long t1 = System.nanoTime();
                     boolean leads = Realms.leads(plan);
                     drawn += t1 - t0;
+                    slowest = Math.max(slowest, t1 - t0);
+                    // what was laid, as one number: a change that should only make it faster leaves it alone
+                    laid = laid * 31 + String.valueOf(plan.land().route()).hashCode();
+                    if (plan.land() instanceof dev.awaken.gates.realms.kit.KitLand k) for (var piece : k.pieces())
+                        if (piece instanceof dev.awaken.gates.realms.kit.piece.Hops hops) laid = laid * 31 + hops.stones.toString().hashCode();
                     checked += System.nanoTime() - t1;
                     if (leads) own++;
                     else plan = Realms.leading(e.getKey(), e.getValue(), rank, seed, RealmPlan.CURRENT_VERSION); // what a new gate there gets
@@ -855,8 +861,8 @@ public final class RealmTests {
                 }
                 // the second try is for the odd layout, not for a land that has lost its way
                 if (own * 3 < seeds * 2) bad.add(e.getKey() + " leads on only " + own + " of " + seeds + " of its own seeds");
-                dev.awaken.Awaken.LOG.info("[realms] leads: {} {} of {} on their own seed, {} ms to draw, {} ms to check", e.getKey(), own, seeds,
-                        drawn / 1_000_000 / seeds, checked / 1_000_000 / seeds);
+                dev.awaken.Awaken.LOG.info("[realms] leads: {} {} of {} on their own seed, {} ms to draw ({} at most), {} ms to check, laid {}", e.getKey(), own, seeds,
+                        drawn / 1_000_000 / seeds, slowest / 1_000_000, checked / 1_000_000 / seeds, Integer.toHexString(laid));
             }
             // layouts that had no way through on 7 Dec: a new gate there is given one that has
             record Odd(String id, Rank rank, long seed) {}
