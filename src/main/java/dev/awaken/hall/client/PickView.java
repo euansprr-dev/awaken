@@ -2,15 +2,21 @@ package dev.awaken.hall.client;
 
 import dev.awaken.arms.ArmsArmoury;
 import dev.awaken.arms.anvil.AnvilPayloads;
+import dev.awaken.arms.anvil.AnvilSong;
 import dev.awaken.arms.anvil.PickAnvil;
 import dev.awaken.arms.anvil.WarAnvil;
 import dev.awaken.arms.anvil.client.AnvilClient;
 import dev.awaken.arms.client.ArmouryCache;
 import dev.awaken.arms.net.ArmsPayloads;
+import dev.awaken.delve.forged.ForgedPicks;
+import dev.awaken.delve.forged.PickForged;
 import dev.awaken.delve.forged.PickForm;
 import dev.awaken.delve.forged.PickStats;
+import dev.awaken.hall.Compare;
 import dev.awaken.hall.HallNet;
+import dev.awaken.hearth.Upgrades;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -56,9 +62,10 @@ final class PickView extends CloseView {
     private List<FormattedCharSequence> blurb = List.of(), why = List.of();
     private final List<HallSpecial.Mark> marks = new ArrayList<>(4);
     private HallSpecial.@Nullable Mark overMark;
-    private final List<String[]> stats = new ArrayList<>(4);
-    private String compare = "";
-    private int compareColour = Stage.LABEL, whyColour = Stage.LABEL;
+    /** What it hits for (and a Mattock's way with earth), up beside the rank; speed and uses are the compare's. */
+    private String handling = "";
+    private final Ledger ledger = new Ledger();
+    private int whyColour = Stage.LABEL;
     private String needsHeading = "What it takes";
     private final List<Panel.Need> needs = new ArrayList<>(6);
     private int hoverNeed = -1;
@@ -217,12 +224,9 @@ final class PickView extends CloseView {
         blurb = s.wrap(Language.getInstance().getOrDefault("awaken.pick." + form.id + ".blurb"), TEXT_W, 3F);
 
         // what it digs: the rank's numbers through the form's, as the item's own rules have them (§49.3)
-        stats.clear();
-        stats.add(new String[] {HallSpecial.n(PickStats.speed(form, tier)), "Speed in rock"});
-        if (form == PickForm.MATTOCK) stats.add(new String[] {HallSpecial.n(PickStats.softSpeed(form, tier)), "Earth and wood"});
-        stats.add(new String[] {String.format(Locale.ROOT, "%,d", PickStats.baseUses(form, tier)), "Uses"});
-        stats.add(new String[] {HallSpecial.n(PickStats.damage(form, tier) + 1F), "Damage"});
-        compare(PickStats.speed(form, tier));
+        handling = (form == PickForm.MATTOCK ? "Earth and wood " + HallSpecial.n(PickStats.softSpeed(form, tier)) + ", " : "")
+                + "Damage " + HallSpecial.n(PickStats.damage(form, tier) + 1F);
+        compare(s, form, state);
         marks.clear();
         marks.addAll(HallPicks.marks(form));
 
@@ -242,25 +246,51 @@ final class PickView extends CloseView {
         nextName = col < PickLayout.COLS - 1 ? HallPicks.label(col + 1) : "";
     }
 
-    /** Against the pickaxe in your hand, by how fast each digs stone. */
-    private void compare(float speed) {
-        compare = "";
+    /** This pick against the one in your hand: speed in rock and uses, the rank's own and what smithing added (SPEC §52). */
+    private void compare(Stage s, PickForm form, int state) {
+        ledger.clear();
+        var here = dev.awaken.delve.forged.ForgedPicks.get(form, tier);
         ItemStack held = HallPicks.hand();
-        if (held.isEmpty() || !PickAnvil.isPick(held)) return;
-        if (held.getItem() == dev.awaken.delve.forged.ForgedPicks.get(HallPicks.form(col), tier)) {
-            compare = "This is the one in your hand.";
-            compareColour = Stage.LABEL;
-            return;
+        if (held.isEmpty() || !PickAnvil.isPick(held)) held = ItemStack.EMPTY;
+        boolean bare = held.isEmpty(), same = !bare && held.getItem() == here;
+
+        PickForged story = ForgedPicks.is(held) ? ForgedPicks.data(held) : null;
+        int mine = story == null ? 0 : story.temper();
+        int levels = Math.max(0, Math.max(AnvilSong.Quality.FLAWLESS.temper, mine) - (same ? mine : 0));
+        double speed = PickStats.speed(form, tier), uses = PickStats.baseUses(form, tier);
+        double step = PickStats.TEMPER[1]; // a level of Temper on a pick: this share more speed and uses
+
+        Compare.Part mySpeed = null, myUses = null;
+        if (!bare) {
+            double rock = held.getDestroySpeed(Blocks.STONE.defaultBlockState());
+            double worked = story == null ? 1 : PickStats.smithSpeed(story) * (story.tally().keen() > 0 ? PickStats.KEEN : 1);
+            mySpeed = new Compare.Part(rock, rock * (worked - 1));
+            Integer kind = held.getPrototype().get(DataComponents.MAX_DAMAGE);
+            int own = kind == null ? held.getMaxDamage() : kind;
+            myUses = new Compare.Part(own, held.getMaxDamage() - own);
         }
-        float delta = speed - held.getDestroySpeed(Blocks.STONE.defaultBlockState());
-        String on = held.getHoverName().getString();
-        if (Math.abs(delta) < .05F) {
-            compare = "The same speed in rock as your " + on + ".";
-            compareColour = Stage.LABEL;
+        ledger.rows(List.of(
+                new Ledger.Measure("Speed in rock", 1, false, same ? null : new Compare.Part(speed, 0), speed * step * levels, mySpeed, "digs faster", "digs slower"),
+                new Ledger.Measure("Uses", 250, true, same ? null : new Compare.Part(uses, 0), uses * step * levels, myUses, "lasts longer", "wears out sooner")),
+                "This one", same ? ItemStack.EMPTY : new ItemStack(here), bare ? "Yours" : "In hand", held);
+
+        // the anvil raising or remaking the one in your hand keeps what's in it
+        boolean carried = !same && !bare && !HallPicks.rows(col, tier).isEmpty();
+        String forging = state == HallNet.SHAPE || state == HallNet.MADE ? "" : "Forge it well and it comes out {tempered} too.";
+        if (carried && mine > 0) forging = "Working yours into this keeps its {Temper}.";
+        if (!bare && ForgedPicks.is(held) && ForgedPicks.blunt(held)) forging = "Yours is blunt, so it barely digs until you dress it.";
+        if (same) {
+            ledger.say(s, "This is the one in your hand. " + (mine > 0 ? "It's at {Temper " + Upgrades.roman(mine) + "}." : "It has no {Temper} yet."));
+        } else if (bare) {
+            ledger.say(s, forging);
         } else {
-            compare = (delta > 0F ? "+" : "") + HallSpecial.n(delta) + " speed on your " + on;
-            compareColour = delta > 0F ? Stage.GOOD : Stage.BAD;
+            ledger.say(s, ledger.judged("pick", mine > 0 ? "you {tempered} it" : "of how it was smithed", forging));
         }
+
+        if (!bare) ledger.noteYours(held.getHoverName().getString() + (mine > 0 ? ", Temper " + Upgrades.roman(mine) : ""));
+        ledger.note("Each level of Temper makes a pick " + Math.round(step * 100) + "% faster and gives it " + Math.round(step * 100) + "% more uses.");
+        ledger.note("A good forging gives it some: Fine is Temper I, Masterwork II, Flawless III. "
+                + "Your Forge at home sets how far; without a Forge room it stops at I.");
     }
 
     private void actions(Stage s, HallNet.Wall w, int state, List<AnvilPayloads.Option> rows, ArmsPayloads.@Nullable ArmouryDetail here) {
@@ -335,24 +365,12 @@ final class PickView extends CloseView {
         int colour = 0xFF000000 | Stage.RANK[tier];
         float y = PANEL_Y0 + 22F;
         s.text(eyebrow, X, y, 3F, colour);
+        s.fitted(handling, RIGHT, y + 6F, TEXT_W - s.width(eyebrow, 3F) - 18F, 2F, Stage.EDGE, 1);
         y += 36F;
         float wide = s.titleWidth(name, nameSize);
         s.glow(X + wide / 2F, y + 12F * nameSize, wide / 2F + 40F, 22F * nameSize, Stage.RANK[tier], .22F);
         s.title(name, X, y, nameSize, Stage.TITLE);
         y += 26F * nameSize + 4F;
-        y = Panel.lines(s, blurb, y, blurb.size(), Stage.LABEL) + 16F;
-
-        float x = X;
-        for (String[] st : stats) {
-            float column = Math.max(s.width(st[0], 5F), s.width(st[1], 2F));
-            s.text(st[0], x, y, 5F, Stage.TITLE);
-            s.text(st[1], x, y + 44F, 2F, Stage.EDGE);
-            x += column + 30F;
-        }
-        y += 72F;
-        if (!compare.isEmpty()) y += Math.max(32F, s.fitted(compare, X, y, TEXT_W, 3F, compareColour, -1) + 2F);
-        y += 8F;
-
         // the action zone stands at the bottom; everything else fits above it
         float bottom = PANEL_Y1 - 22F, subTop = bottom - 36F;
         boolean hasSubs = !subs.isEmpty();
@@ -361,6 +379,12 @@ final class PickView extends CloseView {
         float whyTop = actionTop - 12F - why.size() * 30F;
         // what it takes needs its row; the line under it saying where a material comes from moves to a tip when there's no room
         float needTop = whyTop - 8F - (needs.isEmpty() ? 0F : Panel.needsHeight(needs.size()) - Panel.SOURCE_H);
+
+        boolean showWords = y + ledger.height() + ledger.wordsHeight() <= needTop;
+        float under = needTop - y - ledger.height() - (showWords ? ledger.wordsHeight() : 0F);
+        // the blurb gives way before a mark does
+        if (blurb.size() * 30F + 12F + 40F + marks.size() * 30F <= under) y = Panel.lines(s, blurb, y, blurb.size(), Stage.LABEL) + 12F;
+        y = ledger.draw(s, y, showWords, mx, my, fly >= 1F, dt) + 4F;
 
         // what sets it apart: as many marks as fit above what it takes, never one cut in half
         overMark = null;
@@ -410,20 +434,9 @@ final class PickView extends CloseView {
         }
         pendingFor = Math.max(0F, pendingFor - dt);
         if (!roomy && hoverNeed >= 0) Panel.sourceTip(s, needs.get(hoverNeed), y + 34F + (needs.size() + Panel.across(needs.size()) - 1) / Panel.across(needs.size()) * Panel.NEED_H);
-        if (overMark != null) tip(s, overMark.says(), mx, my);
+        if (overMark != null) Panel.tip(s, List.of(overMark.says()), mx, my);
+        ledger.tip(s, mx, my);
         g.pose().popMatrix();
-    }
-
-    /** The whole sentence of a mark, by the pointer. */
-    private static void tip(Stage s, String says, float mx, float my) {
-        List<FormattedCharSequence> tip = s.wrap(says, 520F, 2F);
-        float tw = 0F;
-        for (FormattedCharSequence l : tip) tw = Math.max(tw, s.font.width(l) * s.snap(2F));
-        float th = tip.size() * 21F + 18F, tx = Math.min(mx + 18F, Stage.W - tw - 34F), ty = Math.min(my + 20F, Stage.H - th - 8F);
-        s.g.nextStratum();
-        s.fill(tx, ty, tx + tw + 24F, ty + th, 0xF50F1724);
-        s.outline(tx, ty, tx + tw + 24F, ty + th, 1, 0x997FC3FF);
-        for (int i = 0; i < tip.size(); i++) s.text(tip.get(i), tx + 12F, ty + 10F + i * 21F, 2F, Stage.TITLE);
     }
 
     private void primaryButton(Stage s, float mx, float my, float dt) {

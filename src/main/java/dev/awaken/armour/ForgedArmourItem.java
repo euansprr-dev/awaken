@@ -29,6 +29,12 @@ public class ForgedArmourItem extends Item implements dev.awaken.core.api.Lastin
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.Entity owner,
+                              net.minecraft.world.entity.@org.jspecify.annotations.Nullable EquipmentSlot slot) {
+        dev.awaken.core.api.Lasting.raiseOld(stack);
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext ctx, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
         dev.awaken.core.api.Lasting.tooltip(stack, false, out);
         out.accept(Component.literal(set.rank.label + "-rank " + set.archetype.label + " armour · " + set.setName).withColor(set.rank.colour));
