@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worth Opening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* one world: a gate at night. Wide text column, mock-ups break out to full width. */
+  --ink:#11141b; --panel:#1a1f29; --raise:#232a36; --line:#313a49; --text:#e9e4d6; --dim:#9da6b3;
+  --gold:#e3b657; --bad:#e2685a; --warn:#e0a14a; --good:#7fc48a;
+  --g1:#8d9197; --g2:#c98a4b; --g3:#f2c94c; --g4:#b98cff; --g5:#ff8a5c;
+  --display:"Pixelify Sans","Courier New",monospace; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --u:3px; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--text);font:17px/1.55 var(--body)}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 80px;display:flex;flex-direction:column;gap:44px}
+h1{font:700 44px/1.05 var(--display);margin:0;color:var(--gold);text-wrap:balance}
+h2{font:700 27px/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+h3{font:700 18px/1.2 var(--body);margin:0}
+p{margin:0;max-width:68ch} .dim{color:var(--dim)} .lead{font-size:20px}
+section{display:flex;flex-direction:column;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--bad);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.tile b{font:700 34px/1 var(--display);font-variant-numeric:tabular-nums} .tile.w{border-left-color:var(--warn)} .tile.g{border-left-color:var(--good)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;font-size:13.5px;letter-spacing:.03em;text-transform:uppercase}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid currentColor}
+.pill.bad{color:var(--bad)} .pill.warn{color:var(--warn)} .pill.good{color:var(--good)} .pill.plain{color:var(--dim)}
+.chests{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:12px}
+.chest{background:linear-gradient(#161b25,#0d1016);border:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.chest canvas{width:100%;max-width:190px;image-rendering:pixelated}
+.chest .nm{font:700 19px/1.1 var(--display)} .chest small{color:var(--dim);font-size:14px;line-height:1.35}
+.far{background:#0a0c11;border:1px solid var(--line);padding:8px 12px} .far canvas{width:100%;image-rendering:pixelated;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.seg label{font:600 15px var(--body);color:var(--text);background:var(--raise);border:1px solid var(--line);padding:7px 13px;cursor:pointer}
+button:hover,.seg label:hover{border-color:var(--gold)} button:focus-visible,.seg input:focus-visible+label,.slot:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.seg{display:inline-flex} .seg input{position:absolute;opacity:0} .seg input:checked+label{background:var(--gold);color:#17130a;border-color:var(--gold)}
+/* the gate chest screen, drawn in game units (--u) */
+.stage{background:radial-gradient(ellipse at 50% 30%,#273246,#0c0f15 70%);border:1px solid var(--line);padding:18px 8px;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:calc(var(--u)*176)}
+.glass{width:calc(var(--u)*176);background:rgba(18,24,34,.82);border:1px solid #5d7190;box-shadow:0 0 0 1px #0b0e14,0 12px 40px #000a;padding:calc(var(--u)*5);display:flex;flex-direction:column;gap:calc(var(--u)*3);font:500 calc(var(--u)*6) var(--display);user-select:none}
+.glass .ttl{display:flex;justify-content:space-between;align-items:baseline}
+.prize{display:flex;gap:calc(var(--u)*4);align-items:center;min-height:calc(var(--u)*22)}
+.grid{display:grid;grid-template-columns:repeat(9,calc(var(--u)*18));gap:0}
+.slot{width:calc(var(--u)*18);height:calc(var(--u)*18);border:1px solid #3a475b;background:#0f141d;position:relative;display:flex;align-items:center;justify-content:center;cursor:default;transition:transform .08s}
+.slot.has{cursor:pointer} .slot.has:hover{transform:translateY(calc(var(--u)*-1));border-color:var(--gold);background:#18202d;z-index:2}
+.slot.big{width:calc(var(--u)*22);height:calc(var(--u)*22);border-color:var(--gold)}
+.it{width:calc(var(--u)*12);height:calc(var(--u)*12);display:flex;align-items:center;justify-content:center;font:700 calc(var(--u)*5) var(--display);color:#0c0f15;box-shadow:inset 0 calc(var(--u)*-2) 0 #0003,inset 0 calc(var(--u)*1) 0 #fff4}
+.ct{position:absolute;right:1px;bottom:-1px;font-size:calc(var(--u)*5);color:#fff;text-shadow:1px 1px 0 #000}
+.fly{animation:fly .22s ease-in forwards} @keyframes fly{to{transform:translateY(calc(var(--u)*40)) scale(.4);opacity:0}}
+.stake{color:#e9a08f} .tip{min-height:1.5em;font:400 15px var(--body);color:var(--dim);text-align:center}
+.plate{font:500 16px var(--display);background:#0b0e14cc;border:1px solid #5d7190;padding:5px 12px;text-align:center}
+.plate i{font-style:normal;color:var(--gold)}
+#moment{width:100%;max-width:720px;image-rendering:pixelated;border:1px solid var(--line);background:#0a0c11}
+.beats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:720px;width:100%}
+.beats div{font-size:13.5px;color:var(--dim);border-top:3px solid var(--line);padding-top:5px} .beats div.on{color:var(--text);border-color:var(--gold)}
+.dec{display:flex;flex-direction:column;gap:10px}
+.d{background:var(--panel);border:1px solid var(--line);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+.d p{font-size:16px} .d .rec{color:var(--good);font-size:14px;font-weight:600}
+textarea{width:100%;min-height:150px;background:#0c0f15;color:var(--text);border:1px solid var(--line);font:14px/1.4 ui-monospace,Menlo,monospace;padding:10px}
+@media (max-width:820px){:root{--u:1.9px} .chests{grid-template-columns:repeat(2,1fr)} h1{font-size:34px} .d{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.fly{animation-duration:.01s}.slot{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:12px">
+  <p class="dim">AWAKEN · the loot plan · 7 December 2026 · for Euan to approve · nothing is built yet</p>
+  <h1>Worth Opening</h1>
+  <p class="lead">Opening a chest should be a small event you look forward to, and now and then a big one you remember. This page shows what chests pay today, the design I recommend, three things you can try, and twelve short decisions at the end.</p>
+</header>
+
+<section>
+  <h2>What I found</h2>
+  <p>I opened every loot table in the pack 4,000 times offline: vanilla's, ours and 22 mods', 1,521 tables. These are the three things that matter most.</p>
+  <div class="tiles">
+    <div class="tile"><b>833</b><h3>of our own loot tables are written the old way</h3><span class="dim">Minecraft 26.3 changed how a table says "give 5 to 10". Ours still use the 1.21 words, which the game now skips without complaint. Every find, hoard and living secret pays one of each thing. 789 are block drops, which I am passing to the manager.</span></div>
+    <div class="tile"><b>69</b><h3>tables in two mods are broken the same way</h3><span class="dim">Moog's Nether Structures and Formations Overworld. Their chests pay single plain items.</span></div>
+    <div class="tile w"><b>12</b><h3>mod chests near spawn pay more than a C-rank forge</h3><span class="dim">A Moog's tower chest averages one diamond piece. One of its treasure tables gives 1.7 diamond pieces and 1.3 netherite.</span></div>
+    <div class="tile g"><b>0</b><h3>of our chests hold anything with a name</h3><span class="dim">Outside precursor sites. The great things (Marked weapons, Lord weapons, pages) only come from kills, and arrive as a line of text.</span></div>
+  </div>
+  <p class="dim">The broken-table finding is read from the game's own code and reproduced in my roller. I have not seen it in game. The first test of Stage 0 settles it.</p>
+  <div class="scroll"><table>
+    <tr><th>Chest</th><th>What it really pays</th><th>Verdict</th></tr>
+    <tr><td>Gate cache</td><td>2 to 4 stacks of arrows, beef, bread, XP bottles, torches, plus essence. One click, no screen. The first player to click empties it for everyone.</td><td><span class="pill plain">plain</span></td></tr>
+    <tr><td>Gate Lord</td><td>Lord Heart, shards, a Marked weapon (60% at E down to 15% at A), the Lord's own weapon (35%). Dropped into the Satchel as text.</td><td><span class="pill good">good loot</span> <span class="pill warn">no moment</span></td></tr>
+    <tr><td>Our finds, hoards, living secrets</td><td>Written to pay emeralds, iron, diamonds, olden stone 14 to 36. Pay one of each.</td><td><span class="pill bad">broken</span></td></tr>
+    <tr><td>Precursor vaults, sky decks, halo</td><td>Core shard, circuits, a frame module at 4 to 25%, a scanner, jet boots.</td><td><span class="pill good">good</span></td></tr>
+    <tr><td>Vanilla, most</td><td>Food, ingots, a saddle. Enchanted books already become our pages.</td><td><span class="pill plain">plain</span></td></tr>
+    <tr><td>Vanilla end city, bastion, ancient city</td><td>About 2 enchanted diamond pieces a chest. Far away and late.</td><td><span class="pill good">fine as it is</span></td></tr>
+    <tr><td>Moog's towers, ships, Bountiful; Graveyard crypts</td><td>Mostly food and emeralds. About 12 treasure tables hand out diamond and netherite gear.</td><td><span class="pill plain">plain</span> <span class="pill warn">12 too rich</span></td></tr>
+    <tr><td>Moog's Nether, Formations Overworld</td><td>Single plain items, every chance passing.</td><td><span class="pill bad">broken</span></td></tr>
+    <tr><td>Alex's Caves, Dungeons and Taverns, trial chambers, Hopo</td><td>Their own materials, close to vanilla.</td><td><span class="pill good">leave</span></td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>The design in one line</h2>
+  <p class="lead">Found gives identity. The forge gives power.</p>
+  <p>The forge stays the only way to raise a weapon's tier. Chests give the things a forge cannot make: weapons that carry Marks, parts that carry a Mark, pages, and later heirlooms. And chests come in five grades you can tell apart by their shape.</p>
+</section>
+
+<section>
+  <h2>The five chests</h2>
+  <p>Drawn on the game's pixel grid, boxes only. Each step up is taller and gains a part, so you know what you are looking at before you reach it.</p>
+  <div class="chests" id="chests"></div>
+  <div class="far"><canvas id="far" width="400" height="56" aria-label="The five chests as dark outlines at a distance"></canvas></div>
+  <p class="dim">From across a dark room. The first two are just chests. From Gilded up the seam is lit, and the horns and the crown break the outline. No beams in the sky, no map markers: a Horned chest also hums when you are within 8 blocks.</p>
+  <div class="row"><span class="plate">Horned Chest <i>◆◆◆◆</i> · Epic<br><span class="dim">Sealed: ring the bell first</span></span><span class="plate">Gilded Chest <i>◆◆◆</i> · Rare<br><span class="dim">Yours to open · Mira has opened hers</span></span><span class="dim">The label you see when you look at one.</span></div>
+</section>
+
+<section>
+  <h2>Try the gate chest</h2>
+  <p>It opens like a chest. Your things are above, your Satchel below. Click a stack to take it, right-click to take one, or press Space for everything. Each player sees their own contents.</p>
+  <div class="row">
+    <span class="seg" role="radiogroup" aria-label="Chest grade">
+      <input type="radio" name="gr" id="gr2" value="2"><label for="gr2">Banded</label>
+      <input type="radio" name="gr" id="gr3" value="3" checked><label for="gr3">Gilded</label>
+      <input type="radio" name="gr" id="gr4" value="4"><label for="gr4">Horned</label>
+    </span>
+    <button id="reopen">Open a fresh one</button><button id="closeb">Close it (E)</button><button id="hit">A monster hits you</button><button id="partner">See Mira's chest</button>
+  </div>
+  <div class="stage" id="stage" tabindex="0" aria-label="Gate chest screen mock-up">
+    <div class="glass" id="glass"></div>
+    <div class="plate" id="label" hidden></div>
+    <div class="tip" id="tip">Hover a slot to read it.</div>
+  </div>
+  <p class="dim">The real panel is 176 game units wide and 150 tall, so it fits your GUI scale 9 screen (427 by 240) with room either side. If you close it with things left, they stay yours in that chest, and they are fetched for you when you walk out of the gate alive. If you die, they go with the Satchel.</p>
+</section>
+
+<section>
+  <h2>The moment of a great find</h2>
+  <p>First person, your own arm, the view held still. The first three of a grade play in full. After that it is short, but the prize always rises and is named. Pressing use again skips to the prize.</p>
+  <div class="row"><button id="playFull">Play the full opening (2.4 s)</button><button id="playShort">Play the short one (0.9 s)</button></div>
+  <canvas id="moment" width="360" height="200" aria-label="Storyboard of a Horned chest opening"></canvas>
+  <div class="beats" id="beats"><div>1 · Hand on the lid, light gathers</div><div>2 · The horns unlock</div><div>3 · The lid lifts, light spills</div><div>4 · The prize rises and is named</div><div>5 · The chest screen opens</div></div>
+  <p class="dim">A drawing of the timing, not of the final art. Sound is built from Minecraft's own chest, copper, amethyst and bell recordings. The Lord's hoard is this moment after the hardest fight: when a Gate Lord falls, a chest rises in the arena and the Lord's weapon comes out of it.</p>
+</section>
+
+<section>
+  <h2>What is inside</h2>
+  <div class="scroll"><table>
+    <tr><th>Find</th><th>What it is</th><th>New?</th></tr>
+    <tr><td>Marked weapon</td><td>A weapon with one or two of the 48 Marks. Today only from kills. Now also the prize of Gilded chests and up, in the style that place is home to.</td><td>exists</td></tr>
+    <tr><td><b>Fitting</b></td><td>The weapon part you asked for. A pommel, guard or wrap that carries one Mark. You fit it at the War Anvil to a weapon you forged, and that weapon gains the Mark. One per weapon. So you can find the Mark you want and put it on the style you play.</td><td><span class="pill good">new</span></td></tr>
+    <tr><td>Lord's weapon</td><td>Same odds as today, but it rises out of the hoard chest.</td><td>exists</td></tr>
+    <tr><td>Enchantment page, frame module, rope kit</td><td>As today, as prizes.</td><td>exists</td></tr>
+    <tr><td><b>Heirloom</b></td><td>A named thing with one use outside weapon power, found once, never forged. For example a key that opens one sealed chest without its deed, or a strap that saves your one best Satchel item when you die in a gate. Twelve in all, in the last stage, with their own page first.</td><td><span class="pill good">new, later</span></td></tr>
+  </table></div>
+  <div class="tiles">
+    <div class="tile g"><h3>Hour 2</h3><span class="dim">Your first Marked weapon and first Fitting. A Gilded chest is the event, and your first gate with a vault has one.</span></div>
+    <div class="tile g"><h3>Hour 10</h3><span class="dim">The Fitting with the Mark you want on the style you play. The Lord's weapon from its hoard. A Horned chest is the event.</span></div>
+    <div class="tile g"><h3>Hour 50</h3><span class="dim">Two-Mark weapons whose Marks work together, heirlooms you lack, your first Crowned chest.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>How long between great chests</h2>
+  <p>Simulated over 200,000 gates at each rank. Two quiet rules cap bad luck: five gates with no Horned chest makes the sixth gate's hoard Horned, and forty gates with no Crowned chest (from rank C) makes the next hoard Crowned.</p>
+  <div class="scroll"><table>
+    <tr><th>Gate rank</th><th>Chests a gate</th><th>Gilded a gate</th><th>Horned: usual wait</th><th>Worst with dice alone</th><th>Worst with the rule</th><th>Crowned: usual wait</th></tr>
+    <tr><td>E</td><td class="n">9.7</td><td class="n">1.2</td><td class="n">5 gates · 1.5 h</td><td class="n">61 gates</td><td class="n">6 gates</td><td class="n">none at E</td></tr>
+    <tr><td>D</td><td class="n">9.8</td><td class="n">1.4</td><td class="n">4 gates · 1.5 h</td><td class="n">60 gates</td><td class="n">6 gates</td><td class="n">49 h, a rare story</td></tr>
+    <tr><td>C</td><td class="n">12.3</td><td class="n">1.8</td><td class="n">3 gates · 1.3 h</td><td class="n">38 gates</td><td class="n">6 gates</td><td class="n">18 h</td></tr>
+    <tr><td>B</td><td class="n">12.3</td><td class="n">2.1</td><td class="n">2 gates · 1 h</td><td class="n">31 gates</td><td class="n">6 gates</td><td class="n">13.5 h</td></tr>
+    <tr><td>A</td><td class="n">14.8</td><td class="n">2.8</td><td class="n">2 gates · 1.1 h</td><td class="n">22 gates</td><td class="n">6 gates</td><td class="n">7 h</td></tr>
+    <tr><td>S</td><td class="n">14.8</td><td class="n">3.2</td><td class="n">2 gates · 1.3 h</td><td class="n">16 gates</td><td class="n">6 gates</td><td class="n">5 h</td></tr>
+  </table></div>
+  <p class="dim">In the open world the grade follows the place: small finds are Worn or Banded, precursor vaults Gilded, a climbed sky deck's inner seal Horned, a monument's heart Gilded or Horned, and one monument in twelve beyond 3,000 blocks holds a Crowned chest. I have no numbers yet for how often you pass each one. That stage starts by measuring it, aiming at a Gilded chest about every 30 minutes of travel and a Horned one every 2 to 3 hours.</p>
+</section>
+
+<section>
+  <h2>Lootr and the other mods</h2>
+  <p>Lootr stays for every plain chest of vanilla and the other mods, so you and your partner each get your own loot. Our own chests do the same thing themselves. A list made by the audit gives every other mod's chest a grade and one of three treatments.</p>
+  <div class="tiles">
+    <div class="tile g"><h3>Keep</h3><span class="dim">Nearly all of them. Untouched.</span></div>
+    <div class="tile"><h3>Mend · 69 tables</h3><span class="dim">The broken ones pay a table of ours of the same kind.</span></div>
+    <div class="tile w"><h3>Temper · about 12</h3><span class="dim">The too-rich ones near spawn become a Gilded or Horned chest of ours with a prize, not a free diamond kit.</span></div>
+    <div class="tile g"><h3>The stowaway</h3><span class="dim">Any chest anywhere can carry one thing of ours: essence, and now and then a Fitting. A mineshaft cart can surprise you too.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Stages</h2>
+  <div class="scroll"><table>
+    <tr><th>Stage</th><th>What you can play</th></tr>
+    <tr><td>0 · Mend</td><td>Our tables rewritten, a test that guards them, Lootr's settings, the two broken mods mended. Finds and hoards pay what they were written to pay.</td></tr>
+    <tr><td>1 · The gate chest</td><td>Five grades in gates, the screen, your own contents, leftovers fetched, the opening moment, the Lord's hoard chest, Marked weapons and pages as prizes.</td></tr>
+    <tr><td>2 · The world's chests</td><td>Measure the world, then our own places get graded chests, each great one sealed by a deed.</td></tr>
+    <tr><td>3 · Fittings</td><td>The weapon parts and fitting them at the War Anvil.</td></tr>
+    <tr><td>4 · The pack's chests</td><td>The temper list, the stowaway, rich mod chests take our look.</td></tr>
+    <tr><td>5 · Heirlooms</td><td>The first six, a Finds page in the Journal, display in the Hall of Arms.</td></tr>
+  </table></div>
+  <p class="dim">Each stage has its own switch. Existing worlds: every new gate has the new chests at once, world chests change only where nobody has opened them, and nothing you own changes.</p>
+</section>
+
+<section>
+  <h2>Twelve decisions</h2>
+  <p>Each has my recommendation chosen already. Change what you disagree with, then copy the answers into the chat. Or just say "all yes".</p>
+  <div class="dec" id="dec"></div>
+  <div class="row"><button id="copy">Copy my answers</button><span class="dim" id="copied"></span></div>
+  <textarea id="out" readonly aria-label="Your answers as text"></textarea>
+</section>
+</main>
+<script>
+// ---------- pixel chests ----------
+const G=[null,
+ {nm:'Worn Chest',r:'Common',c:'--g1',d:'Grey wood, an iron latch.'},
+ {nm:'Banded Chest',r:'Uncommon',c:'--g2',d:'Two bronze bands and a round lock.'},
+ {nm:'Gilded Chest',r:'Rare',c:'--g3',d:'Arched lid, gold corners, a lit seam.'},
+ {nm:'Horned Chest',r:'Epic',c:'--g4',d:'Two horns, a seam that breathes, a low hum.'},
+ {nm:'Crowned Chest',r:'Legendary',c:'--g5',d:'A crown of five tines, a seal shard turning above it.'}];
+function chest(c,g,ox,oy,s,o){o=Object.assign({lid:0,horn:0,glow:1,flat:null,t:0},o);
+  const R=(x,y,w,h,col)=>{c.fillStyle=o.flat||col;c.fillRect(ox+x*s,oy+y*s,w*s,h*s)};
+  const L=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(ox+x*s,oy+y*s,w*s,h*s)}; // light, never flattened
+  const wood=['','#6a5b4b','#7c5a39','#5a4630','#3a3140','#2c2833'][g],dark=['','#4c4136','#5b4129','#3f3122','#272130','#1c1a22'][g];
+  const seam=['','','','#fff0a0','#c9a4ff','#ffd0a8'][g],up=Math.round(o.lid*5);
+  if(g==5){R(3,29,26,3,'#3a3644');R(5,27,22,2,'#4a4556')}
+  R(6,17,20,g==5?10:11,wood);R(6,22,20,1,dark);R(6,17,1,11,dark);R(25,17,1,11,dark);
+  if(g>=3&&o.glow>0){c.globalAlpha=o.glow;L(6,16-up,20,1+up,seam);if(up>0){L(8,10-up,16,6,seam)}c.globalAlpha=1}
+  const ly=11-up-(g>=3?1:0);                     // lid
+  R(6,ly+(g>=3?1:0),20,g>=3?5:5,wood);if(g>=3)R(8,ly,16,1,wood);R(6,ly+(g>=3?5:4),20,1,dark);
+  if(g==1){R(15,14-up,2,5,'#9aa0a6')}
+  if(g==2){R(9,ly,2,5,'#c98a4b');R(21,ly,2,5,'#c98a4b');R(9,17,2,11,'#c98a4b');R(21,17,2,11,'#c98a4b');R(15,15-up,3,3,'#e6b877')}
+  if(g>=3){const m=g==3?'#f2c94c':g==4?'#8d8799':'#f4d77a';R(6,ly+1,2,2,m);R(24,ly+1,2,2,m);R(6,26,2,2,m);R(24,26,2,2,m);R(15,ly+3,2,3,m)}
+  if(g==4){const b='#e8dcc0',b2='#bfb193',k=Math.round(o.horn*2);          // horns step outward as they unlock
+    R(5-k,ly-2,3,3,b);R(3-k,ly-5,3,4,b);R(2-k,ly-8,2,4,b2);R(24+k,ly-2,3,3,b);R(26+k,ly-5,3,4,b);R(28+k,ly-8,2,4,b2)}
+  if(g==5){const m='#f4d77a';[[7,3],[11,5],[15,8],[19,5],[23,3]].forEach(([x,h],i)=>{const k=Math.round(o.horn*(i==2?0:i<2?-1:1));R(x+k,ly-h,2,h,m)});
+    const b=Math.round(Math.sin(o.t*2)*1);c.globalAlpha=o.glow;L(15,ly-15+b,2,1,'#ffb089');L(14,ly-14+b,4,2,'#ff8a5c');L(15,ly-12+b,2,1,'#ffb089');c.globalAlpha=1}
+}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const cw=document.getElementById('chests');
+for(let g=1;g<=5;g++){const d=document.createElement('div');d.className='chest';
+  d.innerHTML=`<canvas width="32" height="34" aria-label="${G[g].nm}"></canvas><div class="nm" style="color:${css(G[g].c)}">${G[g].nm}</div><small>${'◆'.repeat(g)} · ${G[g].r}<br>${G[g].d}</small>`;
+  cw.appendChild(d);chest(d.firstChild.getContext('2d'),g,0,2,1,{})}
+{const c=document.getElementById('far').getContext('2d');c.fillStyle='#0d1017';c.fillRect(0,0,400,56);c.fillStyle='#141923';c.fillRect(0,48,400,8);
+ for(let g=1;g<=5;g++)chest(c,g,(g-1)*80+24,16,1,{flat:'#05070a',glow:g>=3?1:0})}
+
+// ---------- the gate chest screen ----------
+const ITEMS={ess:['Essence shards','#6fd3c1','Es'],arw:['Arrows','#c9c2ae','Ar'],beef:['Cooked beef','#b0694a','Bf'],xp:['Bottles of XP','#b8e36a','Xp'],bone:['Old bone (this gate\'s material)','#e6e0cf','Bn'],
+ tor:['Torches','#f0b54a','To'],core:['Core shard','#7fb3ff','Cs'],pearl:['Ender pearls','#3aa58f','Ep'],pc:['Power Core','#ff9bd6','PC'],
+ fit:['Fitting: Wolf Pommel · carries the Mark Emberbrand. Fit it to a weapon you forged.','#f2c94c','Fi'],
+ page:['Enchantment page: Mending. Learned for good.','#d9c7ff','Pg'],
+ glaive:['Marked Glaive · Thornbite. In your hand: Gatewrought Glaive, no Marks.','#b98cff','Gl'],
+ twin:['Marked Twinblades · Thornbite and Last Breath. Two Marks.','#ff8a5c','Tw']};
+const ROLL={2:{pr:null,it:[['ess',6],['arw',12],['beef',4],['tor',8]]},
+ 3:{pr:['glaive',1],it:[['ess',9],['arw',14],['xp',3],['bone',5],['core',1]]},
+ 4:{pr:['twin',1],it:[['ess',14],['xp',5],['bone',7],['core',2],['pearl',3],['pc',1],['fit',1]]}};
+const MIRA={pr:['fit',1],it:[['ess',8],['beef',5],['xp',2],['page',1]]};
+let st={g:3,chest:[],prize:null,sat:[['ess',31],['arw',9],['bone',4]],open:true,mira:false};
+const $=id=>document.getElementById(id),glass=$('glass'),tip=$('tip'),label=$('label');
+function fresh(){const r=st.mira?MIRA:ROLL[st.g];st.chest=r.it.map(x=>x.slice());st.prize=r.pr&&r.pr.slice();st.open=true;draw()}
+function slot(e,big,where,i){const has=e&&e[1]>0,k=has?ITEMS[e[0]]:null;
+  return `<div class="slot ${big?'big':''} ${has?'has':''}" ${has?`tabindex="0" role="button" aria-label="${k[0]}" data-w="${where}" data-i="${i}"`:''}>${has?`<div class="it" style="background:${k[1]}">${k[2]}</div>${e[1]>1?`<span class="ct">${e[1]}</span>`:''}`:''}</div>`}
+function draw(){const left=st.chest.filter(e=>e[1]>0).length+(st.prize&&st.prize[1]>0?1:0),g=st.g;
+  glass.hidden=!st.open;label.hidden=st.open;
+  label.innerHTML=`${G[g].nm} <i>${'◆'.repeat(g)}</i>${g>2?' · '+G[g].r:''}<br><span class="dim">${left?left+(left==1?' thing':' things')+' left · yours when you walk out alive':'Emptied'}</span>`;
+  let cells='';for(let i=0;i<18;i++)cells+=slot(st.chest[i],0,'c',i);
+  let sat='';const last=st.sat.slice(-9);for(let i=0;i<9;i++)sat+=slot(last[i],0,'s',i);
+  const p=st.prize,pk=p&&p[1]>0?ITEMS[p[0]]:null;
+  glass.innerHTML=`<div class="ttl"><span style="color:${css(G[g].c)}">${st.mira?'Mira\'s ':''}${G[g].nm} ${'◆'.repeat(g)}${g>2?' · '+G[g].r:''}</span></div>`+
+   (g>2?`<div class="prize">${slot(p,1,'p',0)}<span>${pk?pk[0].split('.')[0].replace(' · ','<br>'):'<span class="dim">taken</span>'}</span></div>`:'')+
+   `<div class="grid">${cells}</div><div class="ttl"><span>Satchel · ${st.sat.length+20} stacks</span><button id="all" style="font:600 calc(var(--u)*5.2) var(--display);padding:calc(var(--u)*1.5) calc(var(--u)*4)">Take all · Space</button></div>`+
+   `<div class="grid">${sat}</div><div class="stake" style="font-size:calc(var(--u)*5)">Dying loses the Satchel</div>`;
+  $('all').onclick=takeAll}
+function give(key,n){const s=st.sat.find(e=>e[0]==key);if(s)s[1]+=n;else st.sat.push([key,n])}
+function take(w,i,one,el){const e=w=='p'?st.prize:st.chest[i];if(!e||e[1]<=0||w=='s')return;const n=one?1:e[1];
+  const fin=()=>{e[1]-=n;give(e[0],n);draw()};const it=el&&el.querySelector('.it');if(it&&!one){it.classList.add('fly');setTimeout(fin,200)}else fin()}
+function takeAll(){if(!st.open)return;const q=[...glass.querySelectorAll('.slot.has[data-w="c"]'),...glass.querySelectorAll('.slot.has[data-w="p"]')];
+  if(!q.length)return;q.forEach((el,k)=>setTimeout(()=>{const it=el.querySelector('.it');it&&it.classList.add('fly')},k*70));
+  setTimeout(()=>{st.chest.forEach(e=>{if(e[1]>0){give(e[0],e[1]);e[1]=0}});if(st.prize&&st.prize[1]>0){give(st.prize[0],st.prize[1]);st.prize[1]=0}st.open=false;draw();tip.textContent='Everything flew to the Satchel, the prize last, and the screen closed itself.'},q.length*70+220)}
+glass.addEventListener('click',e=>{const s=e.target.closest('.slot.has');if(s)take(s.dataset.w,+s.dataset.i,false,s)});
+glass.addEventListener('contextmenu',e=>{const s=e.target.closest('.slot.has');if(s){e.preventDefault();take(s.dataset.w,+s.dataset.i,true,s)}});
+glass.addEventListener('mouseover',e=>{const s=e.target.closest('.slot.has');if(s){const en=s.dataset.w=='p'?st.prize:s.dataset.w=='c'?st.chest[+s.dataset.i]:st.sat.slice(-9)[+s.dataset.i];tip.textContent=ITEMS[en[0]][0]+(en[1]>1?' × '+en[1]:'')}});
+$('stage').addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();takeAll()}else if(e.key=='Enter'){const s=document.activeElement.closest&&document.activeElement.closest('.slot.has');if(s)take(s.dataset.w,+s.dataset.i,false,s)}else if(e.key.toLowerCase()=='e'||e.key=='Escape'){st.open=false;draw()}});
+document.querySelectorAll('input[name=gr]').forEach(r=>r.onchange=()=>{st.g=+r.value;st.mira=false;fresh();tip.textContent='A fresh '+G[st.g].nm+'.'});
+$('reopen').onclick=()=>{st.mira=false;fresh();tip.textContent='Rolled for you alone, from the gate\'s seed.'};
+$('closeb').onclick=()=>{if(st.open){st.open=false;draw();tip.textContent='Closed. Use the chest again and it opens at once, as you left it.'}else{st.open=true;draw();tip.textContent='Open again, no opening moment the second time.'}};
+$('hit').onclick=()=>{st.open=false;draw();tip.textContent='A hit closes the screen at once. Nothing you took is lost, and what is left stays yours.'};
+$('partner').onclick=()=>{st.mira=!st.mira;st.g=3;$('gr3').checked=true;fresh();tip.textContent=st.mira?'The same chest for Mira: her own stacks and her own prize. Nobody races.':'Back to yours.'};
+fresh();
+
+// ---------- the opening moment ----------
+const mc=$('moment').getContext('2d'),beats=[...$('beats').children];let raf=0;
+function frame(p,short){ // p: 0..1 through the moment
+  const b=short?[.15,.3,.5,.95,1]:[.17,.42,.6,.94,1],seg=i=>Math.max(0,Math.min(1,(p-(i?b[i-1]:0))/(b[i]-(i?b[i-1]:0))));
+  mc.fillStyle='#0b0e14';mc.fillRect(0,0,360,200);mc.fillStyle='#141a24';mc.fillRect(0,150,360,50);
+  const lid=seg(2),horn=seg(1),gl=.25+.75*Math.max(seg(0),lid);
+  if(lid>0){const g=mc.createRadialGradient(180,96,6,180,96,150);g.addColorStop(0,`rgba(185,140,255,${.5*lid})`);g.addColorStop(1,'rgba(185,140,255,0)');mc.fillStyle=g;mc.fillRect(0,0,360,200)}
+  chest(mc,4,116,40,4,{lid,horn,glow:gl});
+  const reach=seg(0),hy=200-reach*112+lid*26,hx=210;              // your arm, its own size, from the lower right
+  if(p<b[3]){mc.fillStyle='#c68f6c';mc.fillRect(hx,hy,28,200-hy);mc.fillStyle='#a8765a';mc.fillRect(hx+22,hy,6,200-hy);mc.fillStyle='#d9a380';mc.fillRect(hx-4,hy,36,12)}
+  const pr=seg(3);if(p>b[2]){const y=96-pr*28,tw=Math.cos(pr*Math.PI*2);mc.save();mc.translate(180,y);mc.scale(Math.abs(tw)*.8+.2,1);
+    mc.fillStyle='#d9d3e6';mc.fillRect(-2,-34,4,60);mc.fillStyle='#b98cff';mc.fillRect(-8,-44,16,14);mc.fillRect(-4,-50,8,6);mc.fillStyle='#f2c94c';mc.fillRect(-6,-30,12,4);mc.restore();
+    if(pr>.35){mc.globalAlpha=Math.min(1,(pr-.35)*3);mc.fillStyle='#e9e4d6';mc.font='700 15px "Pixelify Sans",monospace';mc.fillText('Marked Twinblades',226,34,126);mc.fillStyle='#b98cff';mc.font='500 13px "Pixelify Sans",monospace';mc.fillText('Thornbite · Last Breath',226,52,126);mc.globalAlpha=1}}
+  const on=p>=1?4:b.findIndex(x=>p<x);beats.forEach((d,i)=>d.classList.toggle('on',i==on));
+  if(p>=1){mc.fillStyle='rgba(18,24,34,.86)';mc.fillRect(96,118,168,70);mc.strokeStyle='#5d7190';mc.strokeRect(96.5,118.5,167,69);mc.fillStyle='#b98cff';mc.font='500 12px "Pixelify Sans",monospace';mc.fillText('Horned Chest ◆◆◆◆ · Epic',104,134);
+    for(let i=0;i<9;i++){mc.strokeStyle='#3a475b';mc.strokeRect(104.5+i*17,142.5,16,16);mc.strokeRect(104.5+i*17,159.5,16,16)}}
+}
+function play(short){cancelAnimationFrame(raf);const dur=(short?900:2400),t0=performance.now();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){frame(1,short);return}
+  (function step(now){const p=Math.min(1,(now-t0)/dur);frame(p,short);if(p<1)raf=requestAnimationFrame(step)})(t0)}
+$('playFull').onclick=()=>play(false);$('playShort').onclick=()=>play(true);
+document.fonts&&document.fonts.ready.then(()=>frame(.8,false));frame(.8,false);
+
+// ---------- decisions ----------
+const D=[['Build the graded chest with named finds (the whole design on this page), in the six stages.','yes'],
+ ['Five grades named Worn, Banded, Gilded, Horned, Crowned, with Common to Legendary beside them.','yes'],
+ ['Gate chest: take by hand or Space for all. What you leave is fetched when you walk out alive. (No means: left is lost.)','yes'],
+ ['Every player gets their own contents and their own prize, in gates and in the world.','yes'],
+ ['Weapon parts are Fittings: one Mark, fitted to a weapon you forged, one per weapon.','yes'],
+ ['Horned and Crowned chests are always sealed by a deed in their place.','yes'],
+ ['No beams or map markers. Outline, light and a hum only.','yes'],
+ ['The Lord\'s hoard becomes a chest that rises in the arena.','yes'],
+ ['Other mods: mend the broken, temper about twelve, leave the rest, add the stowaway.','yes'],
+ ['Pay for paintings of the five chests before building (image credits).','no'],
+ ['Opening moment: full the first three times a grade, short after, with a setting.','yes'],
+ ['Heirlooms as the last stage, with their own short page first.','yes']];
+const dec=$('dec');
+D.forEach(([t,r],i)=>{const n=i+1,d=document.createElement('div');d.className='d';
+  d.innerHTML=`<div><p><b>${n}.</b> ${t}</p><span class="rec">Recommended: ${r}</span></div><span class="seg" role="radiogroup" aria-label="Decision ${n}">
+  <input type="radio" name="d${n}" id="d${n}y" value="yes" ${r=='yes'?'checked':''}><label for="d${n}y">Yes</label><input type="radio" name="d${n}" id="d${n}n" value="no" ${r=='no'?'checked':''}><label for="d${n}n">No</label><input type="radio" name="d${n}" id="d${n}t" value="talk"><label for="d${n}t">Let's talk</label></span>`;
+  dec.appendChild(d)});
+function answers(){$('out').value='Loot plan answers\n'+D.map(([t],i)=>`${i+1}. ${document.querySelector(`input[name=d${i+1}]:checked`).value} — ${t}`).join('\n')}
+dec.addEventListener('change',answers);answers();
+$('copy').onclick=()=>{answers();try{navigator.clipboard.writeText($('out').value).then(()=>$('copied').textContent='Copied. Paste it into the chat.',()=>$('copied').textContent='Could not copy. Select the text below.')}catch(e){$('copied').textContent='Could not copy. Select the text below.'}};
+</script>
+</body>
+</html>
