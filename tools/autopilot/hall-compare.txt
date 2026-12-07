@@ -1,0 +1,122 @@
+# The Armoury's compare (SPEC §52, "The compare") with tempered gear worn: Euan's own case first (a Masterwork Bellguard
+# helmet against Beastbound's), a plain upgrade, a real downgrade (the only red), the tempered weapon and pick, and the
+# fullest panel at a Fitting Stand. At his screen's pixels (3840 x 2160 at GUI 9: needs a 1920 x 1080 point display,
+# tools/ci-retina's size) and then at a smaller window with the GUI on auto.
+# Run: tools/tour-ci.sh tools/autopilot/hall-compare.txt
+world hallcompare creative 4347
+waitworld
+wait 60
+cmd awaken opening skip
+wait 40
+cmd awaken powers starter 1
+screen close
+cmd gamerule send_command_feedback false
+cmd gamerule spawn_mobs false
+cmd gamerule advance_time false
+cmd weather clear 1000000
+cmd time set 6000
+window 1920 1080
+opt guiScale 9
+cmd awaken admin levels 13
+cmd awaken admin rankup
+cmd awaken hall pattern bellguard
+cmd awaken hall pattern beastbound
+cmd awaken hall pattern cleftrunner
+cmd awaken hall learn longsword
+cmd item replace entity @s armor.head with awaken:bellguard_helmet
+cmd item modify entity @s armor.head [{type:"minecraft:set_attributes",modifiers:[{id:"awaken:temper",attribute:"minecraft:armor",operation:"add_value",amount:1.0,slot:"head"},{id:"awaken:temper",attribute:"minecraft:armor_toughness",operation:"add_value",amount:0.5,slot:"head"}],replace:false},{type:"minecraft:set_components",components:{"awaken:temper":2}}]
+cmd item replace entity @s armor.chest with awaken:bellguard_chestplate
+cmd item replace entity @s weapon.mainhand with awaken:wildhide_longsword
+cmd item modify entity @s weapon.mainhand [{type:"minecraft:set_attributes",modifiers:[{id:"awaken:temper",attribute:"minecraft:attack_damage",operation:"add_value",amount:2.0,slot:"mainhand"}],replace:false},{type:"minecraft:set_components",components:{"awaken:temper":2}}]
+wait 40
+cmd awaken hall wall 0
+wait 80
+cmd awaken hall view wing 1
+wait 50
+cmd awaken hall suit beastbound 0
+wait 70
+shot k4_helm_tempered
+cmd awaken hall suit beastbound 1
+wait 70
+shot k4_chest_upgrade
+cmd awaken hall suit beastbound 3
+wait 70
+shot k4_boots_bare
+cmd awaken hall suit bellguard 0
+wait 70
+shot k4_helm_wearing
+cmd awaken hall piece longsword 1
+wait 80
+shot k4_longsword_up
+cmd awaken hall piece longsword 0
+wait 80
+shot k4_longsword_same
+cmd item replace entity @s armor.chest with awaken:vaultbreaker_chestplate
+wait 20
+cmd awaken hall suit beastbound 1
+wait 70
+shot k4_chest_down
+cmd item replace entity @s weapon.mainhand with awaken:wildhide_pick_delver
+cmd item modify entity @s weapon.mainhand [{type:"minecraft:set_attributes",modifiers:[{id:"awaken:temper",attribute:"minecraft:attack_damage",operation:"add_value",amount:2.0,slot:"mainhand"}],replace:false},{type:"minecraft:set_components",components:{"awaken:temper":2}}]
+wait 20
+cmd awaken hall piece pick_delver 1
+wait 80
+shot k4_pick
+screen close
+wait 10
+# ---- the fullest panel: at a Fitting Stand, C rank (the inlay row), short of materials, the longest ability ----
+cmd tp @s 0.5 201 0.5 0 0
+cmd forceload add -16 -16 16 16
+wait 300
+cmd fill -6 200 -3 6 200 9 minecraft:polished_deepslate
+cmd fill -6 201 -3 6 206 9 minecraft:air
+cmd setblock 0 201 4 awaken:fitting_stand[facing=north]
+cmd setblock 2 201 3 minecraft:anvil[facing=east]
+cmd setblock -2 201 4 awaken:forge[facing=north]
+cmd item replace entity @s armor.chest with awaken:bellguard_chestplate
+cmd awaken admin levels 10
+cmd awaken admin rankup
+cmd awaken hall pattern shardcrown
+cmd awaken hall pattern frostwalker
+cmd gamemode survival
+wait 30
+cmd tp @s 0.5 201 1.5 0 15
+wait 20
+use
+wait 70
+cmd awaken hall suit shardcrown 1
+wait 70
+shot k4_full_shardcrown
+cmd awaken hall suit shardcrown 0
+wait 70
+shot k4_full_shardcrown_helm
+cmd awaken hall suit frostwalker 2
+wait 70
+shot k4_inlay
+cmd awaken hall suit beastbound 0
+wait 70
+shot k4_stand_helm
+screen close
+wait 10
+# ---- a smaller window, the GUI on auto ----
+window 1280 720
+opt guiScale 0
+wait 40
+cmd gamemode creative
+cmd item replace entity @s weapon.mainhand with awaken:wildhide_longsword
+cmd item modify entity @s weapon.mainhand [{type:"minecraft:set_attributes",modifiers:[{id:"awaken:temper",attribute:"minecraft:attack_damage",operation:"add_value",amount:2.0,slot:"mainhand"}],replace:false},{type:"minecraft:set_components",components:{"awaken:temper":2}}]
+cmd awaken hall wall 0
+wait 60
+cmd awaken hall view wing 1
+wait 50
+cmd awaken hall suit beastbound 0
+wait 70
+shot w1280_helm_tempered
+cmd awaken hall suit shardcrown 1
+wait 70
+shot w1280_full_shardcrown
+cmd awaken hall piece longsword 1
+wait 80
+shot w1280_longsword_up
+screen close
+quit
