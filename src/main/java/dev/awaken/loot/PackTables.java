@@ -118,18 +118,48 @@ final class PackTables {
         return e == null || e.grade() < 3 || e.loose() || !on() ? null : PROMOTED[e.grade() - 3];
     }
 
-    /** The tables whose chests take our look, for whoever else gives chests to each player (Lootr) to leave alone. */
+    private static final WorldChests.Rule[] ANY = {WorldChests.Rule.of(1), WorldChests.Rule.of(2), WorldChests.Rule.of(3), WorldChests.Rule.of(4), WorldChests.Rule.of(4)};
+
+    /**
+     * With every chest ours (SPEC §73.10): what an unopened chest with this table becomes. A listed table makes a chest
+     * of its grade (never Crowned: that is ours alone); one nobody listed makes a Worn chest when it is plainly a chest's
+     * own, which only a level can tell. Null for a table that is not a chest's.
+     */
+    static WorldChests.@Nullable Rule any(Identifier table, @Nullable ServerLevel level) {
+        if (!on()) return null;
+        Entry e = tables.get(table);
+        if (e == null && level != null) e = seen(table, level);
+        return e == null || e.loose() ? null : ANY[e.grade() - 1];
+    }
+
+    /**
+     * The listed tables whose chests take our look, for whoever else gives chests to each player (Lootr) to leave alone:
+     * every chest's with every chest ours, else the Gilded and better. A table nobody listed cannot be named ahead.
+     */
     static Set<Identifier> promotedTables() {
         Set<Identifier> out = new HashSet<>();
+        boolean every = WorldChests.every();
         if (on()) tables.forEach((id, e) -> {
-            if (e.grade() >= 3 && !e.loose()) out.add(id);
+            if ((every || e.grade() >= 3) && !e.loose()) out.add(id);
         });
         return out;
     }
 
     /** Our table that pays in place of a mended or tempered one. */
     static Identifier ours(Entry e) {
-        return Awaken.id("graded/" + e.grade() + "_" + (THEMES.contains(e.theme()) ? e.theme() : "land"));
+        return graded(e.grade(), e.theme());
+    }
+
+    /** Our graded table of a grade and a theme ("land", "nether", "sea"; anything else is the land's). */
+    static Identifier graded(int grade, String theme) {
+        return Awaken.id("graded/" + Math.max(1, Math.min(5, grade)) + "_" + (THEMES.contains(theme) ? theme : "land"));
+    }
+
+    /** The theme a table's chest pays in: the list's for a listed table, else by where it stands. */
+    static String themeOf(Identifier table, ServerLevel level) {
+        Entry e = tables.get(table);
+        if (e != null) return e.theme();
+        return level.dimension() == net.minecraft.world.level.Level.NETHER ? "nether" : "land";
     }
 
     /** The table a graded chest rolls for a chest that held this one: ours where we mend or temper, else its own. */
@@ -232,7 +262,8 @@ final class PackTables {
                 // the two halves of a double chest each roll: the prize is in the left one
                 BlockState state = level.isLoaded(pos) ? level.getBlockState(pos) : null;
                 if (state == null || !state.hasProperty(ChestBlock.TYPE) || state.getValue(ChestBlock.TYPE) != ChestType.RIGHT) {
-                    List<ItemStack> prizes = Prizes.roll(p, Grade.of(e.grade()), Prizes.RANKS[WorldChests.rankAt(level, pos)], "", r);
+                    // into a plain container anyone can empty: never an Heirloom, which is found by one player in a chest's own moment
+                    List<ItemStack> prizes = Prizes.roll(p, Grade.of(e.grade()), Prizes.RANKS[WorldChests.rankAt(level, pos)], "", r, false);
                     loot.addAll(prizes);
                     prize = !prizes.isEmpty();
                 }

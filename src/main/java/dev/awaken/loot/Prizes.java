@@ -37,17 +37,22 @@ final class Prizes {
     static final String[] RELICS = {"shepherds_lantern", "lumen_tonic", "wrens_hook", "caravan_writ", "herdcaller_horn", "pells_spurs"};
 
     static List<ItemStack> roll(ServerPlayer p, Grade g, String rank, String theme, RandomSource r) {
-        List<ItemStack> out = new ArrayList<>(2);
+        return roll(p, g, rank, theme, r, true);
+    }
+
+    /** {@code heirlooms} false: for a prize that is handed over or laid in a plain container, where an Heirloom's place pays its weapon. */
+    static List<ItemStack> roll(ServerPlayer p, Grade g, String rank, String theme, RandomSource r, boolean heirlooms) {
+        List<ItemStack> out = new ArrayList<>(3);
         switch (g) {
             case WORN -> { }
             case BANDED -> {
                 if (r.nextDouble() < BANDED_FITTING && fittings()) out.add(fitting(r));
             }
             case GILDED -> out.add(gilded(p, rank, theme, r));
-            case HORNED -> out.addAll(horned(p, rank, theme, r));
+            case HORNED -> out.addAll(horned(p, rank, theme, r, heirlooms, out));
             case CROWNED -> {
-                out.add(heirloom(p, rank, theme, r));
-                out.addAll(horned(p, rank, theme, r));
+                out.add(heirloom(p, rank, theme, r, heirlooms, out));
+                out.addAll(horned(p, rank, theme, r, heirlooms, out));
             }
         }
         out.removeIf(ItemStack::isEmpty);
@@ -62,7 +67,7 @@ final class Prizes {
         return keepsake(rank, r);
     }
 
-    private static List<ItemStack> horned(ServerPlayer p, String rank, String theme, RandomSource r) {
+    private static List<ItemStack> horned(ServerPlayer p, String rank, String theme, RandomSource r, boolean heirlooms, List<ItemStack> beside) {
         int x = r.nextInt(100);
         if (x < HORNED[0]) return List.of(weapon(p, rank, theme, 2, r));
         if (x < HORNED[0] + HORNED[1]) return fittings() ? List.of(fitting(r), fitting(r)) : List.of(weapon(p, rank, theme, 2, r));
@@ -71,13 +76,33 @@ final class Prizes {
             ItemStack core = PowerCoreHooks.roll(rank(rank), r);
             return List.of(core.isEmpty() ? weapon(p, rank, theme, 2, r) : core);
         }
-        return List.of(heirloom(p, rank, theme, r));
+        return List.of(heirloom(p, rank, theme, r, heirlooms, beside));
     }
 
-    /** An Heirloom this player lacks (SPEC §73.9); until they exist, and once every one is owned, a weapon with two Marks. */
-    static ItemStack heirloom(ServerPlayer p, String rank, String theme, RandomSource r) {
-        ItemStack h = Heirlooms.lacking(p, r);
-        return h.isEmpty() ? weapon(p, rank, theme, 2, r) : h;
+    /**
+     * An Heirloom this player lacks (SPEC §73.9), never one that already lies {@code beside} it in the same chest; once
+     * every one is owned, and wherever none may be given, a weapon with two Marks.
+     */
+    static ItemStack heirloom(ServerPlayer p, String rank, String theme, RandomSource r, boolean allowed, List<ItemStack> beside) {
+        if (allowed) {
+            List<Heirloom> not = new ArrayList<>(1);
+            for (ItemStack s : beside) {
+                Heirloom h = HeirloomItem.in(s);
+                if (h != null) not.add(h);
+            }
+            ItemStack h = Heirlooms.lacking(p, r, not);
+            if (!h.isEmpty()) return h;
+        }
+        return weapon(p, rank, theme, 2, r);
+    }
+
+    /** Two rolls into one chest (its own prize and an inner seal's) never hold the same Heirloom twice: the second becomes its weapon. */
+    static void distinct(ServerPlayer p, List<ItemStack> prizes, String rank, String theme, RandomSource r) {
+        java.util.EnumSet<Heirloom> seen = java.util.EnumSet.noneOf(Heirloom.class);
+        for (int i = 0; i < prizes.size(); i++) {
+            Heirloom h = HeirloomItem.in(prizes.get(i));
+            if (h != null && !seen.add(h)) prizes.set(i, weapon(p, rank, theme, 2, r));
+        }
     }
 
     static boolean fittings() {
@@ -122,12 +147,26 @@ final class Prizes {
         return pool.isEmpty() ? new ItemStack(coreShard(), 2) : new ItemStack(pool.get(r.nextInt(pool.size())));
     }
 
+    /** A few blocks of the old world's stone or bronze lie in a low chest this often, Worn and Banded: something to build with (SPEC §73.10). */
+    static final double[] OLDEN = {0.15, 0.30};
+
+    private static ItemStack olden(RandomSource r, int grade) {
+        Item it = item(r.nextInt(3) == 0 ? "olden_bronze" : "olden_stone");
+        return it == Items.AIR ? new ItemStack(CoreApi.ESSENCE_SHARD.get()) : new ItemStack(it, 2 + grade * 2 + r.nextInt(4));
+    }
+
     /** What a chest of ours out in the world holds beyond its table, by grade: essence, and from Gilded a Core Shard's chance. */
     static List<ItemStack> worldStacks(Grade g, int rank, RandomSource r) {
         List<ItemStack> out = new ArrayList<>(3);
         switch (g) {
-            case WORN -> out.add(new ItemStack(CoreApi.ESSENCE_SHARD.get(), 1 + r.nextInt(2))); // never an empty chest
-            case BANDED -> out.add(new ItemStack(CoreApi.ESSENCE_SHARD.get(), 2 + r.nextInt(3) + rank));
+            case WORN -> {
+                out.add(new ItemStack(CoreApi.ESSENCE_SHARD.get(), 1 + r.nextInt(2))); // never an empty chest
+                if (r.nextDouble() < OLDEN[0]) out.add(olden(r, 1));
+            }
+            case BANDED -> {
+                out.add(new ItemStack(CoreApi.ESSENCE_SHARD.get(), 2 + r.nextInt(3) + rank));
+                if (r.nextDouble() < OLDEN[1]) out.add(olden(r, 2));
+            }
             case GILDED -> {
                 out.add(new ItemStack(CoreApi.ESSENCE_SHARD.get(), 4 + r.nextInt(5) + rank));
                 if (r.nextDouble() < 0.35) out.add(new ItemStack(coreShard()));

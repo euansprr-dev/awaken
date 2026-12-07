@@ -121,6 +121,17 @@ final class LootTests {
         return p;
     }
 
+    /** The same, owning every Heirloom already: a great chest's prize is then never one, and the old tests read their prizes as before. */
+    private static ServerPlayer collector(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Heirlooms.resetTo(p, true);
+        return p;
+    }
+
+    private static ResourceKey<LootTable> table(String id) {
+        return ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse(id));
+    }
+
     private static int count(ServerPlayer p, Item item) {
         int n = 0;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
@@ -354,7 +365,7 @@ final class LootTests {
             h.assertTrue(c.table.equals("awaken:chests/halo_cache") && c.seed == 77L && Deeds.GUARDED.equals(c.deed), "it keeps its table and seed, and a great chest is guarded");
             h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3)).isEmpty(), "nothing spills in the change");
             // guarded: it stays shut while something hostile stands near, and opens when nothing does
-            ServerPlayer p = player(h), q = player(h);
+            ServerPlayer p = collector(h), q = collector(h);
             var guard = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
             Chests.use(p, at);
             h.assertTrue(c.stash(p.getUUID()) == null, "guarded: sealed while a zombie stands near");
@@ -408,7 +419,7 @@ final class LootTests {
             level.setBlock(at, LootApi.chest(3, Direction.NORTH), Block.UPDATE_CLIENTS);
             GradedChestBlockEntity c = Chests.at(level, at);
             h.assertTrue(c != null && Chests.WORLD.equals(c.source) && c.rank == 2 && "test_inner".equals(c.deed), "the place that built it says what it is");
-            ServerPlayer p = player(h), q = player(h);
+            ServerPlayer p = collector(h), q = collector(h);
             Chests.use(p, at);
             Stash first = c.stash(p.getUUID());
             int had = first.left();
@@ -556,6 +567,8 @@ final class LootTests {
             for (int rows = 2; rows <= 3; rows++) {
                 int tall = ChestLayout.height(true, rows, true, true);
                 h.assertTrue(tall <= 240 - 8, "the tallest arrangement with " + rows + " rows fits the window: " + tall);
+                int kept = ChestLayout.height(true, rows, true, true, true, true);
+                h.assertTrue(kept <= 240 - 8, "with an Heirloom's row and the Coin's button, " + rows + " rows still fit: " + kept);
             }
             h.assertTrue(ChestLayout.rows(18) == 2 && ChestLayout.rows(19) == 3 && Chests.PLACES - 1 <= 3 * ChestLayout.COLS, "a share always has a place for every stack");
             h.succeed();
@@ -588,10 +601,11 @@ final class LootTests {
                     dungeon = Identifier.withDefaultNamespace("chests/simple_dungeon"), mason = Identifier.withDefaultNamespace("chests/village/village_mason");
             h.assertTrue(LootApi.gradeOf(bastion) == 4 && LootApi.gradeOf(dungeon) == 2 && LootApi.gradeOf(dev.awaken.Awaken.id("chests/halo_cache")) == 4
                     && LootApi.gradeOf(Identifier.withDefaultNamespace("entities/zombie")) == 0, "a table's grade can be asked");
-            h.assertTrue(LootApi.promotedTables().contains(endCity) && !LootApi.promotedTables().contains(dungeon), "the rich tables are named for whoever must leave them alone");
+            h.assertTrue(LootApi.promotedTables().contains(endCity) && LootApi.promotedTables().contains(dungeon)
+                    && !LootApi.promotedTables().contains(Identifier.withDefaultNamespace("entities/zombie")), "every chest table we take is named for whoever must leave it alone");
 
             // our graded tables: every grade of every theme pays, and a better grade pays more
-            ServerPlayer p = player(h);
+            ServerPlayer p = collector(h);
             Vec3 here = Vec3.atCenterOf(h.absolutePos(new BlockPos(0, 1, 2)));
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, here).withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
             RandomSource r = RandomSource.create(0x9A4DEDL);
@@ -630,7 +644,7 @@ final class LootTests {
                 PackTables.put(mason, was);
             }
 
-            // a rich table's plain chest takes our look; a plain one's stays, and so does somebody's trap
+            // a rich table's plain chest takes our look, and with every chest ours (SPEC §73.10) a plain one's too; somebody's trap stays
             BlockPos rich = h.absolutePos(new BlockPos(0, 1, 0)), poor = h.absolutePos(new BlockPos(2, 1, 0)), trap = h.absolutePos(new BlockPos(4, 1, 0));
             AwakenTests.clearEntities(level, rich.offset(-14, -4, -14), rich.offset(14, 6, 14));
             for (BlockPos pos : List.of(rich, poor, trap)) {
@@ -644,13 +658,246 @@ final class LootTests {
             poorChest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, dungeon), 42L);
             trapChest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, endCity), 43L);
             h.assertTrue(WorldChests.convert(level, richChest), "an end city's chest takes our look");
-            h.assertTrue(!WorldChests.convert(level, poorChest) && level.getBlockState(poor).is(Blocks.CHEST), "a dungeon's chest stays a chest");
+            h.assertTrue(WorldChests.convert(level, poorChest) && Chests.at(level, poor) != null && Chests.at(level, poor).table.equals(dungeon.toString()),
+                    "a dungeon's chest takes it too, and keeps its table");
             h.assertTrue(!WorldChests.convert(level, trapChest) && level.getBlockState(trap).is(Blocks.TRAPPED_CHEST), "a trapped chest stays somebody's trap");
             GradedChestBlockEntity c = Chests.at(level, rich);
-            h.assertTrue(c != null && c.grade() == Grade.GILDED && c.table.equals(endCity.toString()) && c.seed == 41L, "Gilded, with its own table and seed kept");
+            h.assertTrue(c != null && c.grade().level == WorldChests.lifted(3, rich, level.getSeed(), c.rank) && c.grade().level >= 3 && c.table.equals(endCity.toString()) && c.seed == 41L,
+                    "Gilded, or a lucky one Horned, with its own table and seed kept: " + (c == null ? null : c.grade()));
             Chests.use(p, rich);
             Stash share = c.stash(p.getUUID());
             h.assertTrue(share != null && share.left() >= 2 && share.prize() >= 0, "it pays its own table to each player, with a prize of ours");
+            h.succeed();
+        });
+
+        // Stage 5 (SPEC §73.9): an Heirloom is found once and kept, never carried; a Crowned chest holds one you lack
+        AwakenTests.register("loot_heirloom_kept", 40, h -> {
+            ServerPlayer p = player(h);
+            h.assertTrue(Heirlooms.of(p).owned().isEmpty(), "a new player owns none");
+            int all = Heirloom.values().length;
+            for (int i = 0; i <= all; i++) {
+                GradedChestBlockEntity c = chest(h, 5, i - 3, "");
+                Chests.use(p, c.getBlockPos());
+                Stash s = c.stash(p.getUUID());
+                h.assertTrue(s != null && s.opened(), "Crowned chest " + i + " opens");
+                h.assertTrue(Heirlooms.of(p).owned().size() == Math.min(all, i + 1), "chest " + i + " gave one they lacked, and never one twice: " + Heirlooms.of(p).owned());
+                for (ItemStack st : s.items()) h.assertTrue(HeirloomItem.in(st) == null, "nothing of it lies in the share to be taken");
+                h.assertTrue(s.prize() >= 0 && !s.items().get(s.prize()).isEmpty(), "the chest's other prize stands in the prize place");
+            }
+            h.assertTrue(count(p, LootContent.HEIRLOOM.get()) == 0, "none is ever in the bag");
+            h.assertTrue(Heirlooms.of(p).keyWound() && Heirlooms.of(p).coinWound(), "the Key and the Coin are found wound");
+            h.assertTrue(Heirlooms.lacking(p, RandomSource.create(3), List.of()).isEmpty(), "with every one owned there is none left to give");
+            // one that reaches a bag some other way is theirs all the same, and leaves the bag
+            ServerPlayer q = player(h);
+            List<ItemStack> bag = new ArrayList<>(List.of(new ItemStack(Blocks.COBBLESTONE, 4), HeirloomItem.of(Heirloom.EAR)));
+            h.assertTrue(Heirloom.EAR == HeirloomItem.in(Heirlooms.absorb(q, bag)) && bag.get(1).isEmpty() && bag.get(0).getCount() == 4 && Heirlooms.has(q, Heirloom.EAR),
+                    "an Heirloom among other things is kept, and only it leaves");
+            var ops = RegistryOps.create(NbtOps.INSTANCE, h.getLevel().registryAccess());
+            HeirloomRecord back = HeirloomRecord.MAP_CODEC.codec().parse(ops, HeirloomRecord.MAP_CODEC.codec().encodeStart(ops, Heirlooms.of(p)).getOrThrow()).getOrThrow();
+            h.assertTrue(back.owned().size() == all && back.keyWound() && back.coinWound(), "the record is saved and read back");
+            h.succeed();
+        });
+
+        // the Old King's Key opens one sealed chest for one player; the Twice-Asked Coin draws a great chest's prize again; a Lord's fall winds both
+        AwakenTests.register("loot_heirloom_key_coin", 40, h -> {
+            LootApi.deed("test_key_deed", new LootApi.Deed() {
+                @Override
+                public boolean done(ServerPlayer player, ServerLevel level, BlockPos pos) {
+                    return false;
+                }
+
+                @Override
+                public Component line() {
+                    return Component.literal("Ring the bell first.");
+                }
+            });
+            GradedChestBlockEntity c = chest(h, 4, 0, "test_key_deed"), d = chest(h, 4, 2, "test_key_deed");
+            ServerPlayer p = collector(h), q = player(h);
+            Chests.use(p, c.getBlockPos());
+            h.assertTrue(c.stash(p.getUUID()) == null && Heirlooms.of(p).keyWound() && Chests.sealedTo(p, c.getBlockPos()), "a plain use leaves it sealed and the Key wound");
+            p.setShiftKeyDown(true);
+            Chests.use(p, c.getBlockPos());
+            Stash s = c.stash(p.getUUID());
+            h.assertTrue(s != null && s.opened() && !Heirlooms.of(p).keyWound() && c.keyed(p.getUUID()) && !c.deedDone, "a crouched use turns the Key: open to them, the deed still undone");
+            Chests.use(p, d.getBlockPos());
+            h.assertTrue(d.stash(p.getUUID()) == null, "spent, it turns in no second seal");
+            p.setShiftKeyDown(false);
+            q.setShiftKeyDown(true);
+            Chests.use(q, c.getBlockPos());
+            h.assertTrue(c.stash(q.getUUID()) == null, "and the chest stays sealed to everyone else");
+
+            // the Coin: only the prize changes, never to the same thing, once
+            h.assertTrue(s.prize() >= 0 && Heirlooms.coinReady(p, c, s), "the Coin can be asked of a great chest nothing was taken from");
+            List<ItemStack> before = new ArrayList<>();
+            for (ItemStack st : s.items()) before.add(st.copy());
+            take(p, c, LootNet.Ask.AGAIN, false);
+            Stash after = c.stash(p.getUUID());
+            h.assertTrue(after.prize() == s.prize() && after.items().size() == before.size(), "the share keeps its shape");
+            for (int i = 0; i < before.size(); i++) {
+                boolean same = ItemStack.matches(before.get(i), after.items().get(i));
+                h.assertTrue(i == after.prize() ? !ItemStack.isSameItemSameComponents(before.get(i), after.items().get(i)) : same,
+                        i == after.prize() ? "the prize is another thing: " + after.items().get(i) : "place " + i + " is as it was");
+            }
+            h.assertTrue(!Heirlooms.of(p).coinWound() && !Heirlooms.coinReady(p, c, after), "the Coin is spent");
+            ItemStack second = after.items().get(after.prize()).copy();
+            take(p, c, LootNet.Ask.AGAIN, false);
+            h.assertTrue(ItemStack.matches(second, c.stash(p.getUUID()).items().get(after.prize())), "asked again, it answers nothing");
+            Heirlooms.lordFell(p);
+            Heirlooms.lordFell(q);
+            h.assertTrue(Heirlooms.of(p).keyWound() && Heirlooms.of(p).coinWound() && !Heirlooms.of(q).keyWound(), "a Gate Lord's fall winds both again, for whoever owns them");
+            h.succeed();
+        });
+
+        // the Second Strap saves the best prize of a fall, once a gate; the Fitter's Awl gives the old Fitting back; the Surveyor's Chalk remembers great chests left unopened
+        AwakenTests.register("loot_heirloom_strap_awl_chalk", 40, h -> {
+            ServerPlayer p = collector(h);
+            ItemStack[] prizes = new ItemStack[2];
+            carrying(() -> {
+                GradedChestBlockEntity gilded = chest(h, 3, 0, ""), horned = chest(h, 4, 2, "");
+                Heirlooms.runStarts(p);
+                int k = 0;
+                for (GradedChestBlockEntity c : List.of(gilded, horned)) {
+                    Chests.use(p, c.getBlockPos());
+                    Stash s = c.stash(p.getUUID());
+                    prizes[k++] = s.items().get(s.prize()).copyWithCount(1);
+                    take(p, c, LootNet.Ask.ALL, false);
+                }
+            });
+            h.assertTrue(Heirlooms.of(p).runPrizes().size() == 2, "prizes taken into a Satchel are remembered: " + Heirlooms.of(p).runPrizes().size());
+            List<ItemStack> satchel = new ArrayList<>(List.of(new ItemStack(Blocks.COBBLESTONE, 9), prizes[0].copy(), prizes[1].copy()));
+            ItemStack held = LootApi.strapped(p, satchel);
+            h.assertTrue(ItemStack.isSameItemSameComponents(held, prizes[1]) && Heirlooms.of(p).strapSpent(), "the Strap holds on to the Horned chest's prize: " + held);
+            h.assertTrue(total(satchel) == 10 && LootApi.strapped(p, satchel).isEmpty(), "it leaves the Satchel, and the Strap is spent for this gate");
+            Heirlooms.runStarts(p);
+            h.assertTrue(LootApi.strapped(p, satchel).isEmpty() && !Heirlooms.of(p).strapSpent(), "a new gate: ready again, and with no prize of this gate in the Satchel it is not spent");
+
+            // the Awl
+            BlockPos anvil = h.absolutePos(new BlockPos(0, 1, 0));
+            List<String> marks = dev.awaken.core.api.ArmsApi.markIds();
+            ItemStack forged = new ItemStack(dev.awaken.core.api.ArmsApi.marked("E", "", 1, RandomSource.create(5)).getItem());
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, FittingItem.of(marks.get(0)));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, forged);
+            Fittings.at(p, anvil);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, FittingItem.of(marks.get(1)));
+            Fittings.at(p, anvil);
+            h.assertTrue(marks.get(1).equals(dev.awaken.core.api.ArmsApi.fitted(forged)) && marks.get(0).equals(FittingItem.mark(p.getMainHandItem())),
+                    "with the Awl the new Fitting goes on at once and the old one comes back whole");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            h.assertTrue(Heirlooms.lift(p, anvil) && dev.awaken.core.api.ArmsApi.fitted(forged).isEmpty() && marks.get(1).equals(FittingItem.mark(p.getMainHandItem())),
+                    "and with the other hand empty it lifts the Fitting off");
+            ServerPlayer q = player(h);
+            q.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, forged);
+            h.assertTrue(!Heirlooms.lift(q, anvil), "nobody lifts anything without the Awl");
+
+            // the Chalk
+            GradedChestBlockEntity great = chest(h, 4, 4, ""), low = chest(h, 2, 6, "");
+            for (int i = 0; i < 2; i++) {
+                Chests.ask(p, new LootNet.Ask(great.getBlockPos(), LootNet.Ask.LOOK, true));
+                Chests.ask(p, new LootNet.Ask(low.getBlockPos(), LootNet.Ask.LOOK, true));
+            }
+            List<HeirloomRecord.Chalked> chalk = Heirlooms.of(p).chalk();
+            h.assertTrue(chalk.size() == 1 && chalk.get(0).pos() == great.getBlockPos().asLong() && chalk.get(0).grade() == 4, "a great chest read and left is remembered once; a low one is not: " + chalk);
+            Chests.use(p, great.getBlockPos());
+            h.assertTrue(Heirlooms.of(p).chalk().isEmpty(), "opened, its mark goes");
+            h.succeed();
+        });
+
+        // Stage 6 (SPEC §73.10): every unopened chest of vanilla's and the pack's is ours. The lift, both halves of a pair,
+        // a chest under water, a mineshaft's cart; a barrel stays; a low chest everyone has opened can be cleared away
+        AwakenTests.registerIsolated("loot_every_chest", 40, h -> {
+            ServerLevel level = h.getLevel();
+            BlockPos o = h.absolutePos(new BlockPos(0, 1, 0));
+            AwakenTests.clearEntities(level, o.offset(-14, -4, -14), o.offset(14, 6, 14));
+            h.assertTrue(WorldChests.every(), "every chest is ours unless the switch says otherwise");
+            // the lift: about one Banded chest in twelve a grade better, one in a hundred two, more in richer land, never past Horned
+            int[] up = new int[3];
+            int far = 0;
+            for (int i = 0; i < 20000; i++) {
+                BlockPos at = new BlockPos(i * 7 - 600, 12 + i % 40, 900 - i * 13);
+                int g = WorldChests.lifted(2, at, 99L, 0);
+                h.assertTrue(g >= 2 && g <= 4 && g == WorldChests.lifted(2, at, 99L, 0), "a Banded chest is lifted two grades at most, the same every time it is asked");
+                up[g - 2]++;
+                if (WorldChests.lifted(2, at, 99L, 5) > 2) far++;
+                h.assertTrue(WorldChests.lifted(3, at, 99L, 5) <= 4 && WorldChests.lifted(4, at, 99L, 5) == 4, "nothing of another's is lifted past Horned");
+            }
+            h.assertTrue(Math.abs(up[1] / 200.0 - 8) < 1.5 && Math.abs(up[2] / 200.0 - 1) < 0.6, "one grade up 8 in 100, two grades 1 in 100: " + up[1] / 200.0 + " and " + up[2] / 200.0);
+            h.assertTrue(far > (up[1] + up[2]) * 17 / 10, "twice as often in rank S land: " + far + " to " + (up[1] + up[2]));
+
+            var dungeon = table("minecraft:chests/simple_dungeon");
+            int[] xs = {0, 2, 3, 5, 7};
+            for (int x : xs) level.setBlock(o.offset(x, -1, 0), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            // a barrel is part of somebody's room: it stays, table and all
+            level.setBlock(o, Blocks.BARREL.defaultBlockState(), Block.UPDATE_CLIENTS);
+            var barrel = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(o);
+            barrel.setLootTable(table("minecraft:chests/village/village_plains_house"), 5L);
+            h.assertTrue(!WorldChests.convert(level, barrel) && level.getBlockState(o).is(Blocks.BARREL) && barrel.getLootTable() != null, "a village's barrel stays a barrel with its table");
+            // a double chest: two chests of ours, the right half a grade lower
+            BlockPos left = o.offset(2, 0, 0), right = o.offset(3, 0, 0);
+            var half = Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.NORTH);
+            int quiet = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+            level.setBlock(left, half.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.LEFT), quiet);
+            level.setBlock(right, half.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.RIGHT), quiet);
+            var leftChest = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(left);
+            var rightChest = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(right);
+            leftChest.setLootTable(dungeon, 11L);
+            rightChest.setLootTable(dungeon, 12L);
+            h.assertTrue(WorldChests.convert(level, rightChest) && WorldChests.convert(level, leftChest), "both halves of a pair convert");
+            GradedChestBlockEntity l = Chests.at(level, left), r = Chests.at(level, right);
+            h.assertTrue(l != null && r != null && r.grade() == Grade.WORN && !r.lifted && r.seed == 12L, "the right half stands a grade lower, never lucky: " + (r == null ? null : r.grade()));
+            h.assertTrue(l.grade().level == WorldChests.lifted(2, left, level.getSeed(), l.rank) && l.lifted == l.grade().level > 2 && l.seed == 11L, "the left half is its table's grade, or a lucky one: " + l.grade());
+            // under water it keeps its water
+            BlockPos wet = o.offset(5, 0, 0);
+            level.setBlock(wet, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true), quiet);
+            var wreck = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(wet);
+            wreck.setLootTable(table("minecraft:chests/shipwreck_supply"), 13L);
+            h.assertTrue(WorldChests.convert(level, wreck) && Chests.at(level, wet) != null && level.getBlockState(wet).getValue(GradedChestBlock.WATERLOGGED)
+                    && level.getFluidState(wet).getType() == net.minecraft.world.level.material.Fluids.WATER, "a wreck's chest converts where it lies, water and all");
+            // a mineshaft's cart becomes a chest on its rail, table and seed kept
+            BlockPos rail = o.offset(7, 0, 0);
+            level.setBlock(rail, Blocks.RAIL.defaultBlockState(), Block.UPDATE_CLIENTS);
+            var cart = net.minecraft.world.entity.EntityTypes.CHEST_MINECART.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            cart.setContainerLootTable(table("minecraft:chests/abandoned_mineshaft"));
+            cart.setContainerLootTableSeed(55L);
+            cart.snapTo(rail.getX() + 0.5, rail.getY(), rail.getZ() + 0.5, 0, 0);
+            level.addFreshEntity(cart);
+            h.assertTrue(cart.getContainerLootTable() == null && cart.getPersistentData().getString(WorldChests.CART_TABLE).isPresent(), "the cart's table is taken off as it arrives, and written on it");
+            WorldChests.carts(level.getServer());
+            GradedChestBlockEntity shaft = Chests.at(level, rail);
+            h.assertTrue(shaft != null && cart.isRemoved() && shaft.table.equals("minecraft:chests/abandoned_mineshaft") && shaft.seed == 55L
+                    && shaft.grade().level == WorldChests.lifted(2, rail, level.getSeed(), shaft.rank), "the cart is a chest where it stood: " + (shaft == null ? null : shaft.grade()));
+            h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(12)).isEmpty(), "nothing spills in any of it");
+
+            // a lucky chest pays more than its place's table: ours of the grade it was lifted to, on top
+            ServerPlayer p = collector(h);
+            level.setBlock(o.offset(0, 0, 3).below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(o.offset(0, 0, 3), LootApi.chest(3, Direction.NORTH), Block.UPDATE_CLIENTS);
+            GradedChestBlockEntity lucky = Chests.at(level, o.offset(0, 0, 3));
+            int plain = 0, more = 0;
+            for (long seed = 1; seed <= 8; seed++) {
+                lucky.setUp(Chests.WORLD, "minecraft:chests/village/village_mason", seed * 7919L, 0, "", "");
+                lucky.lifted = false;
+                plain += total(Chests.roll(p, lucky).items());
+                lucky.lifted = true;
+                more += total(Chests.roll(p, lucky).items());
+            }
+            h.assertTrue(more > plain + 8, "over eight chests a lucky one holds more: " + more + " to " + plain);
+
+            // clearing away: a low chest, once everyone here has opened theirs; what is left falls out with a plain chest
+            GradedChestBlockEntity low = chest(h, 2, 9, ""), great = chest(h, 3, 11, "");
+            ServerPlayer q = player(h);
+            h.assertTrue(!Chests.clearable(p, low.getBlockPos()), "not before they have opened it");
+            Chests.use(p, low.getBlockPos());
+            h.assertTrue(!Chests.clearable(p, low.getBlockPos()), "not while somebody here has not opened theirs");
+            Chests.use(q, low.getBlockPos());
+            h.assertTrue(Chests.clearable(p, low.getBlockPos()) && Chests.clearable(q, low.getBlockPos()), "when everyone has, anyone may");
+            Chests.use(p, great.getBlockPos());
+            Chests.use(q, great.getBlockPos());
+            h.assertTrue(!Chests.clearable(p, great.getBlockPos()), "a Gilded chest never breaks");
+            int inside = total(low.stash(p.getUUID()).items()) + total(low.stash(q.getUUID()).items()), fell = 0;
+            Chests.cleared(level, low.getBlockPos());
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(low.getBlockPos()).inflate(3))) fell += item.getItem().getCount();
+            h.assertTrue(inside > 0 && fell == inside + 1, "everything left in it falls out, and a plain chest: " + fell + " of " + inside);
             h.succeed();
         });
 

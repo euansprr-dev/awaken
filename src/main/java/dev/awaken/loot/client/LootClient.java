@@ -3,6 +3,7 @@ package dev.awaken.loot.client;
 import dev.awaken.Awaken;
 import dev.awaken.core.AwakenConfig;
 import dev.awaken.core.api.FirstPerson;
+import dev.awaken.loot.HeirloomState;
 import dev.awaken.loot.LootContent;
 import dev.awaken.loot.LootNet;
 import net.minecraft.client.Minecraft;
@@ -34,8 +35,10 @@ public final class LootClient {
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             ChestViews.clear();
             ChestHum.clear();
+            HeirloomState.clear();
             told = -1;
         });
+        HeirloomShelf.register();
     }
 
     private static void tick() {
@@ -54,6 +57,7 @@ public final class LootClient {
     private static void onPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(LootNet.ChestState.TYPE, (msg, ctx) -> ChestViews.onState(msg));
         event.register(LootNet.Moment.TYPE, (msg, ctx) -> ChestViews.onMoment(msg));
+        event.register(LootNet.HeirloomSync.TYPE, (msg, ctx) -> HeirloomState.accept(msg));
         event.register(LootNet.ChestView.TYPE, (msg, ctx) -> {
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {

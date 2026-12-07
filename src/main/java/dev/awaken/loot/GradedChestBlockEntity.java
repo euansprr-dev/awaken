@@ -49,9 +49,12 @@ public final class GradedChestBlockEntity extends BlockEntity {
     /**
      * Saved whole. {@code source} names who fills it ("gate", "world", "hoard"), {@code table} a loot table for the
      * world's chests, {@code rank} the place's rank (0 E to 5 S), {@code theme} the place's theme or style hint, and
-     * {@code deed} what must be done before a great chest opens ("" for none).
+     * {@code deed} what must be done before a great chest opens ("" for none). {@code keyed}: the players the Old King's
+     * Key opened it for, whatever its deed (SPEC §73.9). {@code lifted}: a lucky chest, a grade or two better than its
+     * place's table, which pays our table of its grade on top (SPEC §73.10).
      */
-    record Saved(int schemaVersion, String source, String table, long seed, int rank, String theme, String deed, boolean deedDone, Map<String, Stash> stashes) {
+    record Saved(int schemaVersion, String source, String table, long seed, int rank, String theme, String deed, boolean deedDone, Map<String, Stash> stashes,
+                 List<String> keyed, boolean lifted) {
         static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.optionalFieldOf("schemaVersion", SCHEMA).forGetter(Saved::schemaVersion),
                 Codec.STRING.optionalFieldOf("source", "world").forGetter(Saved::source),
@@ -61,7 +64,9 @@ public final class GradedChestBlockEntity extends BlockEntity {
                 Codec.STRING.optionalFieldOf("theme", "").forGetter(Saved::theme),
                 Codec.STRING.optionalFieldOf("deed", "").forGetter(Saved::deed),
                 Codec.BOOL.optionalFieldOf("deedDone", false).forGetter(Saved::deedDone),
-                Codec.unboundedMap(Codec.STRING, Stash.CODEC).optionalFieldOf("stashes", Map.of()).forGetter(Saved::stashes)).apply(i, Saved::new));
+                Codec.unboundedMap(Codec.STRING, Stash.CODEC).optionalFieldOf("stashes", Map.of()).forGetter(Saved::stashes),
+                Codec.STRING.listOf().optionalFieldOf("keyed", List.of()).forGetter(Saved::keyed),
+                Codec.BOOL.optionalFieldOf("lifted", false).forGetter(Saved::lifted)).apply(i, Saved::new));
     }
 
     String source = "";
@@ -71,7 +76,9 @@ public final class GradedChestBlockEntity extends BlockEntity {
     String theme = "";
     String deed = "";
     boolean deedDone;
+    boolean lifted;
     private final Map<UUID, Stash> stashes = new HashMap<>();
+    private final java.util.Set<UUID> keyed = new java.util.HashSet<>();
 
     public GradedChestBlockEntity(BlockPos pos, BlockState state) {
         super(LootContent.CHEST_BE.get(), pos, state);
@@ -101,6 +108,20 @@ public final class GradedChestBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** The Old King's Key turned in it for this player: no deed seals it to them again. */
+    void key(UUID player) {
+        if (keyed.add(player)) setChanged();
+    }
+
+    boolean keyed(UUID player) {
+        return keyed.contains(player);
+    }
+
+    /** Every share, for a chest that is being cleared away. */
+    java.util.Collection<Stash> stashes() {
+        return stashes.values();
+    }
+
     /** Everyone who has opened it, for the label's "Mira has opened hers". */
     java.util.Set<UUID> openers() {
         return stashes.keySet();
@@ -116,13 +137,16 @@ public final class GradedChestBlockEntity extends BlockEntity {
         super.saveAdditional(out);
         Map<String, Stash> m = new HashMap<>();
         stashes.forEach((k, v) -> m.put(k.toString(), new Stash(new ArrayList<>(v.items()), v.prize(), v.opened(), v.inner())));
-        out.store("loot", Saved.CODEC, new Saved(SCHEMA, source, table, seed, rank, theme, deed, deedDone, m));
+        List<String> k = new ArrayList<>(keyed.size());
+        for (UUID id : keyed) k.add(id.toString());
+        out.store("loot", Saved.CODEC, new Saved(SCHEMA, source, table, seed, rank, theme, deed, deedDone, m, k, lifted));
     }
 
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
         stashes.clear();
+        keyed.clear();
         in.read("loot", Saved.CODEC).ifPresent(s -> {
             source = s.source();
             table = s.table();
@@ -131,6 +155,14 @@ public final class GradedChestBlockEntity extends BlockEntity {
             theme = s.theme();
             deed = s.deed();
             deedDone = s.deedDone();
+            lifted = s.lifted();
+            for (String id : s.keyed()) {
+                try {
+                    keyed.add(UUID.fromString(id));
+                } catch (IllegalArgumentException ignored) {
+                    // not a player's id: dropped
+                }
+            }
             s.stashes().forEach((k, v) -> {
                 try {
                     stashes.put(UUID.fromString(k), new Stash(new ArrayList<>(v.items()), v.prize(), v.opened(), v.inner()));

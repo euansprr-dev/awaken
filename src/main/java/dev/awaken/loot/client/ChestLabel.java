@@ -1,6 +1,8 @@
 package dev.awaken.loot.client;
 
 import dev.awaken.loot.Grade;
+import dev.awaken.loot.Heirloom;
+import dev.awaken.loot.HeirloomState;
 import dev.awaken.loot.GradedChestBlock;
 import dev.awaken.signal.client.Glass;
 import dev.awaken.signal.client.HudLook;
@@ -26,6 +28,7 @@ public final class ChestLabel {
     private ChestLabel() {}
 
     private static final double REACH_SQ = 5.5 * 5.5;
+    static final String KEY_LINE = "Crouch and use: turn the Old King's Key", CLEAR_LINE = "Break it to clear it away";
     private static @Nullable BlockPos shown;
     private static int since;
 
@@ -53,6 +56,7 @@ public final class ChestLabel {
             shown = pos.immutable();
             since = ChestViews.now();
         }
+        ChestViews.read(pos);
         ChestViews.want(pos);
         Grade grade = GradedChestBlock.grade(state);
         ChestViews.State s = ChestViews.state(pos);
@@ -66,6 +70,8 @@ public final class ChestLabel {
         } else if (!s.opened() && !s.sealed().isEmpty()) {
             lines.add("Sealed. " + s.sealed());
             statusColour = Glass.WARN;
+            // the Old King's Key, while it is wound (SPEC §73.9)
+            if (HeirloomState.ready(Heirloom.KEY)) lines.add(KEY_LINE);
         } else if (!s.opened()) {
             lines.add("Yours to open");
             statusColour = Glass.GOOD;
@@ -75,6 +81,7 @@ public final class ChestLabel {
         } else {
             lines.add("Emptied");
             statusColour = Glass.LABEL;
+            if (s.breakable()) lines.add(CLEAR_LINE);
         }
         if (s != null) for (String name : s.others()) lines.add(name + " has opened theirs");
 

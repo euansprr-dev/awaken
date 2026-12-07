@@ -200,6 +200,140 @@ def fitting(kind):
     return c
 
 
+# The six Heirlooms (SPEC §73.9; ids as in loot/Heirloom.java). Each is a small old thing drawn by hand on the grid: a
+# palette and sixteen rows, a letter a colour. The outline is added after, as for a Fitting.
+HEIRLOOMS = {
+    # a king's key: three crown points over the bow, a red stone in it, two teeth
+    "old_kings_key": ({"h": "#fff0b8", "g": "#e3b657", "d": "#9a7528", "r": "#e2685a", "R": "#a23a35"}, [
+        "................",
+        "....h..h..g.....",
+        "....g..g..d.....",
+        "....hggggdd.....",
+        "...hg.....gd....",
+        "...g..rr...d....",
+        "...g..rR...d....",
+        "...gg.....dd....",
+        "....gggdddd.....",
+        ".......gd.......",
+        ".......gd.......",
+        ".......gdgd.....",
+        ".......gd.......",
+        ".......gdgdd....",
+        ".......gd.......",
+        "................"]),
+    # a satchel's second strap: its buckle, three punched holes, a cut tip
+    "second_strap": ({"t": "#a9744a", "l": "#8a5a34", "b": "#3a2718", "k": "#1a120b", "y": "#e3b657", "h": "#fff0b8"}, [
+        "................",
+        "..yyyy..........",
+        "..yhly..........",
+        "..ylbyt.........",
+        "..yyyytl........",
+        "....tllb........",
+        ".....tllb.......",
+        "......tlkb......",
+        ".......tllb.....",
+        "........tlkb....",
+        ".........tllb...",
+        "..........tlkb..",
+        "...........tllb.",
+        "............tlb.",
+        ".............b..",
+        "................"]),
+    # an ear trumpet of bell bronze: the narrow end to the ear, the mouth wide and dark
+    "bellfounders_ear": ({"h": "#f0c890", "o": "#c98a4b", "d": "#7b4f25", "i": "#3b2a1a", "j": "#2a1d12"}, [
+        "................",
+        "..........hooo..",
+        ".........hoiio..",
+        "........hoiiio..",
+        ".......hoiijid..",
+        "......hoiijjid..",
+        ".....hoiijjjid..",
+        "...hooiijjjjid..",
+        "..hodiijjjjjid..",
+        "...ddoiijjjjid..",
+        ".....doiijjjid..",
+        "......doiijjid..",
+        ".......doiijid..",
+        "........doiiid..",
+        ".........doiid..",
+        "..........dddd.."]),
+    # an awl: a turned wooden grip, a gold ferrule, a long steel point
+    "fitters_awl": ({"w": "#a9744a", "v": "#5e3b20", "u": "#8a5a34", "s": "#dfe5ec", "e": "#7c8794", "y": "#e3b657"}, [
+        "................",
+        "............wu..",
+        "...........wuuv.",
+        "..........wuuv..",
+        ".........yuuv...",
+        "........seyv....",
+        ".......se.......",
+        "......se........",
+        ".....se.........",
+        "....se..........",
+        "...se...........",
+        "..se............",
+        ".se.............",
+        ".e..............",
+        "................",
+        "................"]),
+    # a stick of chalk, worn at the tip, and the cross it leaves
+    "surveyors_chalk": ({"c": "#f1ede2", "e": "#b9b3a4", "x": "#f1ede2", "f": "#d8d2c2"}, [
+        "................",
+        "................",
+        "..........ce....",
+        ".........ccfe...",
+        "........ccfe....",
+        ".......ccfe.....",
+        "......ccfe......",
+        ".....ccfe.......",
+        "....ccfe........",
+        "...ccfe.........",
+        "...cfe.....x.x..",
+        "....ee......x...",
+        "...........x.x..",
+        "................",
+        "................",
+        "................"]),
+    # an old coin with a square hole, bright on one shoulder and worn dark on the other
+    "twice_asked_coin": ({"h": "#fff0b8", "y": "#e3b657", "g": "#c4952f", "d": "#9a7528", "k": "#6d5119"}, [
+        "................",
+        ".....hhhggg.....",
+        "...hhyyyyyygg...",
+        "..hyyyyyyyyyyg..",
+        "..hyyyyyyyyyyd..",
+        ".hyyyyddddyyyyd.",
+        ".hyyyyd..kyyyyd.",
+        ".hyyyyd..kyyyyd.",
+        ".gyyyyd..kyyyyd.",
+        ".gyyyykkkkyyyyd.",
+        "..gyyyyyyyyyyd..",
+        "..gyyyyyyyyydd..",
+        "...ggyyyyyydd...",
+        ".....gggddd.....",
+        "................",
+        "................"]),
+}
+
+
+def heirloom(hid):
+    """An Heirloom as it rises out of its chest and stands in the Journal."""
+    palette, rows = HEIRLOOMS[hid]
+    assert len(rows) == 16 and all(len(r) == 16 for r in rows), hid
+    c = Canvas()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                c.set(x, y, hex_rgba(palette[ch]))
+    edge = hex_rgba("#07080c")
+    base = c.copy()
+    for y in range(16):
+        for x in range(16):
+            if base.get(x, y)[3]:
+                continue
+            if any(base.get(x + dx, y + dy)[3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                c.set(x, y, edge)
+    return c
+
+
 def build(out):
     for g in range(1, 6):
         out.block(f"loot_wood_{g}", wood(WOOD[g], g))
@@ -213,6 +347,8 @@ def build(out):
     out.block("loot_locks", locks())
     for kind in ("pommel", "guard", "wrap"):
         out.item(f"fitting_{kind}", fitting(kind))
+    for hid in HEIRLOOMS:
+        out.item(f"heirloom_{hid}", heirloom(hid))
 
 
 # ---- shapes ----------------------------------------------------------------------------------------------------------
@@ -414,8 +550,17 @@ def content():
         "cases": [{"when": by_kind[k], "model": {"type": "minecraft:model", "model": f"awaken:item/fitting_{k}"}} for k in FITTING_KINDS if by_kind[k]],
         "fallback": {"type": "minecraft:model", "model": "awaken:item/fitting_pommel"}}})
 
+    # an Heirloom shows which it is, by its id; the bare item (the Journal's emblem) is the Key
+    for hid in HEIRLOOMS:
+        _write(os.path.join(ASSETS, f"models/item/heirloom_{hid}.json"), {"parent": "minecraft:item/generated", "textures": {"layer0": f"awaken:item/heirloom_{hid}"}})
+    _write(os.path.join(ASSETS, "items/heirloom.json"), {"model": {
+        "type": "minecraft:select", "property": "minecraft:component", "component": "awaken:heirloom_id",
+        "cases": [{"when": hid, "model": {"type": "minecraft:model", "model": f"awaken:item/heirloom_{hid}"}} for hid in HEIRLOOMS],
+        "fallback": {"type": "minecraft:model", "model": "awaken:item/heirloom_old_kings_key"}}})
+
     lang = {
         "block.awaken.graded_chest": "Chest",
+        "item.awaken.heirloom": "Heirloom",
         "item.awaken.fitting": "Fitting",
         "item.awaken.fitting.pommel": "%s Pommel",
         "item.awaken.fitting.guard": "%s Guard",
@@ -445,7 +590,7 @@ def content():
             lang[f"item.awaken.loot_seam_{i + 1}"] = gid.capitalize() + " Chest Seam"
     subtitles = {"open": "Chest opens", "sealed": "Sealed chest rattles", "gather": "Light gathers in a chest", "horns": "Chest unlocks",
                  "lid": "Heavy lid lifts", "prize": "A prize rises", "take": "Loot stowed", "hoard": "A hoard rises", "hum": "A chest hums",
-                 "fit": "A Fitting is fitted"}
+                 "fit": "A Fitting is fitted", "hum_far": "A chest hums", "key": "An old key turns", "coin": "A coin is asked"}
     for k, v in subtitles.items():
         lang[f"subtitles.awaken.loot.{k}"] = v
     _merge(os.path.join(MERGE, "assets/awaken/lang/en_us.json"), lang)
@@ -466,6 +611,11 @@ def content():
         "fit": [ev("block.smithing_table.use", 1.0, 0.85)],
         # the hum of a Horned or Crowned chest: the beacon's own loop, pitched down, heard within eight blocks
         "hum": [{"name": "minecraft:block/beacon/ambient", "volume": 0.3, "pitch": 0.5, "attenuation_distance": 8}],
+        # the same hum as the Bellfounder's Ear hears it, from sixteen blocks (SPEC §73.9)
+        "hum_far": [{"name": "minecraft:block/beacon/ambient", "volume": 0.3, "pitch": 0.5, "attenuation_distance": 16}],
+        # the Old King's Key: the trial key going into its vault; the Coin: a chain's link falling, pitched up to a coin's size
+        "key": [ev("block.vault.insert_item", 1.0, 0.8)],
+        "coin": [ev("block.chain.fall", 0.9, 1.5)],
     }
     _merge(os.path.join(MERGE, "assets/awaken/sounds.json"),
            {f"loot.{k}": {"subtitle": f"subtitles.awaken.loot.{k}", "sounds": v} for k, v in sounds.items()})

@@ -1,7 +1,17 @@
 # Heirlooms: the catalogue (Worth Opening, Stage 5)
 
-Proposal for Euan, 7 December 2026. Nothing here is built. The loot plan (docs/loot/PLAN.md, decision 12) says the
-Heirlooms get their own short page before they are built; this is its text. The page is docs/loot/heirlooms.html.
+Proposal for Euan, 7 December 2026. The loot plan (docs/loot/PLAN.md, decision 12) says the Heirlooms get their own
+short page before they are built; this is its text. The page is docs/loot/heirlooms.html.
+
+**Approved and built the same day** ("Go ahead with everything": all seven decisions as recommended). The rules as
+built are SPEC §73.9. Where the build differs from this page:
+
+- The Journal has its own HEIRLOOMS category with the twelve places. The "Finds" panel of grades and Marks was not
+  built beside it.
+- The Hall of Arms shelf is not built: the Hall's rooms are bespoke screens of their own, and it needs their owner.
+- The Key's turn works in a gate too (a vault's runes, a room's fight), since a seal is a seal.
+- The Chalk remembers a great chest you read and left whether or not you own it yet, so the day you find the Chalk your
+  map already knows them.
 
 ## What an Heirloom is
 

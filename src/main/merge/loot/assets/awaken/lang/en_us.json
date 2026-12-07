@@ -46,5 +46,9 @@
   "awaken.loot.fitting.same": "The %s already carries %s.",
   "awaken.loot.fitting.replace": "It carries %s. Use the anvil again to fit %s in its place. The old Mark is lost.",
   "awaken.loot.fitting.fitted": "Fitted. The %s carries %s.",
-  "subtitles.awaken.loot.fit": "A Fitting is fitted"
+  "subtitles.awaken.loot.fit": "A Fitting is fitted",
+  "item.awaken.heirloom": "Heirloom",
+  "subtitles.awaken.loot.hum_far": "A chest hums",
+  "subtitles.awaken.loot.key": "An old key turns",
+  "subtitles.awaken.loot.coin": "A coin is asked"
 }

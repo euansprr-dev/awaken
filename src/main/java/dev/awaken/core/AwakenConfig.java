@@ -79,6 +79,13 @@ public final class AwakenConfig {
     public static final ModConfigSpec.BooleanValue LOOT_PACK_TABLES = B.comment("Worth Opening, Stage 4 (SPEC §73.8): other mods' chests are graded, the broken and the too-rich ones pay a table of ours,",
                     "and any chest can carry one thing of ours.")
             .define("lootPackTables", true);
+    public static final ModConfigSpec.BooleanValue LOOT_HEIRLOOMS = B.comment("Worth Opening, Stage 5 (SPEC §73.9): the rarest chests can hold an Heirloom.",
+                    "Off: an Heirloom's place pays a weapon with two Marks, and the ones already found do nothing.")
+            .define("lootHeirlooms", true);
+    public static final ModConfigSpec.BooleanValue LOOT_EVERY_CHEST = B.comment("Worth Opening, Stage 6 (SPEC §73.10): every unopened chest and chest minecart of vanilla's and the other mods'",
+                    "structures becomes a graded chest when its land loads, now and then a grade or two better than its place.",
+                    "Off: only the rich ones do (Stage 4).")
+            .define("lootEveryChest", true);
     public static final ModConfigSpec.ConfigValue<List<? extends String>> GATE_WORLDS_OFF = B.comment(
                     "World ids new gates never pick, e.g. \"awaken:bell_crypt/sunken_belfry\"")
             .defineListAllowEmpty("gateWorldsOff", List.of(), () -> "", o -> o instanceof String);

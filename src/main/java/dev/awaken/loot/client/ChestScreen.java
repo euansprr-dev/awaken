@@ -43,6 +43,11 @@ public final class ChestScreen extends Screen {
     private List<ItemStack> carried;
     private int carriedStacks, stake;
     private boolean satchel, hint;
+    /** The Heirloom that rose out of this chest and is the player's already: shown, never taken (SPEC §73.9). */
+    private ItemStack kept = ItemStack.EMPTY;
+    /** The Twice-Asked Coin can be asked now; and the tick its answer came, for the prize place's flash. */
+    private boolean coin, askedCoin;
+    private int answered = -1000;
     /** Places the click already emptied on this screen; the server's next list is the truth. */
     private final boolean[] gone = new boolean[64];
     private final List<Flight> flights = new ArrayList<>();
@@ -70,6 +75,10 @@ public final class ChestScreen extends Screen {
         stake = v.stake();
         satchel = v.satchel();
         hint |= v.hint();
+        if (!v.kept().isEmpty()) kept = v.kept();
+        coin = v.coin();
+        if (askedCoin) answered = ChestViews.now();
+        askedCoin = false;
         java.util.Arrays.fill(gone, false);
         layout();
     }
@@ -99,9 +108,14 @@ public final class ChestScreen extends Screen {
         return items.size() - (hasPrize() ? 1 : 0);
     }
 
+    /** An Heirloom beside another prize stands in a row of its own; alone, it stands in the prize's place. */
+    private boolean keptRow() {
+        return !kept.isEmpty() && hasPrize();
+    }
+
     private void layout() {
         rows = ChestLayout.rows(gridCount());
-        h = ChestLayout.height(grade.great(), rows, staked(), hint);
+        h = ChestLayout.height(grade.great(), rows, staked(), hint, keptRow(), coin);
         x0 = (width - W) / 2;
         y0 = Math.max(2, (height - h) / 2);
     }
@@ -116,8 +130,12 @@ public final class ChestScreen extends Screen {
         return satchel && stake > 0;
     }
 
-    private int prizeY() {
+    private int keptY() {
         return y0 + ChestLayout.HEAD;
+    }
+
+    private int prizeY() {
+        return y0 + ChestLayout.HEAD + (keptRow() ? ChestLayout.KEPT : 0);
     }
 
     private int gridX() {
@@ -125,7 +143,7 @@ public final class ChestScreen extends Screen {
     }
 
     private int gridY() {
-        return y0 + ChestLayout.HEAD + (grade.great() ? ChestLayout.PRIZE : 0);
+        return prizeY() + (grade.great() ? ChestLayout.PRIZE : 0);
     }
 
     private int bagY() {
@@ -148,6 +166,20 @@ public final class ChestScreen extends Screen {
 
     private boolean overButton(double mx, double my) {
         return mx >= x0 + PAD && mx < x0 + W - PAD && my >= buttonY() && my < buttonY() + ChestLayout.BUTTON;
+    }
+
+    private int coinY() {
+        return buttonY() + ChestLayout.BUTTON + (ChestLayout.COIN - ChestLayout.BUTTON);
+    }
+
+    private boolean overCoin(double mx, double my) {
+        return coin && mx >= x0 + PAD && mx < x0 + W - PAD && my >= coinY() && my < coinY() + ChestLayout.BUTTON;
+    }
+
+    private boolean overKept(double mx, double my) {
+        if (kept.isEmpty()) return false;
+        int y = keptRow() ? keptY() : prizeY();
+        return mx >= gridX() && mx < x0 + W - PAD && my >= y && my < y + (keptRow() ? ChestLayout.KEPT - 2 : 22);
     }
 
     private ItemStack at(int index) {
@@ -182,13 +214,40 @@ public final class ChestScreen extends Screen {
 
         ItemStack hovered = ItemStack.EMPTY;
 
+        // an Heirloom beside another prize: its own row, lit in the Crowned chest's colour, nothing to take
+        if (keptRow()) {
+            int kx = gridX(), ky = keptY();
+            boolean over = overKept(mx, my);
+            c.fill(kx + 1, ky + 1, kx + 19, ky + 19, Glass.a(WELL, 0.62F * k));
+            c.outline(kx, ky, 20, 20, Glass.a(Grade.CROWNED.colour, 0.9F * k));
+            HudLook.glow(g, kx, ky, 20, 20, Grade.CROWNED.colour, (over ? 0.8F : 0.45F) * k);
+            if (k > 0.5F) g.item(kept, kx + 2, ky + 2);
+            HudLook.text(g, font, clip(kept.getHoverName().getString(), W - 2 * PAD - 26), kx + 25, ky + 2, Glass.a(Glass.TITLE, k), false);
+            HudLook.text(g, font, ChestLayout.KEPT_TAG, kx + 25, ky + 12, Glass.a(Grade.CROWNED.colour, 0.85F * k), false);
+            if (over) hovered = kept;
+        }
+
         // the prize, in its own place
-        if (grade.great()) {
+        if (grade.great() && !kept.isEmpty() && !hasPrize()) {
+            // the Heirloom was the prize: it stands where the prize would, and is theirs already
+            int px = gridX(), py = prizeY();
+            boolean over = overKept(mx, my);
+            c.fill(px + 1, py + 1, px + 21, py + 21, Glass.a(WELL, 0.62F * k));
+            c.outline(px, py, 22, 22, Glass.a(Grade.CROWNED.colour, 0.9F * k));
+            HudLook.glow(g, px, py, 22, 22, Grade.CROWNED.colour, (over ? 0.9F : 0.5F) * k);
+            if (k > 0.5F) g.item(kept, px + 3, py + 3);
+            HudLook.text(g, font, clip(kept.getHoverName().getString(), W - 2 * PAD - 28), px + 27, py + 3, Glass.a(Glass.TITLE, k), false);
+            HudLook.text(g, font, ChestLayout.KEPT_TAG, px + 27, py + 13, Glass.a(Grade.CROWNED.colour, 0.85F * k), false);
+            if (over) hovered = kept;
+        } else if (grade.great()) {
             int px = gridX(), py = prizeY();
             ItemStack p = hasPrize() ? at(prize) : ItemStack.EMPTY;
             boolean over = overPrize(mx, my) && !p.isEmpty();
             c.fill(px + 1, py + 1, px + 21, py + 21, Glass.a(WELL, 0.62F * k));
             c.outline(px, py, 22, 22, Glass.a(grade.colour, (p.isEmpty() ? 0.3F : 0.9F) * k));
+            // the Coin's answer: the place flashes once as the new prize lands
+            float flash = Math.clamp(1F - (ChestViews.now() - answered + a) / 14F, 0F, 1F);
+            if (flash > 0F) HudLook.glow(g, px - 2, py - 2, 26, 26, 0xFFFFFF, flash * k);
             if (!p.isEmpty()) {
                 HudLook.glow(g, px, py, 22, 22, grade.colour, (over ? 0.9F : 0.5F) * k);
                 if (k > 0.5F) {
@@ -249,7 +308,9 @@ public final class ChestScreen extends Screen {
         int ty = buttonY();
         boolean any = left() > 0;
         if (k > 0.5F) Glass.button(c, font, ChestLayout.TAKE_ALL, x0 + PAD, ty, W - 2 * PAD, ChestLayout.BUTTON, overButton(mx, my) && any, any, grade.great() ? grade.colour : Glass.EDGE);
-        if (hint) HudLook.centered(g, font, ChestLayout.HINT_LINE, x0 + W / 2, ty + ChestLayout.BUTTON + 3, Glass.a(Glass.LABEL, 0.8F * k), false);
+        // the Twice-Asked Coin, only while it can be asked: nothing taken yet, and the Coin wound
+        if (coin && k > 0.5F) Glass.button(c, font, ChestLayout.ASK_AGAIN, x0 + PAD, coinY(), W - 2 * PAD, ChestLayout.BUTTON, overCoin(mx, my), true, Grade.CROWNED.colour);
+        if (hint) HudLook.centered(g, font, ChestLayout.HINT_LINE, x0 + W / 2, ty + ChestLayout.BUTTON + (coin ? ChestLayout.COIN : 0) + 3, Glass.a(Glass.LABEL, 0.8F * k), false);
 
         // what is in the air
         int now = ChestViews.now();
@@ -303,8 +364,20 @@ public final class ChestScreen extends Screen {
         click(1.15F);
     }
 
+    private void askCoin() {
+        if (!coin) return;
+        coin = false; // one asking: the button goes at once, and the server's answer redraws the chest
+        askedCoin = true;
+        layout();
+        ClientPacketDistributor.sendToServer(new LootNet.Ask(pos, LootNet.Ask.AGAIN, false));
+        click(1.3F);
+    }
+
     private void all() {
-        if (left() == 0) return;
+        if (left() == 0) {
+            if (!kept.isEmpty()) onClose(); // only the Heirloom was here, and it is theirs already
+            return;
+        }
         int d = 0;
         for (int i = 0; i < items.size(); i++) {
             if (i == prize && hasPrize() || at(i).isEmpty()) continue;
@@ -340,6 +413,10 @@ public final class ChestScreen extends Screen {
             }
             if (leftBtn && overButton(event.x(), event.y())) {
                 all();
+                return true;
+            }
+            if (leftBtn && overCoin(event.x(), event.y())) {
+                askCoin();
                 return true;
             }
         }

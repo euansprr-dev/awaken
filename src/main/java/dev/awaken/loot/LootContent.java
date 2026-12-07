@@ -59,6 +59,13 @@ public final class LootContent {
     public static final Supplier<AttachmentType<LootRecord>> RECORD = ATTACHMENTS.register("loot_record",
             () -> AttachmentType.builder(() -> LootRecord.EMPTY).serialize(LootRecord.MAP_CODEC).copyOnDeath().build());
 
+    /** An Heirloom as it rises out of its chest and stands in the Journal (SPEC §73.9), named by its {@link #HEIRLOOM_ID}. Never carried. */
+    public static final DeferredItem<Item> HEIRLOOM = ITEMS.registerItem("heirloom", HeirloomItem::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> HEIRLOOM_ID =
+            COMPONENTS.registerComponentType("heirloom_id", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+    public static final Supplier<AttachmentType<HeirloomRecord>> HEIRLOOMS = ATTACHMENTS.register("loot_heirlooms",
+            () -> AttachmentType.builder(() -> HeirloomRecord.EMPTY).serialize(HeirloomRecord.MAP_CODEC).copyOnDeath().build());
+
     /** The loot modifier that mends, tempers and stows away in other mods' chests (SPEC §73.8). */
     public static final Supplier<MapCodec<PackLoot>> PACK_LOOT = LOOT_MODIFIERS.register("pack_tables", () -> PackLoot.CODEC);
 
@@ -72,6 +79,10 @@ public final class LootContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_HOARD = sound("loot.hoard");
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_HUM = sound("loot.hum");
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_FIT = sound("loot.fit");
+    /** The hum as the Bellfounder's Ear hears it: the same recording, carried twice as far. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SND_HUM_FAR = sound("loot.hum_far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SND_KEY = sound("loot.key");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SND_COIN = sound("loot.coin");
 
     @SuppressWarnings("unchecked")
     private static DeferredItem<Item>[] parts(String prefix, int n) {

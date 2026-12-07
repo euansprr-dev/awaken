@@ -35,7 +35,9 @@ import java.util.TreeMap;
  * {@code /awaken loot ...} for tests, tours and the audit (game masters): {@code chest <grade> [table]} stands a chest
  * in front of you, {@code hoard <grade>} a Lord's hoard with a share owed to you, {@code give fitting [mark]} and
  * {@code give prize <grade>} hand things over, {@code roll <table> [times]} says what a table really pays,
- * {@code census [chunks]} counts the chests of the land round you, and {@code record [reset]} shows or clears your luck.
+ * {@code census [chunks]} counts the chests of the land round you, {@code record [reset]} shows or clears your luck,
+ * and {@code heirloom give <id|all>}, {@code heirloom wind} (as if a Gate Lord fell) and {@code heirloom reset} set your
+ * Heirlooms.
  */
 final class LootCommands {
     private LootCommands() {}
@@ -60,6 +62,18 @@ final class LootCommands {
                                 .executes(c -> roll(c.getSource(), IdentifierArgument.getId(c, "table"), IntegerArgumentType.getInteger(c, "times"))))))
                 .then(Commands.literal("census").executes(c -> census(c.getSource(), 8))
                         .then(Commands.argument("chunks", IntegerArgumentType.integer(1, 32)).executes(c -> census(c.getSource(), IntegerArgumentType.getInteger(c, "chunks")))))
+                .then(Commands.literal("heirloom")
+                        .then(Commands.literal("give").then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(heirloomIds(), b))
+                                .executes(c -> heirloom(c.getSource(), StringArgumentType.getString(c, "id")))))
+                        .then(Commands.literal("wind").executes(c -> {
+                            Heirlooms.lordFell(c.getSource().getPlayerOrException());
+                            return 1;
+                        }))
+                        .then(Commands.literal("reset").executes(c -> {
+                            Heirlooms.resetTo(c.getSource().getPlayerOrException(), false);
+                            return 1;
+                        })))
                 .then(Commands.literal("record").executes(c -> record(c.getSource(), false))
                         .then(Commands.literal("reset").executes(c -> record(c.getSource(), true))))));
     }
@@ -105,9 +119,31 @@ final class LootCommands {
         return 1;
     }
 
+    private static List<String> heirloomIds() {
+        List<String> ids = new ArrayList<>();
+        for (Heirloom h : Heirloom.values()) ids.add(h.id);
+        ids.add("all");
+        return ids;
+    }
+
+    private static int heirloom(CommandSourceStack src, String id) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = src.getPlayerOrException();
+        if (id.equals("all")) {
+            Heirlooms.resetTo(p, true);
+            return Heirloom.values().length;
+        }
+        Heirloom h = Heirloom.of(id);
+        if (h == null) {
+            src.sendFailure(Component.literal("No such Heirloom"));
+            return 0;
+        }
+        if (!Heirlooms.grant(p, h)) src.sendFailure(Component.literal("Already theirs"));
+        return 1;
+    }
+
     private static int prize(CommandSourceStack src, int grade) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = src.getPlayerOrException();
-        List<ItemStack> prizes = Prizes.roll(p, Grade.of(grade), dev.awaken.progression.Progression.rank(p).label, "", p.getRandom());
+        List<ItemStack> prizes = Prizes.roll(p, Grade.of(grade), dev.awaken.progression.Progression.rank(p).label, "", p.getRandom(), false);
         for (ItemStack s : prizes) p.getInventory().placeItemBackInInventory(s, net.minecraft.util.Prediction.SERVER_ONLY);
         int n = prizes.size();
         src.sendSuccess(() -> Component.literal(n + " prize" + (n == 1 ? "" : "s") + " of a " + Grade.of(grade).id + " chest"), false);

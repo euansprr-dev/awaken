@@ -7,6 +7,7 @@ import dev.awaken.loot.GradedChestBlockEntity.Stash;
 import dev.awaken.powers.Fx;
 import dev.awaken.powers.fx.FxKind;
 import dev.awaken.powers.fx.FxStyle;
+import dev.awaken.signal.Signal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -67,9 +68,15 @@ public final class Chests implements LootApi.Hooks {
 
     private record Hoard(String dimension, BlockPos pos, long at) {}
 
+    /** The Heirloom that rose out of the chest a player is at: theirs already, shown on its screen until they close it. */
+    private record Kept(BlockPos pos, ItemStack stack, boolean shown) {}
+
     private static final Map<UUID, BlockPos> WATCHING = new HashMap<>();
     private static final Map<UUID, Opening> OPENING = new HashMap<>();
     private static final Map<UUID, Hoard> HOARDS = new HashMap<>();
+    private static final Map<UUID, Kept> KEPT = new HashMap<>();
+    /** When each player was last told why a chest will not break (the line is said once in a while, not on every swing). */
+    private static final Map<UUID, Long> TOLD_BREAK = new HashMap<>();
     /** Each player's chosen moment (0 full, 1 short, 2 off), told by their client on joining. */
     static final Map<UUID, Integer> MOMENT = new HashMap<>();
 
@@ -80,6 +87,8 @@ public final class Chests implements LootApi.Hooks {
         OPENING.clear();
         HOARDS.clear();
         MOMENT.clear();
+        KEPT.clear();
+        TOLD_BREAK.clear();
     }
 
     // ---- the chest ----------------------------------------------------------------------------------------------------
@@ -140,6 +149,13 @@ public final class Chests implements LootApi.Hooks {
         Grade g = c.grade();
         if (!opened(c.stash(p.getUUID()))) {
             Component sealed = sealed(p, c);
+            if (sealed != null && p.isShiftKeyDown() && Heirlooms.turnKey(p)) {
+                // the Old King's Key (SPEC §73.9): open to them for good, whatever sealed it; everyone else still owes the deed
+                c.key(p.getUUID());
+                sealed = null;
+                level.playSound(null, pos, LootContent.SND_KEY.get(), SoundSource.BLOCKS, 1F, 1F);
+                Signal.toast(p, Component.literal("The Old King's Key turns. A Gate Lord's fall winds it again."));
+            }
             if (sealed != null) {
                 p.sendOverlayMessage(sealed);
                 level.playSound(null, pos, LootContent.SND_SEALED.get(), SoundSource.BLOCKS, 0.9F, 1F);
@@ -202,9 +218,16 @@ public final class Chests implements LootApi.Hooks {
     }
 
     private static @Nullable Component sealed(ServerPlayer p, GradedChestBlockEntity c) {
+        if (c.keyed(p.getUUID())) return null;
         LootApi.Side side = LootApi.sideOf(p.level());
         if (side != null && !HOARD.equals(c.source)) return side.sealed(p, c.getBlockPos(), c.grade().level);
         return Deeds.sealed(p, c);
+    }
+
+    /** Whether the chest here is still shut to this player by its seal (where the Old King's Key would turn). */
+    static boolean sealedTo(ServerPlayer p, BlockPos pos) {
+        GradedChestBlockEntity c = at(p.level(), pos);
+        return c != null && !opened(c.stash(p.getUUID())) && sealed(p, c) != null;
     }
 
     /** This player's share, from the chest's seed and their id alone: the same however often it is asked. */
@@ -222,11 +245,7 @@ public final class Chests implements LootApi.Hooks {
             for (ItemStack s : owed.items()) items.add(s.copy());
             prize = owed.prize();
         }
-        String rank = Prizes.RANKS[Math.max(0, Math.min(5, c.rank))], theme = c.theme;
-        if (side != null) {
-            rank = side.rankLabel(p, c.getBlockPos());
-            theme = side.themeId(p, c.getBlockPos());
-        }
+        String rank = rankLabel(p, c), theme = themeId(p, c);
         if (HOARD.equals(c.source)) {
             // a hoard holds what the fall paid; only its prize is rolled here
         } else if (side != null) {
@@ -241,6 +260,13 @@ public final class Chests implements LootApi.Hooks {
                 List<ItemStack> rolled = PackTables.quietly(() -> table.getRandomItems(params, r));
                 for (ItemStack s : rolled) add(items, s);
             }
+            // a lucky chest (SPEC §73.10) holds more than its place's table: ours of the grade it was lifted to
+            if (c.lifted && tid != null) {
+                LootTable ours = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, PackTables.graded(g.level, PackTables.themeOf(tid, level))));
+                LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(c.getBlockPos()))
+                        .withParameter(LootContextParams.THIS_ENTITY, p).withLuck(p.getLuck()).create(LootContextParamSets.CHEST);
+                for (ItemStack s : PackTables.quietly(() -> ours.getRandomItems(params, r))) add(items, s);
+            }
             for (ItemStack s : Prizes.worldStacks(g, c.rank, r)) add(items, s);
         }
         List<ItemStack> prizes = new ArrayList<>(Prizes.roll(p, g, rank, theme, r));
@@ -249,6 +275,7 @@ public final class Chests implements LootApi.Hooks {
         int inner = hadInner ? 0 : innerGrade(p, c);
         if (inner > 0) prizes.addAll(0, Prizes.roll(p, Grade.of(inner), rank, theme, innerRandom(p, c)));
         prizes.removeIf(ItemStack::isEmpty);
+        Prizes.distinct(p, prizes, rank, theme, r);
         int room = PLACES - prizes.size();
         if (items.size() > room) items.subList(room, items.size()).clear();
         for (ItemStack s : prizes) {
@@ -256,6 +283,16 @@ public final class Chests implements LootApi.Hooks {
             items.add(s);
         }
         return new Stash(items, prize, true, hadInner || inner > 0);
+    }
+
+    private static String rankLabel(ServerPlayer p, GradedChestBlockEntity c) {
+        LootApi.Side side = LootApi.sideOf(p.level());
+        return side != null ? side.rankLabel(p, c.getBlockPos()) : Prizes.RANKS[Math.max(0, Math.min(5, c.rank))];
+    }
+
+    private static String themeId(ServerPlayer p, GradedChestBlockEntity c) {
+        LootApi.Side side = LootApi.sideOf(p.level());
+        return side != null ? side.themeId(p, c.getBlockPos()) : c.theme;
     }
 
     /** The grade of the inner prize this chest's deed opens to this player now (0: none, or no such deed). */
@@ -280,6 +317,9 @@ public final class Chests implements LootApi.Hooks {
         int inner = innerGrade(p, c);
         if (inner <= 0) return;
         List<ItemStack> prizes = new ArrayList<>(Prizes.roll(p, Grade.of(inner), Prizes.RANKS[Math.max(0, Math.min(5, c.rank))], c.theme, innerRandom(p, c)));
+        // an Heirloom behind the inner seal is theirs at once, like any other: shown on the screen, never laid in a place
+        ItemStack heirloom = Heirlooms.absorb(p, prizes);
+        if (!heirloom.isEmpty()) KEPT.put(p.getUUID(), new Kept(c.getBlockPos().immutable(), heirloom, false));
         prizes.removeIf(ItemStack::isEmpty);
         List<ItemStack> items = new ArrayList<>(s.items());
         int prize = s.prize() >= 0 && s.prize() < items.size() && !items.get(s.prize()).isEmpty() ? s.prize() : -1, first = -1;
@@ -295,8 +335,15 @@ public final class Chests implements LootApi.Hooks {
             }
             if (first < 0) first = at;
         }
-        if (first < 0) return;
         ServerLevel level = p.level();
+        if (first < 0) {
+            if (heirloom.isEmpty()) return;
+            // the Heirloom was all of it: the seal has given what it had
+            c.put(p.getUUID(), new Stash(items, s.prize(), true, true));
+            given(p, c);
+            level.playSound(null, c.getBlockPos(), LootContent.SND_PRIZE.get(), SoundSource.BLOCKS, 1F, 1F);
+            return;
+        }
         c.put(p.getUUID(), new Stash(items, prize >= 0 ? prize : first, true, true));
         remembered(p, level, c);
         given(p, c);
@@ -331,9 +378,14 @@ public final class Chests implements LootApi.Hooks {
     private static void commit(ServerPlayer p, GradedChestBlockEntity c, Stash stash) {
         ServerLevel level = p.level();
         Stash before = c.stash(p.getUUID());
+        stash = keeping(p, c.getBlockPos(), stash);
         c.put(p.getUUID(), stash);
         if (stash.inner() && (before == null || !before.inner())) given(p, c);
         p.setData(LootContent.RECORD, record(p).sawOne(c.grade(), HOARD.equals(c.source)));
+        Heirlooms.openedChest(p, level, c.getBlockPos());
+        // whoever watches for a chest's loot being made (a bastion's advancement) hears of it as from the chest that stood here
+        Identifier made = c.table.isEmpty() || !WORLD.equals(c.source) ? null : Identifier.tryParse(c.table);
+        if (made != null && before == null) net.minecraft.advancements.triggers.CriteriaTriggers.GENERATE_LOOT.trigger(p, ResourceKey.create(Registries.LOOT_TABLE, made));
         LootApi.Side side = LootApi.sideOf(level);
         // out in the world what you leave stays in the chest; nothing fetches it, so nothing is listed
         if (side != null && stash.left() > 0) remember(p, key(level, c.getBlockPos()));
@@ -343,11 +395,44 @@ public final class Chests implements LootApi.Hooks {
         }
     }
 
+    /**
+     * An Heirloom in a share is this player's from the moment the share is (SPEC §73.9): it leaves the share, so nothing
+     * of it is ever taken or carried, and the screen shows it once as kept. The prize place goes to the next prize, if
+     * the chest held another.
+     */
+    private static Stash keeping(ServerPlayer p, BlockPos pos, Stash stash) {
+        boolean any = false;
+        for (ItemStack s : stash.items()) any |= HeirloomItem.in(s) != null;
+        if (!any) return stash;
+        List<ItemStack> items = new ArrayList<>(stash.items().size());
+        ItemStack shown = ItemStack.EMPTY;
+        int prize = -1;
+        boolean prizeWent = false;
+        for (int i = 0; i < stash.items().size(); i++) {
+            ItemStack s = stash.items().get(i);
+            Heirloom h = HeirloomItem.in(s);
+            if (h != null) {
+                if (shown.isEmpty()) shown = s.copy();
+                Heirlooms.grant(p, h);
+                prizeWent |= i == stash.prize();
+                continue;
+            }
+            // prizes lie last in a share, so what follows a prize that was an Heirloom is the chest's other prize
+            if (i == stash.prize() || prizeWent && prize < 0 && i > stash.prize()) prize = items.size();
+            items.add(s);
+        }
+        KEPT.put(p.getUUID(), new Kept(pos.immutable(), shown, false));
+        return new Stash(items, prize, stash.opened(), stash.inner());
+    }
+
     /** Opens, or redraws, this player's screen. */
     private static void show(ServerPlayer p, GradedChestBlockEntity c) {
         Stash s = c.stash(p.getUUID());
         if (!opened(s)) return;
-        if (s.left() == 0) {
+        Kept kept = KEPT.get(p.getUUID());
+        if (kept != null && !kept.pos().equals(c.getBlockPos())) kept = null;
+        // a chest that held only an Heirloom still opens its screen once, to show what is now theirs
+        if (s.left() == 0 && (kept == null || kept.shown())) {
             WATCHING.remove(p.getUUID());
             state(p, c);
             AwakenNet.send(p, new LootNet.Shut(c.getBlockPos()));
@@ -359,8 +444,10 @@ public final class Chests implements LootApi.Hooks {
         LootRecord rec = record(p);
         boolean hint = !rec.toldTakeAll();
         if (hint) p.setData(LootContent.RECORD, rec.told());
+        if (kept != null && !kept.shown()) KEPT.put(p.getUUID(), new Kept(kept.pos(), kept.stack(), true));
         AwakenNet.send(p, new LootNet.ChestView(c.getBlockPos(), c.grade().level, List.copyOf(s.items()), s.prize(),
-                carried.last(), carried.stacks(), carried.stake(), side != null, hint));
+                carried.last(), carried.stacks(), carried.stake(), side != null, hint,
+                kept == null ? ItemStack.EMPTY : kept.stack(), Heirlooms.coinReady(p, c, s)));
         state(p, c);
     }
 
@@ -374,7 +461,8 @@ public final class Chests implements LootApi.Hooks {
             ServerPlayer o = p.level().getServer().getPlayerList().getPlayer(id);
             if (o != null) others.add(o.getGameProfile().name());
         }
-        AwakenNet.send(p, new LootNet.ChestState(c.getBlockPos(), opened(s) ? s.left() : -1, sealed == null ? "" : sealed.getString(), others));
+        AwakenNet.send(p, new LootNet.ChestState(c.getBlockPos(), opened(s) ? s.left() : -1, sealed == null ? "" : sealed.getString(), others,
+                whyNot(p, c) == null));
     }
 
     static void ask(ServerPlayer p, LootNet.Ask a) {
@@ -383,8 +471,15 @@ public final class Chests implements LootApi.Hooks {
         GradedChestBlockEntity c = at(level, a.pos());
         if (c == null) return;
         switch (a.index()) {
-            case LootNet.Ask.LOOK -> state(p, c);
-            case LootNet.Ask.CLOSED -> WATCHING.remove(p.getUUID());
+            case LootNet.Ask.LOOK -> {
+                state(p, c);
+                if (a.one()) Heirlooms.looked(p, c); // close enough to read its label
+            }
+            case LootNet.Ask.CLOSED -> {
+                WATCHING.remove(p.getUUID());
+                KEPT.remove(p.getUUID());
+            }
+            case LootNet.Ask.AGAIN -> askAgain(p, c);
             default -> take(p, c, a.index(), a.one());
         }
     }
@@ -397,10 +492,10 @@ public final class Chests implements LootApi.Hooks {
         ServerLevel level = p.level();
         boolean moved = false;
         if (index == LootNet.Ask.ALL) {
-            for (int i = 0; i < s.items().size(); i++) if (i != s.prize()) moved |= move(p, level, s, i, false);
-            if (s.prize() >= 0 && s.prize() < s.items().size()) moved |= move(p, level, s, s.prize(), false);
+            for (int i = 0; i < s.items().size(); i++) if (i != s.prize()) moved |= move(p, level, c, s, i, false);
+            if (s.prize() >= 0 && s.prize() < s.items().size()) moved |= move(p, level, c, s, s.prize(), false);
         } else if (index >= 0 && index < s.items().size()) {
-            moved = move(p, level, s, index, one);
+            moved = move(p, level, c, s, index, one);
         }
         if (!moved) {
             if (s.left() > 0 && LootApi.sideOf(level) == null) p.sendOverlayMessage(Component.translatable("awaken.loot.pockets_full"));
@@ -412,14 +507,47 @@ public final class Chests implements LootApi.Hooks {
         show(p, c);
     }
 
-    private static boolean move(ServerPlayer p, ServerLevel level, Stash s, int i, boolean one) {
+    /**
+     * The Twice-Asked Coin (SPEC §73.9): before anything is taken from a great chest, its prize is drawn again. Only the
+     * prize changes; it is never an Heirloom and never the same thing; the Coin is spent until a Lord falls.
+     */
+    private static void askAgain(ServerPlayer p, GradedChestBlockEntity c) {
+        if (!p.isAlive() || !c.getBlockPos().equals(WATCHING.get(p.getUUID())) || p.distanceToSqr(Vec3.atCenterOf(c.getBlockPos())) > REACH_SQ) return;
+        Stash s = c.stash(p.getUUID());
+        if (!Heirlooms.coinReady(p, c, s)) return;
+        ServerLevel level = p.level();
+        ItemStack old = s.items().get(s.prize());
+        UUID id = p.getUUID();
+        RandomSource r = RandomSource.create(c.seedOr() * 0x2545F4914F6CDD1DL + 0xC01E ^ id.getMostSignificantBits() ^ id.getLeastSignificantBits() * 31);
+        // a Crowned chest's first prize was its Heirloom; what stands in the prize place is of the Horned table
+        Grade g = c.grade() == Grade.CROWNED ? Grade.HORNED : c.grade();
+        ItemStack fresh = ItemStack.EMPTY;
+        for (int tries = 0; tries < 12 && fresh.isEmpty(); tries++) {
+            List<ItemStack> again = Prizes.roll(p, g, rankLabel(p, c), themeId(p, c), r, false);
+            if (!again.isEmpty() && !ItemStack.isSameItemSameComponents(again.get(0), old)) fresh = again.get(0);
+        }
+        if (fresh.isEmpty()) return; // nothing else to give: the Coin stays wound
+        s.items().set(s.prize(), fresh);
+        c.put(id, s);
+        Heirlooms.spendCoin(p);
+        level.playSound(null, c.getBlockPos(), LootContent.SND_COIN.get(), SoundSource.BLOCKS, 1F, 1F);
+        level.playSound(null, c.getBlockPos(), LootContent.SND_PRIZE.get(), SoundSource.BLOCKS, 0.9F, 1.12F);
+        light(level, c.getBlockPos(), c.grade(), FxKind.NOVA, 1.2, 0.7, 8);
+        show(p, c);
+    }
+
+    private static boolean move(ServerPlayer p, ServerLevel level, GradedChestBlockEntity c, Stash s, int i, boolean one) {
         ItemStack have = s.items().get(i);
         if (have.isEmpty()) return false;
         int before = have.getCount();
         ItemStack part = one ? have.split(1) : have.copyAndClear();
         ItemStack shown = i == s.prize() ? part.copy() : ItemStack.EMPTY;
         give(p, level, part);
-        if (!shown.isEmpty() && part.isEmpty()) LootApi.firePrizeTaken(p, shown);
+        if (!shown.isEmpty() && part.isEmpty()) {
+            LootApi.firePrizeTaken(p, shown);
+            // into the Satchel: what the Second Strap may hold on to if they fall
+            if (LootApi.sideOf(level) != null) Heirlooms.prizeTaken(p, shown, c.grade().level);
+        }
         // pockets full outside a gate: what did not fit goes back where it lay
         if (!part.isEmpty()) {
             if (have.isEmpty()) have = part;
@@ -461,6 +589,62 @@ public final class Chests implements LootApi.Hooks {
         BlockPos w = WATCHING.remove(p.getUUID());
         if (o != null) AwakenNet.send(p, new LootNet.Shut(o.pos()));
         else if (w != null) AwakenNet.send(p, new LootNet.Shut(w));
+        KEPT.remove(p.getUUID());
+    }
+
+    // ---- clearing a chest away (SPEC §73.10) ---------------------------------------------------------------------------
+
+    /**
+     * Why this player cannot break this chest now, or null when they can. A Worn or Banded chest out in the world can be
+     * cleared away by somebody who has opened it once everyone here has opened theirs: nobody's share is lost with it. A
+     * great chest and a gate's chest never break.
+     */
+    static @Nullable Component whyNot(ServerPlayer p, GradedChestBlockEntity c) {
+        ServerLevel level = p.level();
+        Grade g = c.grade();
+        if (g.great()) return Component.literal("A ").append(g.title()).append(" never breaks.");
+        if (LootApi.sideOf(level) != null || !WORLD.equals(c.source)) return Component.literal("This chest never breaks.");
+        if (!opened(c.stash(p.getUUID()))) return Component.literal("Open it first. Then you can clear it away.");
+        for (ServerPlayer o : level.getServer().getPlayerList().getPlayers()) {
+            if (o != p && !o.isSpectator() && !opened(c.stash(o.getUUID()))) return Component.literal(o.getGameProfile().name() + " has not opened theirs yet.");
+        }
+        return null;
+    }
+
+    static boolean clearable(ServerPlayer p, BlockPos pos) {
+        GradedChestBlockEntity c = at(p.level(), pos);
+        return c != null && whyNot(p, c) == null;
+    }
+
+    /** A chest is being cleared away: whatever anybody left in it falls out, and a plain chest with it. */
+    static void cleared(ServerLevel level, BlockPos pos) {
+        GradedChestBlockEntity c = at(level, pos);
+        if (c == null) return;
+        for (Stash s : c.stashes()) {
+            if (!s.opened()) continue;
+            for (ItemStack st : s.items()) if (!st.isEmpty() && HeirloomItem.in(st) == null) Block.popResource(level, pos, st.copy());
+        }
+        Block.popResource(level, pos, new ItemStack(net.minecraft.world.item.Items.CHEST));
+        for (ServerPlayer o : level.players()) {
+            if (pos.equals(WATCHING.get(o.getUUID()))) {
+                WATCHING.remove(o.getUUID());
+                AwakenNet.send(o, new LootNet.Shut(pos));
+            }
+        }
+    }
+
+    /** Somebody strikes a chest that will not break: it says why, once in a while. */
+    static void struck(ServerPlayer p, BlockPos pos) {
+        if (p.hasInfiniteMaterials() || p.isSpectator()) return;
+        ServerLevel level = p.level();
+        GradedChestBlockEntity c = at(level, pos);
+        if (c == null) return;
+        Component why = whyNot(p, c);
+        if (why == null) return;
+        Long told = TOLD_BREAK.get(p.getUUID());
+        if (told != null && level.getGameTime() - told < 60) return;
+        TOLD_BREAK.put(p.getUUID(), level.getGameTime());
+        p.sendOverlayMessage(why);
     }
 
     static void gone(Player p) {
@@ -468,6 +652,8 @@ public final class Chests implements LootApi.Hooks {
         WATCHING.remove(p.getUUID());
         HOARDS.remove(p.getUUID());
         MOMENT.remove(p.getUUID());
+        KEPT.remove(p.getUUID());
+        TOLD_BREAK.remove(p.getUUID());
     }
 
     // ---- LootApi.Hooks ------------------------------------------------------------------------------------------------
@@ -608,6 +794,7 @@ public final class Chests implements LootApi.Hooks {
             if (s == null) continue;
             boolean hoard = HOARD.equals(c.source);
             if (!s.opened()) s = roll(p, c); // owed and never opened: its prize comes too
+            Heirlooms.absorb(p, s.items()); // an Heirloom is theirs, never a thing in the bag
             for (int i = 0; i < s.items().size(); i++) {
                 ItemStack st = s.items().get(i);
                 if (st.isEmpty()) continue;
@@ -640,12 +827,19 @@ public final class Chests implements LootApi.Hooks {
     @Override
     public void runStarts(ServerPlayer p) {
         p.setData(LootContent.RECORD, record(p).runStarts());
+        Heirlooms.runStarts(p);
     }
 
     @Override
     public void gateCleared(ServerPlayer p, int hoardGrade) {
         LootRecord rec = record(p);
         p.setData(LootContent.RECORD, rec.gateCleared(Math.max(rec.runBest(), hoardGrade)));
+        Heirlooms.lordFell(p);
+    }
+
+    @Override
+    public ItemStack strapped(ServerPlayer p, List<ItemStack> satchel) {
+        return Heirlooms.strapped(p, satchel);
     }
 
     @Override
@@ -678,7 +872,8 @@ public final class Chests implements LootApi.Hooks {
 
     @Override
     public ItemStack prize(ServerPlayer p, int grade, String rankLabel, String themeId, RandomSource random) {
-        List<ItemStack> prizes = Prizes.roll(p, Grade.of(grade), rankLabel, themeId, random);
+        // handed straight to somebody: never an Heirloom, which only a chest's own moment gives
+        List<ItemStack> prizes = Prizes.roll(p, Grade.of(grade), rankLabel, themeId, random, false);
         return prizes.isEmpty() ? ItemStack.EMPTY : prizes.get(0);
     }
 }

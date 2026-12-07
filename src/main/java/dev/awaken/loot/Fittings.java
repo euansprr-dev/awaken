@@ -21,7 +21,8 @@ import java.util.UUID;
 /**
  * Fitting a Fitting (SPEC §73.7). At a War Anvil, the Fitting in one hand and a weapon you forged in the other: the
  * weapon takes the Fitting's Mark. One Fitting to a weapon; a second takes the first one's place, and the anvil asks
- * twice before it does. A found weapon keeps its own Marks and takes none; so does a Lord's.
+ * twice before it does (with the Fitter's Awl the first comes back to your hand, and nothing is asked). A found weapon
+ * keeps its own Marks and takes none; so does a Lord's.
  */
 final class Fittings {
     private Fittings() {}
@@ -60,7 +61,9 @@ final class Fittings {
             Signal.toast(p, Component.translatable("awaken.loot.fitting.same", weapon.getHoverName(), name));
             return true;
         }
-        if (!old.isEmpty()) {
+        // the Fitter's Awl (SPEC §73.9): the old Fitting comes away whole, so nothing is lost and nothing is asked twice
+        boolean awl = !old.isEmpty() && Heirlooms.has(p, Heirloom.AWL);
+        if (!old.isEmpty() && !awl) {
             // the old Mark is lost: say so, and wait for the second strike
             String key = anvil.asLong() + "|" + mark + "|" + old;
             Asked a = ASKED.get(p.getUUID());
@@ -73,11 +76,17 @@ final class Fittings {
         ASKED.remove(p.getUUID());
         if (!ArmsApi.fit(weapon, mark)) return true;
         if (!p.hasInfiniteMaterials()) fitting.shrink(1);
+        if (awl) {
+            ItemStack back = FittingItem.of(old);
+            if (p.getItemInHand(hand).isEmpty()) p.setItemInHand(hand, back);
+            else p.getInventory().placeItemBackInInventory(back, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
         p.setData(LootContent.RECORD, Chests.record(p).fittedOne());
         p.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         level.playSound(null, anvil, LootContent.SND_FIT.get(), SoundSource.BLOCKS, 1F, 1F);
         Fx.at(level, FxKind.RING, FxStyle.NEUTRAL, new Vec3(anvil.getX() + 0.5, anvil.getY() + 1.05, anvil.getZ() + 0.5)).colour(0xFF000000 | Grade.GILDED.colour).scale(0.8).ticks(10).send();
-        Signal.toast(p, Component.translatable("awaken.loot.fitting.fitted", weapon.getHoverName(), name));
+        Signal.toast(p, awl ? Component.literal("Fitted. The " + weapon.getHoverName().getString() + " carries " + name + ", and the Awl kept " + ArmsApi.markName(old) + " whole.")
+                : Component.translatable("awaken.loot.fitting.fitted", weapon.getHoverName(), name));
         return true;
     }
 }

@@ -1,5 +1,7 @@
 package dev.awaken.loot.client;
 
+import dev.awaken.loot.GradedChestBlock;
+import dev.awaken.loot.HeirloomState;
 import dev.awaken.loot.LootNet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -21,7 +23,7 @@ public final class ChestViews {
     private ChestViews() {}
 
     /** One chest for this player. {@code left} -1: not opened. {@code changed}: the tick its lid last moved. */
-    public record State(int left, String sealed, List<String> others, int changed, int told) {
+    public record State(int left, String sealed, List<String> others, int changed, int told, boolean breakable) {
         public boolean opened() {
             return left >= 0;
         }
@@ -41,6 +43,8 @@ public final class ChestViews {
 
     private static final Map<BlockPos, State> STATES = new HashMap<>();
     private static final Map<BlockPos, Integer> ASKED = new HashMap<>();
+    /** Chests whose label this player read, and when the server was last told so (the Surveyor's Chalk remembers them). */
+    private static final Map<BlockPos, Integer> READ = new HashMap<>();
     private static final Map<BlockPos, Moment> MOMENTS = new HashMap<>();
     private static int now;
     /** How long a lid takes to swing when there is no moment (Worn and Banded: a quarter second). */
@@ -61,7 +65,10 @@ public final class ChestViews {
     static void clear() {
         STATES.clear();
         ASKED.clear();
+        READ.clear();
         MOMENTS.clear();
+        GradedChestBlock.CLEARABLE.clear();
+        HeirloomState.SEALED.clear();
     }
 
     public static @Nullable State state(BlockPos pos) {
@@ -88,13 +95,34 @@ public final class ChestViews {
         ClientPacketDistributor.sendToServer(new LootNet.Ask(pos.immutable(), LootNet.Ask.LOOK, false));
     }
 
+    /** The label is on screen for this chest: the server hears that it was read, now and then. */
+    static void read(BlockPos pos) {
+        Integer told = READ.get(pos);
+        if (told != null && now - told < STALE * 6) return;
+        if (Minecraft.getInstance().getConnection() == null) return;
+        if (READ.size() > 512) READ.clear();
+        READ.put(pos.immutable(), now);
+        ASKED.put(pos.immutable(), now);
+        ClientPacketDistributor.sendToServer(new LootNet.Ask(pos.immutable(), LootNet.Ask.LOOK, true));
+    }
+
     static void onState(LootNet.ChestState s) {
         State was = STATES.get(s.pos());
         boolean moved = was == null ? s.left() >= 0 : was.opened() != (s.left() >= 0);
         // a chest first heard of already open was opened some other day: its lid stands open, it does not swing
         int changed = was == null ? now - 1000 : moved ? now : was.changed();
-        if (STATES.size() > 512) STATES.clear();
-        STATES.put(s.pos(), new State(s.left(), s.sealed(), s.others(), changed, now));
+        if (STATES.size() > 512) {
+            STATES.clear();
+            GradedChestBlock.CLEARABLE.clear();
+            HeirloomState.SEALED.clear();
+        }
+        STATES.put(s.pos(), new State(s.left(), s.sealed(), s.others(), changed, now, s.breakable()));
+        // the block asks this when the hand starts on it: the server still decides whether it breaks
+        if (s.breakable()) GradedChestBlock.CLEARABLE.add(s.pos().immutable());
+        else GradedChestBlock.CLEARABLE.remove(s.pos());
+        // and where a crouched use with the Key wound must reach the chest whatever is in hand
+        if (s.left() < 0 && !s.sealed().isEmpty()) HeirloomState.SEALED.add(s.pos().immutable());
+        else HeirloomState.SEALED.remove(s.pos());
         ASKED.put(s.pos(), now);
     }
 

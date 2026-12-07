@@ -1,0 +1,55 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "awaken:heirloom_id",
+    "cases": [
+      {
+        "when": "old_kings_key",
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/heirloom_old_kings_key"
+        }
+      },
+      {
+        "when": "second_strap",
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/heirloom_second_strap"
+        }
+      },
+      {
+        "when": "bellfounders_ear",
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/heirloom_bellfounders_ear"
+        }
+      },
+      {
+        "when": "fitters_awl",
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/heirloom_fitters_awl"
+        }
+      },
+      {
+        "when": "surveyors_chalk",
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/heirloom_surveyors_chalk"
+        }
+      },
+      {
+        "when": "twice_asked_coin",
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/heirloom_twice_asked_coin"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "awaken:item/heirloom_old_kings_key"
+    }
+  }
+}
