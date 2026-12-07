@@ -1081,9 +1081,10 @@ public final class RunnerMoves {
         edgeHold = 0;
     }
 
+    /** The way the body faces on a hold: into the wall of the edge it goes to, or (a climb out, to no edge) the one it leaves. */
     static float wallYaw() {
         if (state == State.GRIP) return GripMoves.yaw();
-        RunnerRules.Edge e = state == State.PATH ? pathEdge : edge;
+        RunnerRules.Edge e = state == State.PATH && pathEdge != null ? pathEdge : edge;
         return e == null ? 0 : yawOf(e.fx(), e.fz());
     }
 
