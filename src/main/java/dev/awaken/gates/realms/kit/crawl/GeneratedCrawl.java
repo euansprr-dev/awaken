@@ -953,10 +953,12 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             }
         }
         if (beats) rises(risers, new Random(seed * 0x2545F491L ^ 0x7153L));
+        if (beats && walls()) reliefs(m);
         wells(new Random(seed * 31 + 0x77E11L));
         done();
         for (int[] f : finds) site(SiteKind.FIND, f[0], f[1], f[2], 2, "");
         clearSites();
+        if (walls()) growth = new Growth(this, seed, growth(m));
         for (Object[] l : made) {
             List<String> exits = new ArrayList<>();
             for (String[] j : joins) if (j[0].equals(l[0])) exits.add(j[1]);
@@ -964,6 +966,54 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             leg((String) l[0], (LegKind) l[1], (String) l[2], (Integer) l[3], (Integer) l[4], (Integer) l[5], (Integer) l[6], (Integer) l[7], pack,
                     stand && l[1] == LegKind.AMBUSH ? "waves:" + waves : "", exits.toArray(new String[0]));
         }
+    }
+
+    /** A gate drawn at {@link dev.awaken.gates.realms.RealmPlan#WALLS} or later has its walls by the rules (SPEC §50.9 "Walls"); one that stands keeps what it had. */
+    @Override
+    protected final boolean walls() {
+        return ctx.version() >= dev.awaken.gates.realms.RealmPlan.WALLS;
+    }
+
+    /** What stands out of this kind's walls and lights it, or null where what was built there does that. */
+    protected Growth.@org.jspecify.annotations.Nullable Kind growth(M m) {
+        return null;
+    }
+
+    /** How far apart the piers of a built kind's lanes are, so what is set into its bays is between them. */
+    protected int bay() {
+        return 5;
+    }
+
+    private final net.minecraft.world.level.levelgen.synth.SimplexNoise lie = dev.awaken.gates.realms.kit.N.noise(seed + 9901);
+    private Growth growth;
+
+    /**
+     * A wall's stone by the rules: one, and through it here and there a bed of a second three to five thick, folding slowly. The
+     * second is null, or about as bright as the first (within 20 of 255): it is read as the ground's own layers, never as a pattern.
+     */
+    protected final BlockState strata(BlockState stone, @org.jspecify.annotations.Nullable BlockState bed, int x, int y, int z) {
+        if (bed == null) return stone;
+        return lie.get((y + 5 * lie.get(x / 30.0, z / 30.0)) / 11.0, 300) > 0.5 ? bed : stone;
+    }
+
+    /** Cuts every line back once the run stands, so nothing it is cut into is anywhere near anything else; a line whose moves no longer hold keeps its flat walls. */
+    private void reliefs(M m) {
+        for (int i = 0; i < parts.size(); i++) {
+            if (!(parts.get(i) instanceof Sculpt s) || s.name.endsWith("_rises")) continue;
+            List<Move> asked = new ArrayList<>();
+            for (Move mv : moves()) if (mv.leg().equals(s.name)) asked.add(mv);
+            Sculpt cut = Relief.cut(this, s, seed * 131 + i * 17L, wild() < 0.5 ? bay() : 0);
+            List<String> fails = dev.awaken.gates.realms.check.MoveProof.failures(cut.view(paint(m, cut)), asked, ctx.rank());
+            if (fails.isEmpty()) parts.set(i, cut);
+            else flat.add(s.name + ": " + fails.getFirst());
+        }
+    }
+
+    private final List<String> flat = new ArrayList<>();
+
+    /** The lines that kept their flat walls, and the move that wouldn't hold without them (the bench says so). */
+    public final List<String> flatLines() {
+        return flat;
     }
 
     /**
@@ -1013,6 +1063,38 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             part(sc);
             used.add(waves ? "stand rises" : "den rises");
         }
+    }
+
+    /**
+     * Whether a skin may stand something in a room here: off the way from every door, four from the middle, clear of what
+     * there is to climb, to find and to come down a light well, and not where a fight's door shuts. Once generated.
+     */
+    public final boolean spare(Cave room, int x, int z) {
+        int f = room.feet2(x, z);
+        if (f == NONE || !clearOfDoors(room, x, z) || room.offWay(x, z) < 3 || Math.hypot(x - room.cx, z - room.cz) < 4) return false;
+        int y = Part.airFrom(f);
+        for (int[] at : finds) if (Math.abs(at[0] - x) <= 3 && Math.abs(at[2] - z) <= 3 && Math.abs(at[1] - y) <= 6) return false;
+        for (Part p : parts) {
+            if (p == room || x < p.x0 - 3 || x > p.x1 + 3 || z < p.z0 - 3 || z > p.z1 + 3) continue;
+            if (p instanceof Sculpt s) {
+                for (Sculpt.Box b : s.solids) if (x >= b.x0() - 2 && x <= b.x1() + 2 && z >= b.z0() - 2 && z <= b.z1() + 2 && b.y1() >= y - 1 && b.y0() <= y + 8) return false;
+            }
+            // another part's own floor comes through here: a way in
+            for (int ox = -1; ox <= 1; ox++) for (int oz = -1; oz <= 1; oz++) if (p.open(x + ox, y + 1, z + oz)) return false;
+        }
+        return !inDoor(x, y, z) && !inDoor(x, y + 1, z) && hangs(room, x, y + 3, z);
+    }
+
+    /** Whether a skin may hang or set something over the floor of a room here: not under a light well or the crack over the way in, nor where a door shuts. */
+    public final boolean hangs(Cave room, int x, int y, int z) {
+        if (inDoor(x, y, z) || room == root && Math.abs(x) <= 4 && Math.abs(z - 4) <= 2) return false;
+        for (Well w : wells) if (w.room == room && Math.abs(x - w.x) <= 2 + w.lx && Math.abs(z - w.z) <= 2 + w.lz) return false;
+        return heartDoor == null || !in(heartDoor, x, y, z);
+    }
+
+    /** Whether a cell is where a door shuts. */
+    public final boolean shuts(int x, int y, int z) {
+        return inDoor(x, y, z) || heartDoor != null && in(heartDoor, x, y, z);
     }
 
     /** Whether a column is five from every door of a room and two and a half off the worn way from each to the middle. */
@@ -1081,6 +1163,7 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             if (!v.in(x, 1, z)) continue;
             for (int y = w.room.roof(x, z); y <= w.top; y++) v.set(x, y, z, null);
         }
+        if (growth != null) growth.draw(v, m.light);
         skinSpecial(v, m);
     }
 
@@ -1122,6 +1205,7 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
                 for (int y = roof - 3; y >= w.floor + 3; y -= 3) v.add(x, y, z, WELL_LIGHT);
             }
         }
+        if (growth != null) growth.fill(v);
         Trim trim = trim(m);
         if (trim != null) for (Part p : parts) if (p.near(v) && (p instanceof Cave || p instanceof Tunnel)) detail(v, trim, p);
     }

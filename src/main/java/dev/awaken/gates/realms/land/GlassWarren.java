@@ -9,6 +9,7 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
@@ -122,6 +123,7 @@ public final class GlassWarren extends GeneratedCrawl<GlassWarren.M> {
 
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.sandstone, m.burnt, x, y, z);
         // where the lightning went: a run of glass at the heart of each stroke, the stone burnt dark either side of it
         double stroke = Math.abs(vein.get(x / 12.0 + y / 10.0, z / 12.0 - y / 14.0));
         if (stroke < 0.045) return m.glass;
@@ -151,6 +153,12 @@ public final class GlassWarren extends GeneratedCrawl<GlassWarren.M> {
     @Override
     protected BlockState doorBlock(M m) {
         return m.glass;
+    }
+
+    /** Shelves of burnt stone, the glass that ran under each still hot. */
+    @Override
+    protected Growth.Kind growth(M m) {
+        return new Growth.Kind(m.glass, m.burnt, m.hot, false);
     }
 
     @Override

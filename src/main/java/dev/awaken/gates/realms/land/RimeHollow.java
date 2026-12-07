@@ -9,6 +9,7 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndRodBlock;
@@ -136,6 +137,7 @@ public final class RimeHollow extends GeneratedCrawl<RimeHollow.M> {
     /** What the mountain is where nothing has dressed it (roofs, the backs of walls): ice, with great lenses of packed snow in it. */
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.packed, m.blue, x, y, z);
         return lie.get(x / 23.0 + y / 31.0, z / 23.0 - y / 29.0) > 0.35 ? m.snow : m.packed;
     }
 
@@ -172,6 +174,12 @@ public final class RimeHollow extends GeneratedCrawl<RimeHollow.M> {
     @Override
     protected BlockState doorBlock(M m) {
         return m.packed;
+    }
+
+    /** Snow on ledges of ice with the light in it. */
+    @Override
+    protected Growth.Kind growth(M m) {
+        return new Growth.Kind(m.packed, m.snow, m.iceLit, false);
     }
 
     @Override

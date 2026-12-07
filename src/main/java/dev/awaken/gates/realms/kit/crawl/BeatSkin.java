@@ -25,6 +25,8 @@ import java.util.List;
  */
 public final class BeatSkin {
     @Nullable BlockState beam, lip, scuff, rail, plinth, plinthTop, step, cap, dust, crumble, deck, glow, tooth, line, rope, door;
+    /** The band's upper row, where a kind marks a run with one line and not two (SPEC §50.9 "Walls"); the same as the rest unless given. */
+    @Nullable BlockState scuffTop;
 
     /** A fallen beam or lintel: something with an axis (a log, a pillar, basalt) lies the way the beam does. */
     public BeatSkin beam(BlockState s) {
@@ -41,6 +43,13 @@ public final class BeatSkin {
     /** A run wall's face at running height, scuffed by feet: a whole block. */
     public BeatSkin scuff(BlockState s) {
         scuff = s;
+        return this;
+    }
+
+    /** A run wall marked by one line along it: the lower row of the band this, the row over it {@code top}. Whole blocks. */
+    public BeatSkin scuff(BlockState s, BlockState top) {
+        scuff = s;
+        scuffTop = top;
         return this;
     }
 

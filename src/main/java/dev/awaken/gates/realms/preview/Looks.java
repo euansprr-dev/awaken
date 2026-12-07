@@ -48,6 +48,12 @@ final class Looks {
         boolean solid, lamp;
         double[][] boxes;
         final Tex[] faces = new Tex[6];
+        /** A block the game draws several ways (a weighted list in its blockstate): each, as often as its weight. The game picks by place. */
+        Look[] ways;
+
+        Look at(int x, int y, int z) {
+            return ways == null ? this : ways[(int) Math.floorMod(dev.awaken.gates.realms.kit.N.hash(x * 3129871L + y, z, 77) >>> 16, (long) ways.length)];
+        }
     }
 
     private record Model(Map<String, String> textures, JsonArray elements) {}
@@ -112,6 +118,7 @@ final class Looks {
             missing.add(l.id);
             return;
         }
+        if (l.kind == FULL && bs.has("variants") && bs.getAsJsonObject("variants").get("") instanceof JsonArray many && many.size() > 1) ways(l, many);
         Model m = model(v.get("model").getAsString());
         int rx = v.has("x") ? v.get("x").getAsInt() : 0, ry = v.has("y") ? v.get("y").getAsInt() : 0;
         if (l.kind == CROSS) {
@@ -125,6 +132,23 @@ final class Looks {
         if (l.kind == BOX && id[1].endsWith("_candles")) l.boxes = sticks(m);
         boolean leafy = id[1].contains("leaves") || id[1].contains("vine");
         for (int f = 0; f < 6; f++) l.faces[f] = composite(m, modelDir(f, rx, ry), leafy ? foliage : grass);
+    }
+
+    private void ways(Look l, JsonArray many) throws IOException {
+        List<Look> out = new ArrayList<>();
+        for (JsonElement je : many) {
+            JsonObject v = je.getAsJsonObject();
+            Look w = new Look();
+            w.id = l.id;
+            w.kind = l.kind;
+            w.solid = l.solid;
+            w.lamp = l.lamp;
+            Model m = model(v.get("model").getAsString());
+            int rx = v.has("x") ? v.get("x").getAsInt() : 0, ry = v.has("y") ? v.get("y").getAsInt() : 0;
+            for (int f = 0; f < 6; f++) w.faces[f] = composite(m, modelDir(f, rx, ry), grass);
+            for (int i = v.has("weight") ? v.get("weight").getAsInt() : 1; i > 0; i--) out.add(w);
+        }
+        l.ways = out.toArray(new Look[0]);
     }
 
     /** The boxes of a small walk-through prop (a candle, a lamp), or null for a real plant: crossed flat planes or tilted ones. */

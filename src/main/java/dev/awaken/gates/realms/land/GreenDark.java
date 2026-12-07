@@ -172,6 +172,12 @@ public final class GreenDark extends GeneratedCrawl<VineSeat.M> {
     }
 
     @Override
+    protected BlockState inWall(VineSeat.M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // whole walls of moss and broad beds of leaf: both are as dark as the rock, and both are the place itself
+        return put == moss || put == m.leaf ? put : was;
+    }
+
+    @Override
     protected void adorn(V v, VineSeat.M m, Part part, int x, int y, int z, boolean onFloor, boolean underRoof, int wx, int wz) {
         boolean wall = wx != 0 || wz != 0, room = part instanceof Cave, drop = part instanceof Shaft || part instanceof Chasm;
         boolean narrow = part.name.equals("slip") || part.name.startsWith("side_");

@@ -9,6 +9,7 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
@@ -106,6 +107,7 @@ public final class TallowRun extends GeneratedCrawl<WaxGalleries.M> {
 
     @Override
     protected BlockState rock(WaxGalleries.M m, int x, int y, int z) {
+        if (walls()) return strata(m.cold, m.run, x, y, z);
         return Math.floorMod(y + (int) Math.floor(1.5 * patch.get(x / 14.0, z / 14.0)), 5) == 0 ? band : soot;
     }
 
@@ -148,6 +150,18 @@ public final class TallowRun extends GeneratedCrawl<WaxGalleries.M> {
             last = y - k;
         }
         if (last != Integer.MIN_VALUE && !beads) v.set(x, last, z, m.drip(tip));
+    }
+
+    /** Wax set in shelves over cells still alight. */
+    @Override
+    protected Growth.Kind growth(WaxGalleries.M m) {
+        return new Growth.Kind(m.cold, m.old, m.cellLit, false);
+    }
+
+    @Override
+    protected BlockState inWall(WaxGalleries.M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // here the wax has covered all of the stone: cold wax, and broad layers of it that ran and set
+        return was;
     }
 
     @Override

@@ -266,6 +266,8 @@ public final class ThemeBlocks {
             Def.soft("glowcap_sprouts", PL, MapColor.COLOR_CYAN, SoundType.FUNGUS, 6),
             Def.soft("mycelium_threads", CA, MapColor.COLOR_LIGHT_BLUE, SoundType.SCULK_VEIN, 7),
             Def.soft("fungal_glowfall", F, MapColor.COLOR_CYAN, SoundType.EMPTY, 10),
+            new Def("glowcap_shelf", Shape.CARVED_FACING, MapColor.COLOR_PURPLE, SoundType.WART_BLOCK, 9,
+                    new double[]{1, 8, 4, 15, 13, 16, 3, 10, 2, 13, 13, 4, 5, 3, 9, 13, 6, 16}, true),
             Def.box("spore_puffball", T, MapColor.TERRACOTTA_WHITE, SoundType.FUNGUS, 5, 2, 0, 2, 14, 11, 14),
             // Ember Mines
             Def.of("ember_basalt", C, MapColor.COLOR_BLACK, SoundType.BASALT, 0),

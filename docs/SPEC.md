@@ -24603,6 +24603,77 @@ of fungus is a dark cap with its gills lit along the underside), and a floor is 
 the fittings, never from salting lit blocks through the rock. A great run's crossing over a pool is lit from its walls alone, so
 a skin lights them more than a room's (The Lower Combs' first one was near black in the game).
 
+**Walls** (plan 5, 7 Dec; `RealmPlan.WALLS`). Euan, in an E gate of the Fungal Hollow: "the generations just look so random...
+walls just look like a mix of random textures... It looks like a mosaic." The paragraph above was not enough: the brackets were
+still swapped into the face of the wall, so a wall was one flat sheet with six blocks on it. He saw The Sporewells by these rules
+first, then asked for "all the others in that one change": they hold for every rolled kind, and live in the generator.
+
+1. **One stone.** A kind's `rock` is one block for about four fifths of the run's walls. A second may lie through it only as beds
+   three or more thick that fold slowly (noise over 25 blocks or more; `GeneratedCrawl.strata`), and only if it is near the first
+   in brightness (within about 30 of 255 on the texture's mean). Never by chance per cell, never a course every so many blocks, never a thin vein. One block
+   over a whole wall shows its own repeat, so the stone has three or four textures as weighted blockstate variants: fine grain,
+   the same mean, and no mark big enough to be recognised from block to block.
+2. **Nothing bright lies flat in a wall.** A lit block, a pale one or a strong pattern is a thing that stands out of the rock (a
+   shelf, a cap, something hanging), or it is one deliberate line that tells you something (The Sporewells' run walls have one row
+   of lit vein at running height). `adorn` adds to the air beside a wall; what it would set into the rock is kept out, with the
+   unseen light that came with it, unless the kind's `inWall` lets it in (the list below).
+3. **The depth is in the shape.** `Relief` cuts a line of beats back once the whole run stands: hollows one or two deep with
+   buttresses between them, leaning in at the top; a roof that goes up to three higher in clefts; water running in under the foot
+   of a pit's walls. It only takes rock away. It never touches what a move needs (`Sculpt.needed`: a wall asked for with
+   `BeatLine.wall`; one asked for with `frame` or `guard` only shuts the lane in), a beat's own piece, or a door. A hollow has the
+   floor of the lane beside it, half steps and water included, so it has no sill, and it can't be a way round a step, a slide or a
+   gap. A cell of rock stands between it and anything else open. Then `MoveProof` runs again on the line as cut; a line that
+   fails keeps its flat walls and the bench names it (`flat walls`). In a kind that was built (`wild()` under 0.5) the same is done
+   by rule: recesses one deep between piers a `bay()` apart (5 unless the kind says), under a straight lintel, and a roof one
+   higher between the piers. Nothing with a body stands in a hollow within two cells of a step up, and nothing that can be
+   climbed within two of a step either way (`CrawlLand.byStep`): packed snow or a candle there was a stair beside a mantle, and
+   kelp on top of one a ladder to it, and the bench called the mantle needless.
+4. **The light is in few places.** What is lit is grown or hung in groups with dark between them, each lighting the rock round it,
+   over a biome whose ambient light is at or over BAR.md's floor. Each piece of a lane is seen from at least one of them: where
+   the next pool is has to be plain from the last one. `Growth` sets the pools in a kind that has something to grow (`growth()`:
+   what it stands on, what lies over it, what is lit under it), as shelves out of the walls; and in every kind it sets an unseen
+   light of 10 (12 in a kind that grows nothing) about every seven blocks, last of all, so the shape of the rock is seen between the pools.
+
+What each kind's walls are, and what `inWall` lets into them because it was put there by whoever built the place:
+
+| Kind | Stone, and its beds | Grows out of the wall | Let into the wall |
+|---|---|---|---|
+| Sporewells | Hollow Rock, loam | the fungus | nothing |
+| Cinder Workings | slag, smooth basalt | basalt over magma | nothing |
+| Glass Warrens | sandstone, burnt brick | burnt stone over hot glass | nothing |
+| Rime Hollows | packed ice, blue ice | ice under snow | nothing |
+| Brood Burrows | nest paper | paper over lit cells | nothing |
+| Tallow Runs | cold wax, run wax | old wax over lit cells | nothing |
+| Root Cellars | old stone | bark over lit leaf | moss, whole clumps of leaf |
+| Green Dark | its own rock | (its vines) | moss and leaf in whole walls |
+| Hollow Hills | earth, kerb stone | | a kerb at the foot, grave lights, turf in the roof |
+| Catacombs | dressed stone, worn stone | | bones in every third bay, a skull's niche in the middle of others |
+| Frozen Cells | pale cut stone | ice under snow | one pane of lit ice a bay |
+| Sunken Stacks | dressed stone, dark prismarine | | books in their bays, a plinth, one carved stone in each pier |
+| Silvered Halls | marble | | mirrors, dark piers, skirting, cornice, lamps |
+| Stopped Works | riveted iron | | the pipe run, gauge lights, furnace mouths, a roof rib every six |
+| Sealed Wing | pale panel | | its strips of light and its panels (bay 8) |
+| Unlit Stair | dark dressed stone, its bricks | | niches and votives (bay 4) |
+| Sleepless Ward | wallpaper, a dark board ceiling | | wainscot, rail, doors and windows; none of it down a shaft |
+
+A gate's plan version is saved with it, so a gate that stood before this keeps its blocks; a new one has the new ones. Textures
+and biome light aren't in the plan: those reach every gate of the kind. Only The Sporewells' changed. Every land that isn't a
+rolled kind is drawn at plan 5 as it was at plan 4, block for block.
+
+**The Sporewells by those rules** (`Sporewell`, `kit.crawl.Growth`). The stone is Hollow Rock with folded beds of Hollow Loam. A
+lane's floor is bare loam; moss grows in its hollows and here and there a cell out of them, so the way is the dark line between
+two glows. Over a lane a great shelf of the fungus stands out of the wall every nine or so blocks, one side and then the other, at
+least four over the floor and clear of every cell a move goes through (`Sculpt.kept`), with an unseen light (15) under it. Small
+shelves (`awaken:glowcap_shelf`: a bracket a block wide, dark over, alight under, light 9; hoe, drops itself) grow in the hollows in
+groups over head height. In the rooms the fungus is big: tiers of shelves two to four across out of the walls, standing glowcaps
+up to ten tall off the way through, clusters hung about nine apart, and where the roof is too low for a stalk a cap flat against
+it. The Lord's hall stands on stalks whose caps have met the roof. A step to mantle is the rock itself; a stalk lies over what you
+slide under, caps are what you vault, a cap is the lip you hang from.
+Its art changed with it (`tools/art/specs/gate_worlds_fungal.py`): Hollow Rock is four quiet textures of a grey slate that
+takes the colour of the light on it (mean about 91; a violet one under teal light came out near black in the game), the loam is lighter (62), and the gills are soft folds of close tones where they were black and white bars. The biome's fog is nearer
+and more teal, its block light greener, its ambient light `#303e4a`. Those reach The Sporewells already standing, and the art
+reaches the Fungal Hollow's other floors too.
+
 **A climb is never dark.** Skins light rooms, and two of them lit no shaft at all. So the generator itself sets an unseen light
 (level 14) three cells over the ledge every eighth of a turn down a shaft, and over each shelf and pillar of a chasm, after the
 skin has dressed the place. A skin still dresses a climb's walls; it no longer has to make the jumps visible.

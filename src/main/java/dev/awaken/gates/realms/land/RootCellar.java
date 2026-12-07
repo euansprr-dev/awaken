@@ -9,6 +9,7 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -110,6 +111,7 @@ public final class RootCellar extends GeneratedCrawl<VineSeat.M> {
 
     @Override
     protected BlockState rock(VineSeat.M m, int x, int y, int z) {
+        if (walls()) return strata(m.stoneA, null, x, y, z);
         // roots through the stone
         if (rootAt(x, y, z) < 1) return rnd(x * 5L + y, z, 953) < 0.3 ? m.barkMoss : m.bark;
         // cut stone in courses: one stone runs three cells, every course starts somewhere else, a band course every seventh
@@ -146,6 +148,20 @@ public final class RootCellar extends GeneratedCrawl<VineSeat.M> {
     private static boolean room(Part part) {
         String n = part.name;
         return n.startsWith("fight") || n.equals("ambush") || n.equals("warden") || n.equals("lord") || n.equals("root") || n.equals("side") || n.equals("hidden");
+    }
+
+    /** Knees of root out of the stone with lit leaves under them. */
+    @Override
+    protected Growth.Kind growth(VineSeat.M m) {
+        return new Growth.Kind(m.bark, m.bark, m.leafLit, false);
+    }
+
+    @Override
+    protected BlockState inWall(VineSeat.M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // moss up a wall's foot; a clump of leaves through the roof, the whole of it lit or the whole of it not
+        if (put == m.moss) return put;
+        if (roof && (put == m.leaf || put == m.leafLit || put == m.leafDeep)) return rnd(Math.floorDiv(x, 4), Math.floorDiv(z, 4), 965) < 0.35 ? m.leafLit : m.leaf;
+        return was;
     }
 
     @Override

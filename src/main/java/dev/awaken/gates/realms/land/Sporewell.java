@@ -9,6 +9,8 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
+import dev.awaken.gates.realms.kit.crawl.Sculpt;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
@@ -36,7 +38,8 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
     /** The Fungal Hollow has no Realm family of its own: these are its gate's blocks, by id. Amber's names only give the kit its cache. */
     public static final class M extends Mats {
         final BlockState stone = b("fungal_rock"), veined = b("fungal_rock_veined"), loam = b("fungal_loam"), moss = b("fungal_moss"), stem = b("glowcap_stem"),
-                cap = b("glowcap_cap"), gills = b("glowcap_gills"), sprouts = b("glowcap_sprouts"), spores = b("fungal_spores"), loamSlab = b("fungal_loam_slab");
+                cap = b("glowcap_cap"), gills = b("glowcap_gills"), sprouts = b("glowcap_sprouts"), spores = b("fungal_spores"), loamSlab = b("fungal_loam_slab"),
+                stoneSlab = b("fungal_rock_slab"), shelf = b("glowcap_shelf"), roots = b("lumen_roots");
 
         M() {
             super("amber", new Accents(null, null, null, null, null, null, null, null, null));
@@ -53,11 +56,14 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
 
     private final SimplexNoise vein, patch;
     private Arena lord;
+    /** Drawn by the wall rules (SPEC §50.9 "Walls"): a gate that stood before them keeps the walls it had. */
+    private final boolean walls;
 
     public Sporewell(Ctx ctx) {
         super(ctx, 0x53504F52L);
         vein = N.noise(seed + 971);
         patch = N.noise(seed + 972);
+        walls = walls();
         generate();
         for (Part p : parts) if (p.name.equals("lord") && p instanceof Arena a) lord = a;
     }
@@ -76,6 +82,8 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
     /** Its beats in its own blocks (SPEC §72.2); the rest is its rock, floor and half step. */
     @Override
     protected BeatSkin beatSkin(Sporewell.M m) {
+        // one line of light along a wall to run; what you step up onto is the rock; a stalk lies across what you slide under, caps are what you vault
+        if (walls) return super.beatSkin(m).lip(m.cap).plinth(m.stone).plinthTop(m.stoneSlab).beam(m.stem).scuff(m.veined, m.stone).rail(m.cap).dust(m.moss).deck(m.loam).glow(m.gills);
         return super.beatSkin(m).lip(m.cap).plinth(m.stem).beam(m.stem).scuff(m.veined).rail(m.stem).dust(m.moss).deck(m.loam).glow(m.gills);
     }
 
@@ -120,8 +128,20 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
         return 1;
     }
 
+    /** The fungus, big: it stands and hangs in the rooms as well as out of the walls. */
+    @Override
+    protected Growth.Kind growth(M m) {
+        return new Growth.Kind(m.stem, m.cap, m.gills, true);
+    }
+
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls) {
+            // one stone. A bed of black earth lies through it here and there, three to five thick, folding slowly: nearly as dark
+            // as the stone, so it is read as the ground's own layers and never as a pattern
+            double lie = y + 5 * patch.get(x / 30.0, z / 30.0);
+            return patch.get(lie / 11.0, 300) > 0.5 ? m.loam : m.stone;
+        }
         // the fungus's threads: thin pale veins that wander through everything, wherever two folds of the noise meet
         // (the pale stalk itself at the heart of each vein, lit rock either side of it: the gate's own stone is near black, and
         // without these a wall reads as nothing at all)
@@ -141,6 +161,14 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
     protected BlockState skinFloor(M m, Part part, int x, int y, int z) {
         // a ledge over a drop is bare earth, so the mossy stretch that gives way can be told from it
         if (part instanceof Shaft) return m.loam;
+        // a lane is trodden earth, and the moss is in the hollows beside it: the way is the dark line between two glows
+        // (not to a ruled edge: it thins out at a hollow's end, and where it is thickest it comes a cell out into the lane)
+        if (walls && part instanceof Sculpt s) {
+            boolean in = s.hollow(x, y + 1, z), by = in;
+            for (int[] d : SIDES) by |= s.hollow(x + d[0], y + 1, z + d[1]);
+            return by && patch.get(x / 6.0 + 40, z / 6.0) > (in ? -0.25 : 0.3) ? m.moss : m.loam;
+        }
+        if (walls) return patch.get(x / 13.0 + 40, z / 13.0) > 0.0 ? m.moss : m.loam;
         // moss in beds on dark earth (all moss, the floor was one bright speckle from wall to wall)
         return patch.get(x / 9.0 + 40, z / 9.0) > -0.05 ? m.moss : m.loam;
     }
@@ -160,6 +188,10 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
         boolean wall = wx != 0 || wz != 0, room = part instanceof Cave, shaft = part instanceof Shaft;
         boolean narrow = part.name.equals("slip") || part.name.startsWith("side_");
         int up = y - Part.airFrom(part.feet2(x, z));
+        if (walls) {
+            grown(v, m, part, x, y, z, onFloor, underRoof, wx, wz, up, narrow);
+            return;
+        }
         if (wall) {
             // the wall beside you: brackets of the fungus have come through it, each a dark cap with its gills glowing along
             // the underside, and a light in the air beside some of those, so the shafts and the narrow ways are lit from their
@@ -224,6 +256,57 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
         }
     }
 
+    /**
+     * By the wall rules: nothing here ever changes the rock. What grows is small and stands out of it: shelves in groups over
+     * head height, alight underneath; sprouts at the foot of a wall; roots of light from the roof of a hollow. The big ones
+     * are {@link Growth}'s.
+     */
+    private void grown(V v, M m, Part part, int x, int y, int z, boolean onFloor, boolean underRoof, int wx, int wz, int up, boolean narrow) {
+        boolean wall = wx != 0 || wz != 0;
+        if (part instanceof Sculpt lane) {
+            // a lane with floors under its own: up is from the one this cell is over
+            int[] more = lane.more(x, z);
+            if (more != null) for (int i = 0; i < more.length; i += 3) if (y >= Part.airFrom(more[i]) && y < more[i + 1]) up = y - Part.airFrom(more[i]);
+            if (!lane.hollow(x, y, z)) return;
+            if (wall && up >= 3 && tuft(x, y, z, seed + 990, 0.85)) v.set(x, y, z, shelf(m, wx, wz));
+            else if (onFloor && up == 0 && rnd(x, z, 991) < 0.4 && V.holds(v.get(x, y - 1, z)) && !dev.awaken.gates.realms.kit.Kinds.low(v.get(x, y - 1, z))) v.set(x, y, z, m.sprouts);
+            else if (underRoof && up >= 3 && rnd(x, z, 992) < 0.16) v.set(x, y, z, m.roots);
+            return;
+        }
+        if (narrow) {
+            // no room for a shelf over anyone's head: lit from the ground
+            if (onFloor && wall && rnd(x, z, 993) < 0.3) v.set(x, y, z, m.sprouts);
+            return;
+        }
+        if (wall && !onFloor && !underRoof && up >= 3 && tuft(x, y, z, seed + 994, part instanceof Cave ? 0.4 : 0.7)) {
+            v.set(x, y, z, shelf(m, wx, wz));
+            return;
+        }
+        if (onFloor && up <= 0) {
+            boolean foot = false;
+            for (int[] d : SIDES) foot |= V.holds(v.get(x + d[0], y, z + d[1])) && V.holds(v.get(x + d[0], y + 1, z + d[1]));
+            double own = rnd(x, z, 978);
+            if (foot && rnd(Math.floorDiv(x, 4), Math.floorDiv(z, 4), 977) < 0.45 && own < 0.5) v.set(x, y, z, m.sprouts);
+        }
+    }
+
+    /** One small shelf out of a wall (awaken:glowcap_shelf), its back to the rock that is ({@code wx}, {@code wz}) of it. */
+    private static BlockState shelf(M m, int wx, int wz) {
+        return m.shelf.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.getApproximateNearest(-wx, 0, -wz));
+    }
+
+    /** Whether a small shelf grows at a cell: in groups of a few, one group to about seven cells of wall, climbing to one side. */
+    private static boolean tuft(int x, int y, int z, long seed, double share) {
+        int gx = Math.floorDiv(x, 6), gy = Math.floorDiv(y, 7), gz = Math.floorDiv(z, 6);
+        long g = N.hash(gx * 341873L + gy * 7919L, gz, seed);
+        if ((g >>> 40 & 1023) / 1023.0 > share) return false;
+        int dx = Math.floorMod(x, 6) - 1 - (int) (g & 3), dy = Math.floorMod(y, 7) - 1 - (int) ((g >>> 4 & 7) % 5), dz = Math.floorMod(z, 6) - 1 - (int) (g >>> 8 & 3);
+        if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || Math.abs(dy) > 1) return false;
+        // up one side: along whichever way the wall runs, the next one along is the next one up
+        int lean = (g >>> 12 & 1) == 0 ? 1 : -1;
+        return dy == lean * (dx + dz) || dy == 0 && dx == 0 && dz == 0;
+    }
+
     /** Where a bracket of the fungus has come through the rock: whole patches, a few cells across. */
     private double bracket(int x, int y, int z) {
         return patch.get(x / 5.0 + y / 6.0, z / 5.0 - y / 5.0);
@@ -235,10 +318,27 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
         for (int x = Math.max(lord.x0, v.x0 - 1); x <= Math.min(lord.x1, v.x0 + 16); x++) for (int z = Math.max(lord.z0, v.z0 - 1); z <= Math.min(lord.z1, v.z0 + 16); z++) {
             if (lord.out(x, z) >= 1) continue;
             double d = Math.hypot(x - lord.cx, z - lord.cz);
+            if (walls) {
+                // the Lord's hall stands on glowcaps that have grown into its roof: bare stalks, and where each meets the roof its cap, alight underneath
+                int roof = lord.roof(x, z);
+                if (lord.pillar(x, z)) for (int y = lord.feet; y < roof; y++) v.set(x, y, z, m.stem);
+                else if (near(x, z, 1.9) && roof - lord.feet >= 8) {
+                    v.set(x, roof - 1, z, m.cap);
+                    v.set(x, roof - 2, z, near(x, z, 1.1) ? m.gills : m.cap);
+                } else if (Math.abs(d - 9.4) < 0.55) v.set(x, lord.feet - 1, z, m.veined); // one ring of light in the floor, where it's fought
+                continue;
+            }
             // the Lord's hall stands on stalks as thick as trees, banded with lit gills; a ring of them glows in the floor
             if (lord.pillar(x, z)) for (int y = lord.feet; y < lord.roof(x, z); y++) v.set(x, y, z, (y - lord.feet) % 5 == 3 ? m.gills : m.stem);
             else if (d < 1.6 || Math.abs(d - 9.4) < 0.55 || Math.abs(d - 16.4) < 0.55) v.set(x, lord.feet - 1, z, m.gills);
         }
+    }
+
+    /** Whether a pillar of the Lord's hall stands within this many cells of a column. */
+    private boolean near(int x, int z, double far) {
+        int n = (int) Math.ceil(far);
+        for (int dx = -n; dx <= n; dx++) for (int dz = -n; dz <= n; dz++) if (Math.hypot(dx, dz) <= far && lord.pillar(x + dx, z + dz)) return true;
+        return false;
     }
 
     @Override

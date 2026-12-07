@@ -9,6 +9,7 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LightBlock;
@@ -143,6 +144,7 @@ public final class CinderWorkings extends GeneratedCrawl<CinderWorkings.M> {
 
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.slag, m.smooth, x, y, z);
         double s = seamAt(x, y, z), n = rnd(x * 73L + y, z, 973);
         // a seam: ember ore, hotter at its heart
         if (s < 1) return s < 0.4 ? (n < 0.3 ? m.magma : m.cracked) : n < 0.75 ? m.ore : m.cracked;
@@ -181,6 +183,12 @@ public final class CinderWorkings extends GeneratedCrawl<CinderWorkings.M> {
 
     private static boolean hot(M m, BlockState s) {
         return s == m.ore || s == m.cracked || s == m.magma;
+    }
+
+    /** Ledges of basalt with the heat still under them. */
+    @Override
+    protected Growth.Kind growth(M m) {
+        return new Growth.Kind(m.basalt, m.smooth, m.magma, false);
     }
 
     @Override

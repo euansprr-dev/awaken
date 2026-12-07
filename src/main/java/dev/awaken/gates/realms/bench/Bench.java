@@ -230,6 +230,7 @@ public final class Bench {
         for (Land.Line l : land.lines()) s.append("  line ").append(l.leg()).append(l.fallback() ? " FELL BACK" : "").append(" at ").append(l.x0()).append(' ').append(l.y0())
                 .append(' ').append(l.z0()).append(" to ").append(l.x1()).append(' ').append(l.y1()).append(' ').append(l.z1()).append(": ").append(String.join(", ", l.beats())).append('\n');
         if (land instanceof dev.awaken.gates.realms.kit.crawl.GeneratedCrawl<?> g) for (String n : g.beatRun().log()) s.append("  fallback ").append(n).append('\n');
+        if (land instanceof dev.awaken.gates.realms.kit.crawl.GeneratedCrawl<?> g) for (String n : g.flatLines()) s.append("  flat walls ").append(n).append('\n');
         for (String n : needless) s.append("  needless ").append(n).append('\n');
         for (WalkCheck.RunUp u : WalkCheck.runUps(land)) s.append("  run-up ").append(u.cells()).append(u.drop() ? " from the foot of a drop" : "").append(u.tooShort() ? " TOO SHORT" : "")
                 .append(": ").append(u.move().leg()).append(' ').append(u.move().beat()).append('\n');

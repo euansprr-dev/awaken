@@ -1,7 +1,22 @@
 {
   "variants": {
-    "": {
-      "model": "awaken:block/fungal_rock"
-    }
+    "": [
+      {
+        "model": "awaken:block/fungal_rock",
+        "weight": 3
+      },
+      {
+        "model": "awaken:block/fungal_rock_1",
+        "weight": 3
+      },
+      {
+        "model": "awaken:block/fungal_rock_2",
+        "weight": 3
+      },
+      {
+        "model": "awaken:block/fungal_rock_3",
+        "weight": 1
+      }
+    ]
   }
 }

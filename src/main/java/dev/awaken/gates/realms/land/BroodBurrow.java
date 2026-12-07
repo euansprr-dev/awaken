@@ -8,6 +8,7 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
@@ -109,6 +110,7 @@ public final class BroodBurrow extends GeneratedCrawl<Broodwarren.M> {
 
     @Override
     protected BlockState rock(Broodwarren.M m, int x, int y, int z) {
+        if (walls()) return strata(m.paper, null, x, y, z);
         double r = rnd(x * 73L + y, z, 811);
         double mouth = Math.sqrt(x * x + (y - mouthFeet() - 2) * (y - mouthFeet() - 2) + z * z);
         if (mouth < 20 && mouth < 15 + 4 * grain.get(x / 6.0 + 50, z / 6.0)) return r < 0.18 ? m.paperDark : m.earth;
@@ -154,6 +156,12 @@ public final class BroodBurrow extends GeneratedCrawl<Broodwarren.M> {
 
     private int sacLen(Part part, int x, int z) {
         return rnd(x, z, 801) >= sacs(part) ? 0 : 1 + (int) (rnd(x, z, 802) * 3);
+    }
+
+    /** Comb hung under shelves of old paper. */
+    @Override
+    protected Growth.Kind growth(Broodwarren.M m) {
+        return new Growth.Kind(m.paper, m.paperDark, m.cellLit, false);
     }
 
     @Override

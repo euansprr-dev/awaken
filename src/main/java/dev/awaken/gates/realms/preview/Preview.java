@@ -692,7 +692,7 @@ public final class Preview {
                 }
                 if (c != null && iy >= c.y0 && iy <= c.y1) {
                     int id = c.b[((ix & 15) << 4 | iz & 15) * (c.y1 - c.y0 + 1) + iy - c.y0] & 0xFFFF;
-                    if (id != 0 && table[id] != null && table[id].kind != Looks.AIR && touch(table[id], ix, iy, iz, ox, oy, oz, dx, dy, dz, t, face, h, shadow)) return true;
+                    if (id != 0 && table[id] != null && table[id].kind != Looks.AIR && touch(table[id].at(ix, iy, iz), ix, iy, iz, ox, oy, oz, dx, dy, dz, t, face, h, shadow)) return true;
                 }
                 if (tmx < tmy && tmx < tmz) {
                     t = tmx;

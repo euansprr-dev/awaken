@@ -1,4 +1,4 @@
-"""Gate Worlds, Fungal Hollow (SPEC §38.10): the theme's 12 world blocks and its set piece, the Spore Jar.
+"""Gate Worlds, Fungal Hollow (SPEC §38.10): the theme's 13 world blocks and its set piece, the Spore Jar.
 
     python3 tools/art/build_all.py gate_worlds_fungal        textures
     python3 tools/art/specs/gate_worlds_fungal.py content    blockstates, models, item definitions, loot, lang, tags
@@ -18,9 +18,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _gw_kit as K  # noqa: E402
 
 RAMPS = {
-    "frock": ["#16101c", "#20172a", "#2b1f37", "#382945", "#463453", "#574263"],
+    "frock": ["#25222f", "#383645", "#4a495b", "#59596c", "#67687c", "#807f96"],
     "fvein": ["#1f6a66", "#36a89a", "#6fe0c8", "#c8fff0"],
-    "floam": ["#0f0a0e", "#181115", "#22191c", "#2d2225", "#392c2e"],
+    "floam": ["#221b1e", "#33292c", "#46393c", "#564749", "#655456"],
     "fmoss": ["#0d2426", "#133638", "#1a4a4a", "#24605c", "#307a70", "#3e9486"],
     "fstem": ["#7c7282", "#968c9b", "#b0a7b4", "#c8c0ca", "#dcd6dd", "#ece8ed"],
     "fcap": ["#22092e", "#331043", "#47185a", "#5d2274", "#762f8e", "#9248a8"],
@@ -34,12 +34,21 @@ def _P():
     return K.px(RAMPS)
 
 
-def tex_rock(P):
-    c = K.noisy(P, "frock", "rock", scale=3, lo=1, span=4)
+def tex_rock(P, n=0):
+    """The gate's stone, which is most of every wall (SPEC 50.9 "Walls"): four of it, mixed by the block's place, so no mark
+    comes back on every block. Only the last has a crack, short and soft, and it is one block in ten."""
     rp = P.ramp("frock")
-    K.lines(c, K.walk(P, "rock-crack", 3, 6, turn=0.6), rp[0])
-    for x, y in ((3, 4), (11, 9), (6, 13)):
-        c.blend(x, y, rp[5], 0.5)
+    rng = P.rng_for("gw", "frock", f"rock-{n}")
+    # fine grain only: a blotch as big as half the block would show every block's edges
+    fine, lie = P.value_noise(16, 16, rng, scale=8, octaves=2), P.value_noise(16, 16, rng, scale=5, octaves=2)
+    c = P.Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            v = 0.55 * fine[y][x] + 0.45 * lie[y][(x // 2) % 16] + (rng.random() - 0.5) * 0.14
+            # levelled, so every one of the four is as bright as the next
+            c.set(x, y, rp[2 if v < 0.36 else 3 if v < 0.62 else 4])
+    if n == 3:
+        K.lines(c, K.walk(P, "rock-crack-soft", 1, 6, turn=0.6), rp[1])
     return c
 
 
@@ -114,16 +123,18 @@ def tex_cap(P):
 
 
 def tex_gills(P):
-    rp = P.ramp("fgill")
+    """Gills: fine folds side by side, close in tone. They are always alight and always big (a shelf's underside), so the light
+    is the whole face's and soft; as bright lines on dark ones it was a bar code wherever it showed."""
     c = P.Canvas(16, 16)
     g = P.Canvas(16, 16)
-    for y in range(16):
-        for x in range(16):
-            k = (x + int(math.sin(y * 0.5) * 1.5)) % 4
-            v = (5, 3, 1, 3)[k] - (1 if (y * 3 + x) % 11 == 0 else 0)
-            c.set(x, y, rp[v])
-            if k == 0:
-                g.set(x, y, K.rgba(TEAL[1]) if y % 5 else K.rgba(TEAL[2]))
+    rng = P.rng_for("gw", "gills")
+    folds = ("#46a39f", "#5cbcb4", "#74d2c7", "#5cbcb4")
+    for x in range(16):
+        bend = rng.randrange(2)
+        for y in range(16):
+            col = K.rgba(folds[(x + (1 if (y + 5 * bend) % 16 > 9 and x % 4 == 3 else 0)) % 4])
+            c.set(x, y, col)
+            g.set(x, y, col)
     return c, g
 
 
@@ -216,6 +227,8 @@ def textures():
     P = _P()
     t = {}
     t["fungal_rock"] = tex_rock(P)
+    for n in (1, 2, 3):
+        t[f"fungal_rock_{n}"] = tex_rock(P, n)
     t["fungal_rock_veined"], t["fungal_rock_veined_glow"] = tex_veined(P)
     t["fungal_loam"] = tex_loam(P)
     t["fungal_moss_top"], t["fungal_moss_top_glow"], t["fungal_moss"], t["fungal_moss_glow"] = tex_moss(P)
@@ -250,14 +263,20 @@ BLOCKS = {
     "fungal_glowfall": ("Glowing Falls", None),
     "spore_puffball": ("Spore Puffball", "hoe"),
     "spore_jar": ("The Spore Jar", "pickaxe"),
+    "glowcap_shelf": ("Glowcap Shelf", "hoe"),
 }
 FLAT = ("lumen_roots", "glowcap_sprouts")
 B = K.B
+# the shelf's boxes, drawn facing north with its back to the wall at z 16: the cap's two tiers, then the gills under each.
+# ThemeBlocks' Def for it is the first two of each (its outline), so keep them the same there.
+SHELF_CAP = [(1, 10, 4, 15, 13, 16), (3, 10, 2, 13, 13, 4), (3, 13, 8, 13, 14, 16), (5, 4, 9, 13, 6, 16), (6, 4, 7, 12, 6, 9)]
+SHELF_GILLS = [(3, 8, 5, 13, 10, 16), (6, 3, 10, 12, 4, 16)]
 
 
 def models():
     m = {}
-    m["fungal_rock"] = K.cube_model("fungal_rock")
+    for n in ("fungal_rock", "fungal_rock_1", "fungal_rock_2", "fungal_rock_3"):
+        m[n] = K.cube_model(n)
     m["fungal_rock_veined"] = K.cube_model("fungal_rock_veined", glow=True)
     m["fungal_loam"] = K.cube_model("fungal_loam")
     m["fungal_moss"] = K.cube_model("fungal_moss", glow=True, top="fungal_moss_top", bottom="fungal_loam")
@@ -278,6 +297,11 @@ def models():
             els += [K.box([1.98, 2, 1.98], [14.02, 8, 14.02], "#glow", 15, sides=("north", "south", "west", "east")),
                     K.box([2.98, 8, 2.98], [13.02, 10.02, 13.02], "#glow", 15, sides=("up", "north", "south", "west", "east"))]
         m["spore_puffball" + ("_lit" if lit else "")] = {"parent": "minecraft:block/block", "textures": tex, "elements": els}
+    # the shelf: a bracket of the fungus standing out of a wall, dark over, its gills alight underneath (SPEC 50.9 "Walls")
+    m["glowcap_shelf"] = {"parent": "minecraft:block/block",
+                          "textures": {"particle": B + "glowcap_cap", "cap": B + "glowcap_cap", "gills": B + "glowcap_gills", "glow": B + "glowcap_gills_glow"},
+                          "elements": [K.box(list(b[:3]), list(b[3:]), "#cap", sides=("up", "down", "north", "west", "east")) for b in SHELF_CAP]
+                          + [K.box(list(b[:3]), list(b[3:]), t, e, sides=("down", "north", "west", "east")) for b in SHELF_GILLS for t, e in (("#gills", 0), ("#glow", 15))]}
     # the Spore Jar: a glass jar of glowing spores under a cap lid
     m["spore_jar"] = {"parent": "minecraft:block/block", "ambientocclusion": False,
                       "textures": {"particle": B + "spore_jar_glass", "core": B + "spore_jar_core", "lid": B + "glowcap_cap",
@@ -290,8 +314,10 @@ def models():
 
 def states():
     s = {n: K.simple_state(n) for n in BLOCKS if n not in ("glowcap_stem", "spore_puffball")}
+    s["fungal_rock"] = {"variants": {"": [{"model": B + "fungal_rock" + v, "weight": w} for v, w in (("", 3), ("_1", 3), ("_2", 3), ("_3", 1))]}}
     s["glowcap_stem"] = K.axis_state("glowcap_stem")
     s["spore_puffball"] = K.lit_state("spore_puffball")
+    s["glowcap_shelf"] = K.carved_state("glowcap_shelf", "facing")
     return s
 
 

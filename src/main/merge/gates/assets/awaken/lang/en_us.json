@@ -809,5 +809,6 @@
   "block.awaken.salt_tile_deep_slab": "Ochre Glaze Slab",
   "block.awaken.salt_tile_deep_stairs": "Ochre Glaze Stairs",
   "block.awaken.salt_planks_slab": "Bleached Board Slab",
-  "block.awaken.salt_planks_stairs": "Bleached Board Stairs"
+  "block.awaken.salt_planks_stairs": "Bleached Board Stairs",
+  "block.awaken.glowcap_shelf": "Glowcap Shelf"
 }

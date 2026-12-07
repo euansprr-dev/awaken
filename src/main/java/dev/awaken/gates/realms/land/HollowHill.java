@@ -100,6 +100,7 @@ public final class HollowHill extends GeneratedCrawl<QuietBarrow.M> {
     /** Packed earth, with the stone it was dug through showing in seams. */
     @Override
     protected BlockState rock(QuietBarrow.M m, int x, int y, int z) {
+        if (walls()) return strata(m.bed, m.stoneA, x, y, z);
         double seam = grain.get(x / 9.0 + y / 13.0, z / 9.0 - y / 11.0), r = rnd(x * 73L + y, z, 952);
         if (seam > 0.5) return r < 0.2 ? m.stoneA : m.worn;
         return r < 0.07 ? m.worn : m.bed;
@@ -146,6 +147,12 @@ public final class HollowHill extends GeneratedCrawl<QuietBarrow.M> {
         for (int k = 1; k <= 5 && part.feet2(x, z + k) != NONE; k++) deep++;
         for (int k = 1; k <= 5 && part.feet2(x, z - k) != NONE; k++) deep++;
         return wide <= 6 && deep >= 11 ? 1 : deep <= 6 && wide >= 11 ? 2 : 0;
+    }
+
+    @Override
+    protected BlockState inWall(QuietBarrow.M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // one course of kerb stones along the foot of a wall, and the grave lights in it
+        return !roof && up == 0 ? put == m.glow ? put : m.stoneA : roof && put == m.turf ? put : was;
     }
 
     @Override
