@@ -52,7 +52,10 @@ public final class VarietyModule {
         bus.addListener(ServerAboutToStartEvent.class, e -> {
             Kinds.read(e.getServer());
             Places.apply(e.getServer());
-            if (Variety.loaded("lootr")) LootrBridge.leaveOurs();
+            if (Variety.loaded("lootr")) {
+                LootrBridge.leaveOurs();
+                LootrBridge.keepOff(e.getServer());
+            }
         });
         bus.addListener(LevelEvent.Load.class, e -> {
             if (!(e.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
@@ -63,8 +66,11 @@ public final class VarietyModule {
             KeepClear.world(null);
             Kinds.clear();
             Quiet.clear();
+            if (Variety.loaded("lootr")) LootrBridge.release();
         });
         bus.addListener(EntityJoinLevelEvent.class, Quiet::join);
+        // as the tick starts, ahead of whatever Lootr changes at its end
+        if (Variety.loaded("lootr")) bus.addListener(ServerTickEvent.Pre.class, e -> LootrBridge.keepOff(e.getServer()));
         bus.addListener(ServerTickEvent.Post.class, e -> {
             PlaceWatch.tick(e.getServer());
             Quiet.tick(e.getServer());

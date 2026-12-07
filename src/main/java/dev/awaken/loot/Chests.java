@@ -859,8 +859,13 @@ public final class Chests implements LootApi.Hooks {
     }
 
     @Override
-    public java.util.Set<Identifier> promotedTables() {
-        return PackTables.promotedTables();
+    public java.util.Set<Identifier> claimedTables(net.minecraft.server.MinecraftServer server) {
+        return PackTables.claimed(server);
+    }
+
+    @Override
+    public int claimStamp() {
+        return PackTables.stamp();
     }
 
     @Override

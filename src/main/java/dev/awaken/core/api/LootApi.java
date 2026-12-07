@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -127,12 +128,21 @@ public final class LootApi {
     }
 
     /**
-     * The other mods' and vanilla's listed tables whose unopened chests take our look when their land loads: every
-     * chest's table with {@code lootEveryChest} on (SPEC §73.10), else the Gilded and better ones (SPEC §73.8). Whoever
-     * else gives a chest to each player on its own must leave these alone, or the two race for it.
+     * Every table of vanilla's and the other mods' whose unopened chests take our look when their land loads: with
+     * {@code lootEveryChest} on every chest's own table, listed or not (and its chest minecarts, SPEC §73.10), else the
+     * listed Gilded and better ones (SPEC §73.8). Whoever else gives a chest to each player on its own must leave these
+     * alone, or the two race for it. Our own tables are not named: they are every table of mod id {@code awaken}.
      */
-    public static Set<Identifier> promotedTables() {
-        return hooks == null ? Set.of() : hooks.promotedTables();
+    public static Set<Identifier> claimedTables(MinecraftServer server) {
+        return hooks == null ? Set.of() : hooks.claimedTables(server);
+    }
+
+    /**
+     * Changes whenever {@link #claimedTables} may answer differently (the data was read again, a switch was turned). A
+     * few field reads, so whoever keeps a copy can ask every tick.
+     */
+    public static int claimStamp() {
+        return hooks == null ? 0 : hooks.claimStamp();
     }
 
     /**
@@ -185,7 +195,9 @@ public final class LootApi {
 
         int gradeOf(Identifier table);
 
-        Set<Identifier> promotedTables();
+        Set<Identifier> claimedTables(MinecraftServer server);
+
+        int claimStamp();
     }
 
     private static @Nullable Hooks hooks;

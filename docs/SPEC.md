@@ -2312,8 +2312,9 @@ biome table (§15). No mixin, no reflection; without the mods all of it does not
 - **Home.** The Hearth reads Dawn of Time's, Better Archeology's and Macaw's BOP pieces by tag (seats, tables, lights, and new
   tags `fires`, `rugs`, `planters`, `keepsakes`); the top half of a two-block chair isn't a second chair. The Mallet takes another
   mod's families (§52.3, §52.4).
-- **Finds.** Lootr gives each player their own find in the mods' and vanilla's chests; ours share themselves, so it leaves our
-  tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`).
+- **Finds.** Lootr gives each player their own find in the mods' and vanilla's containers; ours share themselves, so it leaves our
+  tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`). Since every chest in the land takes our look (§73.10)
+  it is kept off those chests' tables too, whichever of the two comes first; what is left to it is said there.
 - **Memory.** 6 GB is what the collector aims for with these mods (`play.sh`, `-PsoftMax`; 5 without), not a limit: the game may
   take 8. Euan, 7 Dec: "I have 16 gigs of RAM ... whatever is most optimized, let's set that." The numbers behind it, from his own
   play on the 16 GB Mac without the mods (`gc.log`):
@@ -28762,9 +28763,10 @@ into a graded chest when its land loads (`WorldChests`), so every place is cover
   (by key) are unchanged.
 - **The Veil.** Spirit Sight shows a graded chest hidden under the ground as it showed a hidden unopened chest.
 - **Lootr** must skip every table of mod id `awaken` and the gate dimensions, or it and this look both want the same
-  chest (the variety mods' `LootrBridge` tells it so). Whichever comes first keeps the chest: Lootr leaves a graded
-  chest alone, and this look leaves a chest of Lootr's alone, because a Lootr chest keeps its table for good and
-  nothing says whether anyone has opened it. Either way each player has their own share.
+  chest (the variety mods' `LootrBridge` tells it so, and since 73.10 keeps it off every other table we take). Lootr
+  has nothing to say to a graded chest (it is not a container of a kind it knows), and this look leaves a chest Lootr
+  made its own in a world played before: a Lootr chest keeps its table for good and nothing says whether anyone has
+  opened it.
 - **The census.** `/awaken loot census [chunks]` makes a square of land round you, two chunks a tick, and counts its
   chests by grade and by table, and the plain chests left by table, with a travel estimate (a strip 96 blocks wide at
   6 blocks a second). `AWAKEN_LOOT_CENSUS=<chunks>` on a dedicated dev server counts round the world's spawn into its
@@ -28853,10 +28855,10 @@ too-rich ones pay a table of ours, any chest can carry one thing of ours, and th
   (73.5) at the land's rank: C in the Nether, A in the End. A Horned one is guarded (73.6).
 - **Where a mended or tempered chest could not take our look** and is Gilded or better, the modifier pays our table
   and, when a player opens it, the grade's prize as well (in the left half only of a double chest).
-- **Lootr** stays for every other chest. It should be told to skip the tables whose chests take our look:
-  `LootApi.promotedTables()` names them (for the variety mods' `LootrBridge`, which already has it skip mod id
-  `awaken`); with every chest ours that is every listed chest table. Until it is told, whichever comes first keeps the chest and each player has their own share either way.
-  Whether Lootr's own roll passes through loot modifiers was not checked; if it does not, its chests are not mended.
+- **Lootr** stays for every other container, and is kept off the tables whose chests take our look
+  (`LootApi.claimedTables`, 73.10 "Lootr"): with `lootEveryChest` off those are the listed Gilded and better. Its own
+  roll passes through loot modifiers (it fills through `LootTable.fill`), so a container it keeps is mended, tempered
+  and carries a stowaway like any other, once for each player.
 - **Existing worlds.** An unopened chest in old land is mended or tempered when it is first opened and takes our look
   when its chunk next loads. A chest somebody opened has no table left and stays as it was.
 - **With the switch off** nothing is mended, tempered, stowed or changed in look; a chest that already took our look
@@ -28948,7 +28950,7 @@ share for each player, the grade's essence and prize at the land's rank, and its
 - **Olden finds.** A Worn chest out in the world holds a few blocks of olden stone or bronze 15 times in 100, a Banded
   one 30 (`Prizes.OLDEN`): something to build with, of the old world.
 - **The look comes at once.** With every chest ours 64 queued chunks a tick are looked at (6 without), so a chest is
-  ours before anything else that gives chests to each player takes it.
+  ours by the time anyone reaches it, however fast they came.
 - **Clearing a chest away.** A Worn or Banded chest out in the world can be broken, at a plain chest's pace (an axe
   helps), by somebody who has opened it once everyone in the game who is not a spectator has opened theirs: nobody's
   share is lost with it. Whatever anybody left in it falls out, and a plain chest. Until then it does not break and
@@ -28958,11 +28960,35 @@ share for each player, the grade's essence and prize at the land's rank, and its
   stays; it is meant for one player or a party.
 - **Advancements.** Opening a converted chest for the first time counts as its table's loot being made
   (`CriteriaTriggers.GENERATE_LOOT`), so whatever watched for that still hears it.
-- **Lootr.** `LootApi.promotedTables()` now names every listed chest table. Until the variety mods' `LootrBridge` tells
-  Lootr to skip them, whichever comes first keeps a chest; ours comes at once at the end of the tick its chunk loads
-  in. Not tried with Lootr in the game.
+- **Lootr** is kept off every table whose chest takes our look, so the two never want the same chest and it does not
+  matter which comes first.
+  - *When each acts* (read from the classes of Lootr 1.25.42.124, the version the pack locks and we compile against).
+    Lootr notes a container as it joins its chunk and changes it at the end of a server tick, once that chunk and the
+    eight round it are loaded (`BlockEntityTicker`, from a `ServerTickEvent.Post` listener of default priority). A
+    chest minecart it changes as the cart joins its level (`HandleCart`, default priority). Nothing else of its own
+    changes one. Both ask `isLootTableBlacklisted` at that moment and leave a listed table's container as it is; the
+    answer comes from one set, built once and handed out itself (`LootrConfig.getLootTableBlacklist`). Our look comes at
+    the end of the tick a chunk loads in, and our cart look first in line as the cart joins.
+  - *What the bridge does.* `LootApi.claimedTables(server)` names every table of vanilla's and the other mods' whose
+    chest takes our look: with every chest ours the listed chest tables and each one nobody listed that is plainly a
+    chest's own (every table the server holds is read for it), with `lootEveryChest` off the listed Gilded and better,
+    with `lootPackTables` off none. The variety mods' `LootrBridge` puts them in Lootr's set before the server's first
+    tick and looks again as every tick starts; `LootApi.claimStamp()` changes when the claim may have (the data was
+    read again, a switch was turned), so that look is a few field reads. They go into the set and not into Lootr's own
+    setting, so nothing of ours is ever written into the player's Lootr file; they come out when a switch is turned off
+    and when the server stops. Our own tables and the gate worlds it skips by mod id, as before. If another Lootr than
+    the one read cannot be reached this way, the log says so once and Lootr is left alone.
+  - *What Lootr still handles.* With every chest ours: decorated pots, suspicious sand and gravel, elytra item frames,
+    and a container whose table is not a chest's by our reading. Lootr goes by the table and cannot be told "the chest
+    but not the barrel", so a barrel, a trapped chest or a shulker box that holds a chest's table is neither's: it stays
+    the plain container it is without Lootr, shared, paying what the list says. With `lootEveryChest` off Lootr has
+    every chest, barrel and cart whose table is below Gilded (73.8). A chest Lootr made its own in a world played
+    before this stays Lootr's.
+  - Compiled against Lootr and read; not tried with Lootr in the game.
 - **Existing worlds.** An unopened chest or cart in old land changes when its chunk next loads. **With the switch
   off** only the rich ones change (73.8) and no cart does; a chest that already changed stays.
 
 Test: `loot_every_chest` (the lift's odds, a barrel stays, both halves of a pair, under water, a cart, a lucky chest
-pays more, clearing away); `loot_pack_tables` checks a dungeon's chest and a trapped one.
+pays more, clearing away); `loot_pack_tables` checks a dungeon's chest and a trapped one, and that the claim names
+the listed tables, a chest's own that nobody listed, none of ours, and tells when it changed. The bridge itself runs
+only with Lootr in the game: no test.

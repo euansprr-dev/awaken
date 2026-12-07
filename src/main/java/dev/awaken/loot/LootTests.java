@@ -601,8 +601,18 @@ final class LootTests {
                     dungeon = Identifier.withDefaultNamespace("chests/simple_dungeon"), mason = Identifier.withDefaultNamespace("chests/village/village_mason");
             h.assertTrue(LootApi.gradeOf(bastion) == 4 && LootApi.gradeOf(dungeon) == 2 && LootApi.gradeOf(dev.awaken.Awaken.id("chests/halo_cache")) == 4
                     && LootApi.gradeOf(Identifier.withDefaultNamespace("entities/zombie")) == 0, "a table's grade can be asked");
-            h.assertTrue(LootApi.promotedTables().contains(endCity) && LootApi.promotedTables().contains(dungeon)
-                    && !LootApi.promotedTables().contains(Identifier.withDefaultNamespace("entities/zombie")), "every chest table we take is named for whoever must leave it alone");
+            // whoever else gives chests to each player (Lootr) is told every table we take: the listed, and a chest's own that nobody listed
+            java.util.Set<Identifier> claimed = LootApi.claimedTables(level.getServer());
+            h.assertTrue(claimed.contains(endCity) && claimed.contains(dungeon) && !claimed.contains(Identifier.withDefaultNamespace("entities/zombie"))
+                    && !claimed.contains(dev.awaken.Awaken.id("chests/halo_cache")), "every chest table of another's that we take is named for whoever must leave it alone");
+            int stamp = LootApi.claimStamp();
+            PackTables.Entry listed = PackTables.put(dungeon, null);
+            try {
+                h.assertTrue(LootApi.claimStamp() != stamp, "a change to the list is told to whoever keeps a copy of the claim");
+                h.assertTrue(LootApi.claimedTables(level.getServer()).contains(dungeon) == WorldChests.every(), "with every chest ours a chest's own table that nobody listed is named too");
+            } finally {
+                PackTables.put(dungeon, listed);
+            }
 
             // our graded tables: every grade of every theme pays, and a better grade pays more
             ServerPlayer p = collector(h);

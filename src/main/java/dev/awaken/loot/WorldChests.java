@@ -55,7 +55,7 @@ public final class WorldChests {
 
     /** Chunks looked at per tick: a flight loads land in bursts, and this work can wait a moment. */
     static final int PER_TICK = 6;
-    /** With every chest ours the look comes at once, before anything else that gives chests to each player takes one for its own. */
+    /** With every chest ours the look comes at once: a chest is ours by the time anyone can reach it, however fast they came. */
     static final int PER_TICK_EVERY = 64;
     /**
      * A lucky chest, in ten-thousandths, by the grade its table makes (Worn, Banded, Gilded): one grade better, and two
@@ -249,7 +249,7 @@ public final class WorldChests {
         boolean water = old.hasProperty(BlockStateProperties.WATERLOGGED) && old.getValue(BlockStateProperties.WATERLOGGED);
         ChestType type = old.hasProperty(ChestBlock.TYPE) ? old.getValue(ChestBlock.TYPE) : ChestType.SINGLE;
         if (rule == null || !every && (water || type != ChestType.SINGLE)) return false;
-        // a chest Lootr already made its own keeps its table for good: nothing says whether anyone has opened it
+        // a chest Lootr made its own (in a world played before it was kept off ours) keeps its table for good: nothing says whether anyone has opened it
         if (BuiltInRegistries.BLOCK.getKey(old.getBlock()).getNamespace().equals("lootr")) return false;
         // another mod's table: only a plain chest changes; a trapped one is somebody's trap, a barrel is part of a room
         if (!ours && (!(old.getBlock() instanceof ChestBlock) || old.getBlock() instanceof TrappedChestBlock)) return false;

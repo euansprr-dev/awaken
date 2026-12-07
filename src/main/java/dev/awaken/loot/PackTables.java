@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
@@ -89,6 +90,8 @@ final class PackTables {
     private static final Map<Identifier, Entry> GUESSED = new HashMap<>();
     /** Above zero while a graded chest rolls a table for its own share: it adds its own essence and prize. */
     private static int quiet;
+    /** Goes up each time the list is read again or changed: how a kept copy of {@link #claimed} is known to be stale. */
+    private static volatile int version;
 
     static boolean on() {
         try {
@@ -133,16 +136,29 @@ final class PackTables {
     }
 
     /**
-     * The listed tables whose chests take our look, for whoever else gives chests to each player (Lootr) to leave alone:
-     * every chest's with every chest ours, else the Gilded and better. A table nobody listed cannot be named ahead.
+     * Every table of vanilla's and the other mods' whose unopened chest takes our look, for whoever else gives chests to
+     * each player (Lootr) to leave alone. With every chest ours: the listed ones, and each one nobody listed that is
+     * plainly a chest's own (read as {@link #seen} reads it, from every table the server holds). Else the listed Gilded
+     * and better. Our own tables are not in it: they are every table of mod id {@code awaken}.
      */
-    static Set<Identifier> promotedTables() {
+    static Set<Identifier> claimed(MinecraftServer server) {
         Set<Identifier> out = new HashSet<>();
+        if (!on()) return out;
         boolean every = WorldChests.every();
-        if (on()) tables.forEach((id, e) -> {
+        Map<Identifier, Entry> listed = tables;
+        listed.forEach((id, e) -> {
             if ((every || e.grade() >= 3) && !e.loose()) out.add(id);
         });
+        if (every) server.reloadableRegistries().lookup().lookup(Registries.LOOT_TABLE).ifPresent(all -> all.listElements().forEach(t -> {
+            Identifier id = t.key().identifier();
+            if (!listed.containsKey(id) && !id.getNamespace().equals(Awaken.MODID) && chestName(id) && t.value().getParamSet() == LootContextParamSets.CHEST) out.add(id);
+        }));
         return out;
+    }
+
+    /** Changes whenever {@link #claimed} may answer differently: the list was read again (with every data reload), or a switch was turned. */
+    static int stamp() {
+        return version << 2 | (WorldChests.every() ? 2 : 0) | (on() ? 1 : 0);
     }
 
     /** Our table that pays in place of a mended or tempered one. */
@@ -204,6 +220,7 @@ final class PackTables {
         }
         tables = Map.copyOf(out);
         GUESSED.clear();
+        version++;
         Awaken.LOG.info("AWAKEN graded {} chest tables of vanilla and the pack", out.size());
     }
 
@@ -212,6 +229,7 @@ final class PackTables {
         Map<Identifier, Entry> next = new HashMap<>(tables);
         Entry before = e == null ? next.remove(table) : next.put(table, e);
         tables = Map.copyOf(next);
+        version++;
         return before;
     }
 
@@ -230,10 +248,15 @@ final class PackTables {
     }
 
     private static Entry guess(Identifier id, ServerLevel level) {
-        String path = id.getPath();
-        if (!path.contains("chest") || path.contains("/reward") || path.contains("/vault") || path.contains("/pools/")) return NONE;
+        if (!chestName(id)) return NONE;
         LootTable t = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
         return t.getParamSet() == LootContextParamSets.CHEST ? WORN : NONE;
+    }
+
+    /** Whether a table nobody listed is named as a chest's own: a vault's reward and a pool are not, whatever they roll as. */
+    private static boolean chestName(Identifier id) {
+        String path = id.getPath();
+        return path.contains("chest") && !path.contains("/reward") && !path.contains("/vault") && !path.contains("/pools/");
     }
 
     /**
