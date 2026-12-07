@@ -90,7 +90,9 @@ final class LootCommands {
         level.setBlock(at, LootApi.chest(grade, p.getDirection().getOpposite()), Block.UPDATE_ALL);
         GradedChestBlockEntity c = Chests.at(level, at);
         if (c == null) return 0;
-        c.setUp(table.isEmpty() ? Chests.GATE : Chests.WORLD, table, level.getRandom().nextLong() | 1, Prizes.rank(dev.awaken.progression.Progression.rank(p).label).ordinal(), "", "");
+        // with a table it is a chest of the world, and a great one of those is guarded, as one the land made would be (SPEC §73.6)
+        c.setUp(table.isEmpty() ? Chests.GATE : Chests.WORLD, table, level.getRandom().nextLong() | 1, Prizes.rank(dev.awaken.progression.Progression.rank(p).label).ordinal(), "",
+                !table.isEmpty() && grade >= 4 ? Deeds.GUARDED : "");
         src.sendSuccess(() -> Component.literal(Grade.of(grade).id + " chest at " + at.toShortString()), false);
         return 1;
     }

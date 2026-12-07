@@ -1,0 +1,151 @@
+# Worth Opening, Stages 5 and 6 (SPEC §73.9, §73.10). Heirlooms: the Unlock title naming one, an Heirloom rising out
+# of a Crowned chest, the screen with its row over the chest's other prize and the Coin's button, the Coin's answer,
+# the Journal's HEIRLOOMS category, a sealed chest's label with the Old King's Key wound and the chest after the Key
+# turns. Every chest in the land: a village house's chest, a double chest, a wreck's under water and a mineshaft's
+# cart, set as their structures set them and looked at after their land has been away and come back; an opened Banded
+# chest's label once it can be cleared away; and a census of real land in the log ("graded, by table").
+# Run on GitHub: tools/tour-ci.sh tools/autopilot/loot-heirlooms.txt 1500
+world autopilot_loot_heirlooms creative 20261207
+waitworld
+camera first
+cmd weather clear 100000
+cmd gamerule awaken:fauna_spawning false
+cmd gamerule spawn_mobs false
+wait 40
+cmd awaken opening skip
+wait 160
+screen close
+cmd awaken admin awaken
+wait 200
+screen close
+cmd awaken powers starter 1
+wait 20
+screen close
+cmd effect give @s minecraft:resistance 100000 4 true
+wait 40
+key dismiss
+wait 10
+screen close
+cmd gamerule advance_time false
+cmd time set 6000
+cmd gamemode creative
+# ---- far from the court: chests as a structure sets them, a table and nothing opened. They change when this land
+# ---- loads again, so they are set first and looked at last. A cart changes the moment it arrives.
+cmd tp @s 3000.5 201 0.5 0 20
+wait 200
+cmd fill 2991 200 -9 3009 200 6 minecraft:stone_bricks
+cmd fill 2991 201 5 3009 205 5 minecraft:deepslate_tiles
+wait 20
+cmd setblock 2996 201 3 minecraft:chest[facing=north]{LootTable:"minecraft:chests/village/village_plains_house"}
+cmd setblock 2998 201 3 minecraft:chest[facing=north,type=left]{LootTable:"minecraft:chests/simple_dungeon"}
+cmd setblock 2999 201 3 minecraft:chest[facing=north,type=right]{LootTable:"minecraft:chests/simple_dungeon"}
+cmd setblock 3001 201 3 minecraft:chest[facing=north,waterlogged=true]{LootTable:"minecraft:chests/shipwreck_supply"}
+cmd setblock 3003 201 3 minecraft:barrel[facing=up]{LootTable:"minecraft:chests/village/village_fisher"}
+cmd fill 3005 201 1 3005 201 4 minecraft:rail
+wait 10
+cmd tp @s 3000.5 201 -2.5 0 14
+wait 40
+shot every_01_as_the_structures_set_them
+cmd summon minecraft:chest_minecart 3005.5 201.1 3.5 {LootTable:"minecraft:chests/abandoned_mineshaft"}
+wait 30
+shot every_02_the_cart_is_a_chest_at_once
+# ---- the court over spawn ----
+cmd tp @s 0.5 201 0.5 0 20
+cmd forceload add -16 -16 16 16
+wait 300
+cmd fill -9 200 -9 9 200 6 minecraft:stone_bricks
+cmd fill -9 201 5 9 205 5 minecraft:deepslate_tiles
+wait 40
+# ---- the Coin first, so a Crowned chest shows its button: the Unlock title names it ----
+cmd awaken loot heirloom give twice_asked_coin
+wait 30
+shot heir_01_unlock_title
+wait 160
+cmd tp @s 0.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 5
+wait 6
+cmd tp @s 4.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 4 minecraft:chests/bastion_treasure
+wait 6
+cmd tp @s -3.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 2 minecraft:chests/simple_dungeon
+wait 20
+cmd gamemode survival
+wait 20
+screen close
+# ---- a Crowned chest: an Heirloom rises, and is yours ----
+cmd tp @s 0.5 201 -0.5 0 16
+wait 60
+use
+wait 56
+shotnow heir_02_heirloom_rises
+wait 6
+shotnow heir_03_heirloom_card
+wait 40
+shot heir_04_screen_heirloom_row_prize_and_coin
+click 213 188
+wait 3
+shotnow heir_05_the_coin_answers
+wait 40
+shot heir_06_screen_after_the_coin
+screenkey space
+wait 40
+screen close
+wait 30
+shot heir_07_unlock_title_of_the_found_one
+wait 160
+# ---- the Journal keeps twelve places ----
+screen journal
+journal heirlooms
+wait 40
+shot heir_08_journal_heirlooms
+screen close
+wait 10
+# ---- a sealed chest, and the Old King's Key ----
+cmd awaken loot heirloom give old_kings_key
+wait 200
+cmd summon minecraft:zombie 8.5 201 3.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b}
+cmd tp @s 4.5 201 -0.5 0 20
+wait 60
+shot heir_09_sealed_label_with_the_key
+hold sneak 30
+wait 6
+use
+wait 80
+shot heir_10_the_key_turned
+screen close
+wait 20
+cmd kill @e[type=minecraft:zombie]
+# ---- a low chest, opened: its label says it can be cleared away ----
+cmd tp @s -3.5 201 -0.5 0 22
+wait 40
+use
+wait 30
+screenkey space
+wait 40
+screen close
+wait 110
+shot every_03_emptied_can_be_cleared_away
+# ---- back where the plain chests were set: their land has been away, and they are ours ----
+cmd forceload remove all
+cmd tp @s 3000.5 201 -2.5 0 14
+wait 200
+shot every_04_after_the_land_came_back
+cmd tp @s 2996.5 201 2.2 0 24
+wait 40
+shot every_05_label_village_chest
+cmd tp @s 2998.5 201 2.2 0 24
+wait 40
+shot every_06_label_pair_left
+cmd tp @s 3001.5 201 2.2 0 24
+wait 40
+shot every_07_label_under_water
+# ---- real land: what a visit finds in 289 chunks round here, by grade and by table, in the log ----
+cmd tp @s 3000.5 201 0.5 0 20
+cmd awaken loot census 8
+wait 1600
+shot every_08_census_in_chat
+quit
