@@ -37,6 +37,7 @@ final class Shape {
     static final int RIM = 128;      // sphere: also draw its silhouette as a bold band facing the camera
     static final int THRUST = 256;   // slash: a straight streak from anchor + e along n, a - b to a + b long, c wide
     static final int OWN = 512;      // slash: the local player's own, drawn softer in first person
+    static final int HANG = 2048;    // slash: the whole arc stays once it has opened, brightest in its middle, breathing a little
     static final int LOOK = 1024;    // sigil: faces the way its follow entity looks, every frame
 
     int type;

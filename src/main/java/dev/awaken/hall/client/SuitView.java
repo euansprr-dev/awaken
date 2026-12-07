@@ -13,6 +13,8 @@ import dev.awaken.armour.ForgeSong;
 import dev.awaken.armour.client.ForgeClient;
 import dev.awaken.armour.net.ArmourPayloads;
 import dev.awaken.arms.ArmsArmoury;
+import dev.awaken.core.api.GearCurve;
+import dev.awaken.core.api.GearLive;
 import dev.awaken.core.Forces;
 import dev.awaken.core.api.Lasting;
 import dev.awaken.gear.SetBonus;
@@ -264,9 +266,14 @@ final class SuitView extends CloseView {
         // empty gold: what a good forging gives (or what yours has, if you've taken it further)
         int levels = Math.max(0, Math.max(ForgeSong.Quality.FLAWLESS.temper, mine) - (wearing ? mine : now));
         Compare.Part[] a = wearing ? null : parts(here, equip), b = bare ? null : parts(worn, equip);
+        boolean curve = GearCurve.on();
+        // from C up a rank's armour is mostly its health (SPEC §74.4); under that the second number is toughness, as it was
+        boolean hearts = curve && ((a == null ? 0 : a[2].total()) > 0 || (b == null ? 0 : b[2].total()) > 0);
+        int two = hearts ? 2 : 1;
         ledger.rows(List.of(
-                new Ledger.Measure("Armour", 1, false, a == null ? null : a[0], levels * Upgrades.TEMPER_ARMOUR, b == null ? null : b[0], "has more armour", "less armour"),
-                new Ledger.Measure("Toughness", .5, false, a == null ? null : a[1], levels * Upgrades.TEMPER_TOUGHNESS, b == null ? null : b[1], "has more toughness", "less toughness")),
+                new Ledger.Measure("Armour", 1, false, a == null ? null : a[0], curve ? 0 : levels * GearLive.TEMPER_ARMOUR_BEFORE, b == null ? null : b[0], "has more armour", "less armour"),
+                new Ledger.Measure(hearts ? "Health" : "Toughness", hearts ? 1 : .5, false, a == null ? null : a[two], curve ? 0 : levels * GearLive.TEMPER_TOUGHNESS_BEFORE, b == null ? null : b[two],
+                        hearts ? "gives more health" : "has more toughness", hearts ? "less health" : "less toughness")),
                 stood.isEmpty() ? "This one" : "On stand", wearing ? ItemStack.EMPTY : here, "Yours", bare ? ItemStack.EMPTY : worn);
 
         boolean forgeable = stood.isEmpty() && states[slot] != SuitState.MADE;
@@ -279,23 +286,28 @@ final class SuitView extends CloseView {
         } else {
             Forged story = worn.get(ArmourContent.FORGED.get());
             String how = mine > 0 ? "you {tempered} it" : story != null && story.inlayForce() == Forces.Force.FROST ? "of its {inlay}" : "of what's been added to it";
-            ledger.say(s, ledger.judged("piece", how, forging));
+            // a worn piece's Temper is no armour: it takes a share off every blow, so it's said, not drawn in the bars
+            boolean says = curve && mine > now && forging.isEmpty() | mine > ForgeSong.Quality.FLAWLESS.temper;
+            ledger.say(s, ledger.judged("piece", how, says ? "Yours also has {Temper " + Upgrades.roman(mine) + "}: " + Upgrades.temperGives(worn) + "." : forging));
         }
 
         if (!bare) ledger.noteYours(worn.getHoverName().getString() + (mine > 0 ? ", Temper " + Upgrades.roman(mine) : ""));
+        if (curve && !bare && mine > 0) ledger.note("Its Temper gives you " + Upgrades.temperGives(worn) + ".");
+        if (hearts) ledger.note("Toughness: " + (a == null ? "" : Upgrades.number(a[1].total()) + (bare ? "" : " against ")) + (bare ? "" : Upgrades.number(b[1].total()) + " on yours") + ".");
         ledger.note(Upgrades.temperWhat(made));
         ledger.note("Forging it well gives it some from the start: Fine is Temper I, Masterwork II, Flawless III.");
         ledger.note("A Forge at your Hearth can take it further, up to " + Upgrades.roman(Upgrades.MAX_TEMPER) + ".");
         if (!bare && !wearing && worn.isEnchanted()) ledger.note("Yours is enchanted. A new one comes without.");
     }
 
-    /** A worn piece's armour and toughness: its own, what's on it, and half of both once it's worn out. */
+    /** A worn piece's armour, toughness and health: its own, what's on it, and half of both once it's worn out. */
     private static Compare.Part[] parts(ItemStack stack, EquipmentSlot equip) {
         Compare.Part armour = Compare.of(stack, Attributes.ARMOR, equip, 0), tough = Compare.of(stack, Attributes.ARMOR_TOUGHNESS, equip, 0);
         Forged story = stack.get(ArmourContent.FORGED.get());
         if (story != null && story.inlayForce() == Forces.Force.FROST) tough = tough.plus(ArmourInlay.FROST_TOUGHNESS);
         double share = Lasting.wornOut(stack) ? Lasting.WORN_OUT_SHARE : 1;
-        return new Compare.Part[] {armour.times(share), tough.times(share)};
+        // a rank's health isn't halved by wear
+        return new Compare.Part[] {armour.times(share), tough.times(share), Compare.of(stack, Attributes.MAX_HEALTH, equip, 0)};
     }
 
     private ItemStack onStand() {

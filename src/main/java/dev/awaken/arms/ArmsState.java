@@ -32,6 +32,8 @@ final class ArmsState {
     int lastStep = -1;
     long lastStepAt;
     boolean perfectHeavy;
+    /** When a rank's gift last said its name (RankGifts). */
+    long giftToldAt = Long.MIN_VALUE / 2;
     /** A Lord-forged Art's move has let go this move (it fires once, at the end of the wind-up). */
     boolean unleashed;
     /** This move is a finisher reached in full rhythm (Marks' FINISHER). */

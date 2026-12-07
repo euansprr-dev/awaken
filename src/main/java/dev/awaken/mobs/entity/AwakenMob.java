@@ -801,9 +801,9 @@ public class AwakenMob extends Monster {
 
     // ---- damage ------------------------------------------------------------------------------------------------
 
-    /** Health over vanilla's cap this body carries (MobScaling.bulk): blows on it are divided by it. 1 for most. */
+    /** Health over vanilla's cap this body carries (Bodies.bulk): blows on it are divided by it. 1 for most. */
     public float bulk() {
-        return 1F;
+        return dev.awaken.core.api.Bodies.bulk(this);
     }
 
     @Override

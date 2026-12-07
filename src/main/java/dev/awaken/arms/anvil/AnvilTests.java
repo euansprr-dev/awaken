@@ -541,7 +541,7 @@ final class AnvilTests {
      * The window says what it will do before you pay, even a row you can't begin yet, and what it says is what happens: the
      * numbers before and after on the Temper and Reforge pages equal the real weapon's when the real work is done (the
      * Flawless column, this forging being Flawless); Attune names every Force and marks the catalyst in your off hand; an
-     * armour piece's Temper moves its armour and toughness.
+     * armour piece's Temper moves how much it softens a blow.
      */
     private static void preview(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -565,7 +565,7 @@ final class AnvilTests {
         var real = Upgrades.stats(p, be.slot());
         h.assertTrue(damage.from().equals(Upgrades.stats(p, sword).get("Damage")) && damage.to().equals(real.get("Damage")) && Upgrades.temperOf(be.slot()) == 1,
                 "Temper's numbers are the real weapon's: " + damage + " against " + real);
-        h.assertTrue(Upgrades.temperGives(be.slot()).equals("+" + Upgrades.number(Upgrades.TEMPER_DAMAGE) + " damage"), "its tooltip's words: " + Upgrades.temperGives(be.slot()));
+        h.assertTrue(Upgrades.temperGives(be.slot()).equals("+" + Upgrades.number(dev.awaken.core.api.GearLive.hit(sword) * 0.04) + " damage"), "its tooltip's words: " + Upgrades.temperGives(be.slot()));
         act(p, pos, AnvilPayloads.DRAW, 0, 0F, 0F);
 
         ItemStack daggers = new ItemStack(WarAnvil.item("wildhide_daggers"));
@@ -598,8 +598,8 @@ final class AnvilTests {
         var moved = Upgrades.temperChanges(p, plate, 2);
         Upgrades.applyTemper(plate, 2);
         var after = Upgrades.stats(p, plate);
-        h.assertTrue(moved.size() == 2 && moved.get(0).label().equals("Armour") && moved.get(0).to().equals(after.get("Armour")) && moved.get(1).to().equals("0.5"),
-                "armour's Temper moves its armour and toughness: " + moved);
+        h.assertTrue(moved.size() == 1 && moved.get(0).label().equals("Softens blows") && moved.get(0).to().equals(after.get("Softens blows")) && moved.get(0).to().equals("1.5%"),
+                "armour's Temper takes a share off every blow: " + moved);
         h.succeed();
     }
 

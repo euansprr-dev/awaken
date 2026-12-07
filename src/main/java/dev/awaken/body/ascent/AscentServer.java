@@ -369,7 +369,9 @@ public final class AscentServer {
         if (dev.awaken.core.api.Aim.gap(p.getEyePosition(), t.getBoundingBox()) > AirRules.STRIKE_ARRIVE + 4.5) return;
         ServerLevel level = p.level();
         double came = Mth.clamp(speed, 0, AirRules.STRIKE_SPEED + 0.6);
-        float damage = AirRules.strikeDamage(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE), came);
+        // the hand's blow grows with its weapon; what the speed adds is a fixed number, so it moves with the body's level (SPEC §74.3)
+        float damage = (float) p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                + AirRules.strikeDamage(0, came) * dev.awaken.core.api.GearCurve.step(t);
         var source = p.damageSources().playerAttack(p);
         if (!t.hurtServer(level, source, damage)) return;
         double dx = t.getX() - p.getX(), dz = t.getZ() - p.getZ(), d = Math.sqrt(dx * dx + dz * dz);
@@ -543,7 +545,7 @@ public final class AscentServer {
             if (d > r) continue;
             float falloff = (float) (1 - d / r * 0.6);
             var source = p.damageSources().playerAttack(p);
-            e.hurtServer(level, source, damage * falloff);
+            e.hurtServer(level, source, damage * falloff * dev.awaken.core.api.GearCurve.step(e));
             if (d > 1e-3) e.knockback(0.6 + 0.5 * speed * falloff, -dx / d, -dz / d, source, damage * falloff);
         }
     }

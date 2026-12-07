@@ -158,7 +158,7 @@ public final class Sovereign {
             // struck as itself (no amplify on top: the Judgement is already the form's blow), thrown up and away
             var source = p.damageSources().playerAttack(p);
             float damage = (float) (JUDGEMENT_DAMAGE * force * falloff / AMPLIFY);
-            e.hurtServer(level, source, damage);
+            e.hurtServer(level, source, damage * dev.awaken.core.api.GearCurve.step(e));
             if (d > 1e-3) e.knockback(1.2 * force * falloff, -dx / d, -dz / d, source, damage);
             e.push(0, 0.5 * falloff, 0);
             hit++;

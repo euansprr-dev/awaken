@@ -147,6 +147,7 @@ Mob scaling by content level `lv` (RANK_MID of the gate/stratum):
 ```
 health = base * (1 + 0.075*lv)       damage = base * (1 + 0.04*lv)       armor += lv/12
 ```
+Both are then multiplied by the gear curve's step at that level (§74.3), so hits to kill on level stay as they were.
 Player scaling (stats, §3) and gate gear tiers keep an on-level player at roughly 3–6 hits per normal mob.
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -10526,7 +10527,7 @@ kill switch, sounds, stance rules, clips, the Art, the Plunge, assets; `mobs_hel
   Lord-forged weapon, glinting. Guardians 30%, Sovereigns 40%, named beasts 15%. `tools/sim/gear_sim.py`: Lords per weapon E 1.3, D 1.5, C 1.7,
   B 1.8, A 1.9, S 2.4. Marked: elite 4%, Warden 10%, camp heart 10%, certain on the 25th, the first from a Warden or heart certain.
   **Raise** at a Forge: a Marked weapon becomes the next tier's (Marks, name and attunement kept; the next tier's parts spent; level gate);
-  a Lord-forged weapon keeps its body and gains +1 damage per raise (`awaken_raised`). The Armoury lists FINDS; JEI has Boss drops.
+  a Lord-forged weapon keeps its body and takes the next rank's number and 10% over it (`awaken_raised`, §74.2; before the gear curve +1 a raise). The Armoury lists FINDS; JEI has Boss drops.
 - **F, tiers announced** (`ArmsTiers`): the next tier's lock says what it waits for, the ones beyond only after you hold one of their parts
   (then "What waits" files it, `Promises`); at the tier's level a toast names the job; **a part job per tier from D up is first on Hale's
   board** (`bounty/part_job_*.json`, `featured` and `keep`: Hale looks at the part and hands it back; done once). Oren's rank lines point at the forge.
@@ -20654,7 +20655,7 @@ the set and piece a worn item is drawn as. The other 23 (plan §4.2) get items, 
 **44.3 Numbers.** A set sits on its rank's Hunter numbers (`HunterTier.Armour`). Bulwark +1 point on the cuirass and
 greaves, +0.5 toughness, +0.05 knockback; Strider -1 on the cuirass, +5% speed a piece; Channeler -1 on the cuirass, +3%
 power damage a piece; Duelist the rank's numbers; Lord-forged +1 on the cuirass (`ArmourItems.numbers`; durability,
-enchantability and sound are the rank's). The made sets (test `armour_numbers` holds this table):
+enchantability and sound are the rank's). From C up a rank's piece also adds health (§74.4). The made sets (test `armour_numbers` holds this table):
 
 D's helmet is 3, not iron's 2 (Euan 7 Dec 2026: a Beastbound helm over a Bellguard one gained no protection), so
 Beastbound is 16 and every D helm 3. A helm made before this takes the number as soon as it is worn or carried: an
@@ -22015,7 +22016,7 @@ both come back if the anvil is broken mid-work, and the weapon comes back throug
   no longer offers Raise. Armour tempers at the Forge as before, and Oren still tempers anything you hand him. The offer
   says the same as the anvil: its card's title is what it will do ("Temper II: armour 6 to 6.5, toughness 0.5 to 0.75") with
   the price under it, and a piece you can't pay for or that's at the limit gets a panel with the numbers.
-- **The tooltip**: a tempered piece says what its Temper gives it, read off the piece ("Tempered ✦✦ · +2 damage"); an
+- **The tooltip**: a tempered piece says what its Temper gives it, read off the piece ("Tempered ✦✦ · +2 damage"; since §74.5 a share of its own blow, and on armour how much it softens blows); an
   attuned weapon says what its Force does, under "Attuned · Frost".
 - **The Weapons tab**: two optional steps, each pointing at your anvil. "Temper your Beastbound Longsword"
   (`arms/temper`) when the best of Arms' weapons you carry (the highest tier, then the lowest Temper) is below the limit
@@ -28992,3 +28993,82 @@ Test: `loot_every_chest` (the lift's odds, a barrel stays, both halves of a pair
 pays more, clearing away); `loot_pack_tables` checks a dungeon's chest and a trapped one, and that the claim names
 the listed tables, a chest's own that nobody listed, none of ours, and tells when it changed. The bridge itself runs
 only with Lootr in the game: no test.
+
+---------------------------------------------------------------------------------------------------------------------
+
+## 74. A Rank You Can Feel: the gear curve (plan docs/gear-curve/PLAN.md, page https://claude.ai/artifact/JMEgWHjS2esZcZJrqZJEus; Euan approved all ten decisions on 7 Dec 2026: "all yes, go ahead with the full plan")
+
+Every rank's gear is a big step and nothing else is worth one. Monsters, powers and allies move with it, so a fight on your
+own level is the one it was; a rank over or under is what you feel. One table holds it all, `core.api.GearCurve`, and the
+server setting `gearCurve` (awaken-common, default on) turns the whole of it off: every number answers as it was before.
+Where an older section gives another number for the things below, this one is right.
+
+**74.1 Weapons.** The Longsword's blow (the player's 1 counted) by rank, E to S: **5, 7, 10, 14, 19.5, 27** (before 6.5 to
+11.5), each about 40% over the last. Every other style keeps its own speed and stands by its damage a second against the
+Longsword, to a quarter point (`ArmsData.Weapon.damage`, the old number beside it as `was`). Hunter Blades hit like the
+Longsword of their rank (`HunterTier.Blade`). A Wildhide weapon hits like a stone sword, a Beastbound like a diamond one, a
+Gatewrought past netherite. Vanilla axes are one over the sword of their metal: wood and gold 5, stone and copper 6, iron 7,
+diamond 8, netherite 9. So a vindicator or a piglin brute with an axe hits about 15% softer too. Vanilla swords, bows,
+armour and other mods' weapons are unchanged; a vanilla bow falls behind after C.
+
+**74.2 Numbers are worked out live.** `GearLive.onAttributes` (`ItemAttributeModifierEvent`, HIGH, before `GearWear` halves
+a worn-out piece) gives an item its damage, Temper and health from its kind, Temper level, Raises and whether it is
+Lord-forged. Nothing finished is written on an item, so old items in chests, stands and frames read right at once, and
+`GearLive.clean` takes only our old written modifiers off; names, Marks, attunement, enchantments, wear and other mods'
+modifiers stay. `GearLive.rank(stack)`: ours by its rank, any other by the highest rank whose Longsword it at least equals.
+- **Lord-forged** +10% of its rank's number; a **Raise** gives the next rank's number and 10% over it. At Temper VI it is
+  still under the next rank's plain weapon.
+- **Focus** 6, 15, 25, 36, 48, 62% power damage, +1% a Temper level (before 6 to 22%, +2%).
+
+**74.3 Monsters, bosses, powers, fixed blows.** At levels 5, 17, 35, 57, 85 and 118, straight lines between, flat past both:
+- **Health** × the rank's new blow over its old one (0.77, 0.93, 1.18, 1.47, 1.86, 2.35), never under the creature's own
+  base. **Damage** × 1, 1, 1.08, 1.18, 1.26, 1.48, what the rank's armour now holds in health.
+- **Powers**: the level scale × 0.77 to 1.77; the rank's Focus pays the rest. What a caster sends to fight has its health
+  moved by the damage step. Copies of the player (Gate Shades, the Shadow Self) are built from the player's numbers
+  through `GearLive.copyHealth` and `copyDamage`, so better gear never makes your copy a worse fight than it was.
+- **Blows with a fixed number** (rigs, falling ceilings, mirrors, the Ascent's landings) × `GearCurve.step(victim)`.
+- **Rules that read a number of health** to tell a boss from a monster ask `Bodies.big` instead: what it is, not its size.
+- **The 1024 ceiling**: a body vanilla stops there is carried past it by dividing blows (`Bodies.bulk`), moved by as much as
+  the weapons were. Ours in `AwakenMob`, any other in `Creatures.onBulk`.
+- **Finishers on bosses** keep their share of the boss, × the weapon's rank against the boss's: two under 0.7, one under
+  0.85, its own 1, one over 1.3, two or more 1.6. A boss's rank is `GearCurve.bossRank(level)`: a Proving counts as the
+  rank it takes you out of (its level is the one the next rank asks for).
+- **Monsters already in a world** carry `awaken_curve` and are moved once as they load, their share of health kept, and back
+  with the setting off (`CurveSaved`).
+
+**74.4 Armour.** Armour totals are unchanged (the game caps what they can do); from C up a piece adds health: C 1, B 3, A 5,
+S 10 (a full set 4, 12, 20, 40). A worn-out piece keeps it. The game reads health back before worn pieces count, so what
+that takes off at a login, coming back from the End or a respawn is given back on the first tick (`GearHealth`).
+
+**74.5 Temper.** A level is +4% of a weapon's own blow, or 0.75% less damage taken for each worn piece (a full set at VI
+18%). Before, a weapon took +1 a level, a whole rank; armour wrote +0.5 armour under one id on every piece, so of a worn
+suit only one piece's Temper counted. Now every piece's does.
+
+**74.6 Characters from before.** Once, a few seconds after they come in: "Weapons and armour have new numbers. Each rank is
+now a big step up. Nothing was taken from you." And one free Raise from Hale, for one weapon, once the player meets the next
+rank's level (`FreeRaise`; `ArmsProgress.curve` 0 not looked at, 1 done, 2 owed). Hale asks first, and a Now line says to
+hold the weapon and talk to them. A new character is owed nothing.
+
+**74.7 What each rank does** (`RankGifts`). From D up every weapon of ours, whatever its style, does one more thing, and
+higher ranks keep the earlier ones. They answer where you stand and what you hit, never a timing.
+
+| Rank | Name | What it does |
+|---|---|---|
+| D | Throw | The last blow of a chain throws a monster back (toward one nearly behind it, within 22 degrees); up to three it hits take 25% of the blow |
+| C | Reach | That blow runs on four blocks along the ground from where the blade ends; what stands there takes 40%, at most eight |
+| B | Hanging cut | The cut stays a second and a half and cuts the next three that walk into it |
+| A | Follow-through | When any blow kills, the damage left over goes into the nearest monster within four blocks, once |
+| S | Judgement | The last blow of a chain ends any ordinary monster of a lower rank |
+
+- "The last blow" is every move the style marks a finisher: with mastery's longer chain both of its last two count.
+- None of them touches a Lord, a Warden, a named beast, a Proving or a duel (`Bodies.big`, `Strikes.duelist`). An elite on the
+  ground staggers instead of flying and is never judged. A gift's damage is plain and never sets another off.
+- Each says its name and what it did the first three times (`awaken:taught/gift_*`), then its look and sound carry it. The
+  tooltip names the newest and lists the earlier ones. The look is `FxGifts`, in the weapon's own trail colour; the sounds
+  (`gift.*`) are Minecraft's own recordings. None with the curve off.
+
+**74.8 Checks.** `CurveTests`: the ladder for every style, no shortcut past a rank, on-level shares of a blow, powers and
+allies, old items (twice, and with the setting off), saved monsters both ways, finishers, and each of the five gifts.
+`tools/sim/combat_sim.py` reads the curve (`--override curve.on=0` is the game before it);
+`docs/gear-curve/numbers/lords.py` compares every Lord and Proving with and without it. Planned on ten bosses; Euan 7 Dec
+2026: build it, no more rounds of simulations, so the other bosses are by the same rule and not simulated.

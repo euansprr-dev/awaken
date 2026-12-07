@@ -62,6 +62,7 @@ public final class IssueScene {
             ArmsApi.openRack(p);
             return true;
         }
+        if (who.equals("hale") && ArmsApi.raiseTalk(p)) return true;
         if (!ready(p)) return false;
         if (who.equals("hale")) {
             offer(p, true);
@@ -88,10 +89,13 @@ public final class IssueScene {
 
     /** The Now line while the issue waits: Hale, with a compass to where he stands. */
     private static List<NowHooks.Suggestion> now(ServerPlayer p) {
-        if (!ready(p)) return List.of();
+        boolean raise = ArmsApi.raiseReady(p) && !FirstScenes.shielded(p) && LivingModule.shown(p.level().getServer());
+        if (!raise && !ready(p)) return List.of();
         BlockPos at = Scenes.residentAt(p.level().getServer(), "hale");
         if (at == null) at = CityHooks.spot(p.level(), "quartermaster");
-        String text = "Talk to Hale: he has a free weapon for you";
-        return List.of(at == null ? NowHooks.Suggestion.of("arms:issue", 70, text) : NowHooks.Suggestion.at("arms:issue", 70, text, at));
+        String id = raise ? "arms:free_raise" : "arms:issue";
+        int priority = raise ? 40 : 70;
+        String text = raise ? "Hold a weapon and talk to Hale: he'll raise one for free" : "Talk to Hale: he has a free weapon for you";
+        return List.of(at == null ? NowHooks.Suggestion.of(id, priority, text) : NowHooks.Suggestion.at(id, priority, text, at));
     }
 }

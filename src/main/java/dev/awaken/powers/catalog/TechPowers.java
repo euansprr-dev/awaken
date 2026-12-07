@@ -322,8 +322,10 @@ final class TechPowers {
         var scale = t.getAttribute(Attributes.SCALE);
         if (scale != null) scale.setBaseValue(1.7);
         var hp = t.getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(30);
-        t.setHealth(30);
+        // it stands the blows it always did (SPEC §74.3)
+        float body = (float) (30 * dev.awaken.core.api.GearCurve.damageStep(dev.awaken.progression.Progression.profile(c.player).level()));
+        if (hp != null) hp.setBaseValue(body);
+        t.setHealth(body);
         c.voice(at, Beat.RELEASE, PowerSounds.BUILD, 1f, 1.4f);
         if (c.step(2)) Fx.at(c, FxKind.RING, at).scale(range).ticks(16).plain().flag(FxEvent.QUIET).send();
         // Shield (4): it shrugs off half of every hit

@@ -92,6 +92,14 @@ public final class Creatures {
         e.setAmount((float) (e.getAmount() * Curve.mobDamage(tag.level())));
     }
 
+    /** A levelled creature past vanilla's ceiling on health carries the rest as bulk (ours divide in their own hurt). */
+    public static void onBulk(LivingIncomingDamageEvent e) {
+        LivingEntity victim = e.getEntity();
+        if (victim instanceof Player || ours(victim)) return;
+        float bulk = dev.awaken.core.api.Bodies.bulk(victim);
+        if (bulk != 1F) e.setAmount(e.getAmount() / bulk);
+    }
+
     private static void tag(ServerLevel level, Mob mob, boolean scale, @Nullable EntitySpawnReason reason) {
         if (mob instanceof Enemy) {
             int landLvl = Regions.creatureLevel(level, mob.blockPosition(), Regions.Role.NEUTRAL);
@@ -132,6 +140,7 @@ public final class Creatures {
         set(e, Attributes.ARMOR, ARMOR, Curve.mobArmor(lv), AttributeModifier.Operation.ADD_VALUE);
         set(e, Attributes.SCALE, SCALE, (elite ? 0.12 : 0) + growth, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         e.setHealth(e.getMaxHealth());
+        dev.awaken.core.api.CurveSaved.mark(e);
     }
 
     private static void set(LivingEntity e, Holder<Attribute> attr, Identifier id, double amount, AttributeModifier.Operation op) {

@@ -136,7 +136,7 @@ public final class ArmsWeaves implements WeaveHooks.Weaver {
             case BREAK -> {
                 // the power goes through the broken body: a heavy blow of its force, and the Break held a second longer
                 if (level0.getEntity(s.openingTarget) instanceof LivingEntity t && t.isAlive() && t.distanceToSqr(p) < 16 * 16) {
-                    float cap = t.getMaxHealth() >= 150 ? t.getMaxHealth() * 0.03F : Float.MAX_VALUE;
+                    float cap = dev.awaken.core.api.Bodies.big(t) ? dev.awaken.core.api.Bodies.share(t) * 0.03F : Float.MAX_VALUE;
                     t.hurtServer(level0, source(p, force), Math.min(cap, power * 1.6F));
                     ArmsServer.extendBreak(t, 20);
                     Fx.at(level0, FxKind.IMPACT, style, t.getBoundingBox().getCenter()).caster(p).target(t).scale(2.5).send();

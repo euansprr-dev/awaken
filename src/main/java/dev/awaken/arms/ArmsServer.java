@@ -6,6 +6,9 @@ import dev.awaken.core.api.Aim;
 import dev.awaken.core.api.CreatureTag;
 import dev.awaken.core.api.MobRole;
 import dev.awaken.core.api.CoreApi;
+import dev.awaken.core.api.Bodies;
+import dev.awaken.core.api.GearCurve;
+import dev.awaken.core.api.GearLive;
 import dev.awaken.core.api.Strikes;
 import dev.awaken.body.Body;
 import dev.awaken.veil.Veil;
@@ -71,6 +74,8 @@ final class ArmsServer {
     // the Arms hit being resolved (one at a time on the server thread)
     private static int pendingBy = -1, pendingTarget = -1;
     private static float pendingMotion;
+    /** What the blow being struck took, armour and all counted (what a killing one had left over goes on: RankGifts). */
+    private static float pendingDealt;
     private static int pendingPosture;
     private static boolean pendingRiposte;
     private static float pendingCap;
@@ -461,6 +466,7 @@ final class ArmsServer {
                 if (forged != null) LordForged.unleash(p, forged);
             }
             sweep(p, s, def, now);
+            if (rel == def.activeEnd() - 1 && s.move.strike()) RankGifts.swung(p, s, def);
         }
         if (rel >= def.windup() - CLAIM_EARLY && rel < def.activeEnd() + CLAIM_LATE && Arms.fights(p)) grantClaims(p, s, def, now);
         if (rel == def.activeEnd() - 1 && s.hitCount == 0 && Arms.fights(p)) glanced(p, def);
@@ -742,7 +748,7 @@ final class ArmsServer {
             az /= an;
         }
         ArmsRules.push(ax, az, side, PUSH);
-        boolean pushes = ArmsConfig.directionalKnockback() && !ArmsRules.lordBody(t.getMaxHealth());
+        boolean pushes = ArmsConfig.directionalKnockback() && !dev.awaken.core.api.Bodies.big(t);
         pendingPush = pushes;
         pendingPushScale = ArmsRules.pushScale(def);
         // a combo's blows come faster than vanilla's half second of immunity, and each move strikes each creature once, so
@@ -751,6 +757,8 @@ final class ArmsServer {
         int cooldown = t.damageCooldownTime;
         t.damageCooldownTime = 0;
         boolean worn = dev.awaken.core.api.Lasting.wornOut(p.getMainHandItem());
+        float health = t.getHealth();
+        pendingDealt = 0;
         try {
             if (speed != null) speed.addOrUpdateTransientModifier(FULL_STRENGTH_MOD);
             p.attack(t);
@@ -786,6 +794,7 @@ final class ArmsServer {
         landedTraits(p, s, t, traits);
         ArmsForge.landed(p, s, t, now, primed);
         Marks.fire(p, Marks.Trigger.HIT, t);
+        RankGifts.landed(p, s, def, t, kill, (float) p.getAttributeValue(Attributes.ATTACK_DAMAGE) * pendingMotion, kill ? pendingDealt - health : 0F, PUSH[0], PUSH[1]);
         if (def.finisher() && s.rhythm) Marks.fire(p, Marks.Trigger.FINISHER, t);
         if (s.perfectHeavy) Marks.fire(p, Marks.Trigger.PERFECT_HEAVY, t);
         if (s.edgeHits > 0) ArmsWeaves.edge(p, s, t, now, (float) p.getAttributeValue(Attributes.ATTACK_DAMAGE) * pendingMotion);
@@ -854,7 +863,7 @@ final class ArmsServer {
 
     /** What a style's blow does beyond its damage once it lands: a pull, a throw off a riposte, energy back. */
     private static void landedTraits(ServerPlayer p, ArmsState s, LivingEntity t, Archetype.Traits traits) {
-        boolean heavyBody = t.getMaxHealth() >= 150; // a Lord is neither reeled in nor thrown
+        boolean heavyBody = dev.awaken.core.api.Bodies.big(t); // a Lord is neither reeled in nor thrown
         double resist = 1 - t.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         if (traits.pull() > 0 && !heavyBody) {
             net.minecraft.world.phys.Vec3 to = p.position().subtract(t.position());
@@ -885,7 +894,9 @@ final class ArmsServer {
         if (by != null && by.getId() == pendingBy && victim.getId() == pendingTarget && src.getDirectEntity() == by) {
             float amount = e.getAmount() * pendingMotion;
             Posture post = posture(victim);
-            amount = ArmsRules.capExecution(amount, victim.getMaxHealth(), pendingCap, ArmsRules.lordly(post.max), Strikes.duelist(victim));
+            float rank = pendingCap > 0 && by instanceof LivingEntity w
+                    ? GearCurve.finisher(GearLive.rank(w.getMainHandItem()), GearCurve.bossRank(Bodies.level(victim))) : 1F;
+            amount = ArmsRules.capExecution(amount, victim.getMaxHealth(), pendingCap, ArmsRules.lordly(post.max), Strikes.duelist(victim), rank);
             e.setAmount(amount);
             pendingLanded = true;
             // a blow in an opening (a boss that starts nothing after a phrase) breaks its stance faster; one on a duel
@@ -1195,6 +1206,7 @@ final class ArmsServer {
     /** Waits out each held blow's grace, then lands it (a guard raised in the meantime meets it). */
     static void onServerTick(ServerTickEvent.Post e) {
         LordForged.revealPending();
+        RankGifts.tick();
         if (!STOPPED.isEmpty()) releaseStopped();
         if (!HOLDS.isEmpty()) {
             long now = e.getServer().overworld().getGameTime();
@@ -1249,6 +1261,7 @@ final class ArmsServer {
 
     /** A blow that lands on a player tells their client where it came from and how hard (the hurt's sound and kick). */
     static void onDamaged(LivingDamageEvent.Post e) {
+        if (e.getEntity().getId() == pendingTarget && e.getSource().getEntity() != null && e.getSource().getEntity().getId() == pendingBy) pendingDealt = e.getInflictedDamage();
         // a stopped shot's share through the guard is no blow landing: the guard's own answer already told it
         if (!(e.getEntity() instanceof ServerPlayer p) || !ArmsConfig.enabled() || e.getInflictedDamage() <= 0 || chipping) return;
         if (kind(e.getSource()) == Strikes.Kind.NONE) return;

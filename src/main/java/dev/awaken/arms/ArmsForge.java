@@ -69,7 +69,7 @@ public final class ArmsForge {
     /** A power of the weapon's Force primes the next blow: times this, and the Force's touch. */
     public static final float BLADE_PRIME = 1.25F;
     /** Each Force's touch on a primed blow; {@link #touch} says them from these. */
-    static final int HEAT_TICKS = 60, FROST_TICKS = 40, FROST_AMPLIFIER = 1, CHARGE_POSTURE = 6, GRAVITY_MAX_HEALTH = 150;
+    static final int HEAT_TICKS = 60, FROST_TICKS = 40, FROST_AMPLIFIER = 1, CHARGE_POSTURE = 6;
     static final double GRAVITY_LIFT = 0.45;
     static final float SPIRIT_HEAL = 1.5F;
 
@@ -109,7 +109,7 @@ public final class ArmsForge {
             case FROST -> t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FROST_TICKS, FROST_AMPLIFIER), p);
             case CHARGE -> ArmsServer.addPosture(t, CHARGE_POSTURE, p);
             case GRAVITY -> {
-                if (t.getMaxHealth() < GRAVITY_MAX_HEALTH) {
+                if (!dev.awaken.core.api.Bodies.big(t)) {
                     t.push(0, GRAVITY_LIFT, 0);
                     t.needsSync = true;
                 }

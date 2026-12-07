@@ -323,5 +323,9 @@
   "subtitles.awaken.arms.kill": "Foe falls",
   "subtitles.awaken.arms.cleave": "Blade cleaves through",
   "subtitles.awaken.fight.dull": "Blow lands without harm",
-  "subtitles.awaken.fight.draw": "Weapon drawn"
+  "subtitles.awaken.fight.draw": "Weapon drawn",
+  "subtitles.awaken.gift.throw": "Body thrown",
+  "subtitles.awaken.gift.cut": "Cut runs on",
+  "subtitles.awaken.gift.follow": "Blow carries on",
+  "subtitles.awaken.gift.judgement": "Judgement falls"
 }

@@ -276,6 +276,16 @@ public final class ArmsIssue implements ArmsApi.Hooks {
     }
 
     @Override
+    public boolean raiseReady(ServerPlayer p) {
+        return FreeRaise.ready(p);
+    }
+
+    @Override
+    public boolean raiseTalk(ServerPlayer p) {
+        return FreeRaise.talk(p);
+    }
+
+    @Override
     public void openRack(ServerPlayer p) {
         ArmsArmoury.open(p, ArmsArmoury.HALE);
     }
@@ -337,6 +347,7 @@ public final class ArmsIssue implements ArmsApi.Hooks {
     /** Once, the first time a shard is in the pack: what it is. */
     static void onPlayerTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || (p.tickCount + p.getId()) % 40 != 0) return;
+        if (p.tickCount > 100) FreeRaise.look(p);
         if (Progression.profile(p).counter(SHARD_CARD) > 0 || !Progression.profile(p).awakened()) return;
         if (!p.getInventory().contains(s -> s.is(CoreApi.ESSENCE_SHARD.get()))) return;
         Progression.setCounter(p, SHARD_CARD, 1);

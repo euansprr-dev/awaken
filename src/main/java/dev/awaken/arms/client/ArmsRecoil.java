@@ -92,7 +92,7 @@ final class ArmsRecoil {
 
     /** A blow landed on {@code e} (its freeze {@code freezeMs}): the recoil starts as the freeze lets go. */
     static void struck(Entity e, Blow b, ArmsRules.Heft heft, int freezeMs) {
-        if (!(e instanceof LivingEntity l) || !ArmsComfort.recoil() || ArmsRules.lordBody(l.getMaxHealth())) return;
+        if (!(e instanceof LivingEntity l) || !ArmsComfort.recoil() || dev.awaken.core.api.Bodies.big(l)) return;
         if (Awaken.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace())) return;
         Minecraft mc = Minecraft.getInstance();
         if (e == mc.getCameraEntity()) return;

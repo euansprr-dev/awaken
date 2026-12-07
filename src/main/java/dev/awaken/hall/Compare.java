@@ -1,5 +1,6 @@
 package dev.awaken.hall;
 
+import dev.awaken.core.api.GearLive;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -55,15 +56,15 @@ public final class Compare {
     }
 
     /**
-     * An attribute's two halves off a stack: its own is every modifier its kind comes with (as the stack carries it), the rest
+     * An attribute's two halves off a stack: its own is every modifier its kind comes with (a rank's health among them), the rest
      * was added. {@code base} is what you have bare-handed (1 for damage, 4 for swings a second).
      */
     public static Part of(ItemStack s, Holder<Attribute> attribute, EquipmentSlot slot, double base) {
         ItemAttributeModifiers kind = s.getPrototype().getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         double own = base, added = 0;
-        for (ItemAttributeModifiers.Entry e : s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+        for (ItemAttributeModifiers.Entry e : GearLive.of(s).modifiers()) {
             if (e.attribute().value() != attribute.value() || !e.slot().test(slot)) continue;
-            if (comesWith(kind, e)) own += e.modifier().amount();
+            if (comesWith(kind, e) || e.modifier().id().getPath().startsWith("armour_health.")) own += e.modifier().amount();
             else added += e.modifier().amount();
         }
         return new Part(own, added);

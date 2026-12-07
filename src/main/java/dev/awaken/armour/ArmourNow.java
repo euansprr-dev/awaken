@@ -87,14 +87,14 @@ public final class ArmourNow {
     /** The armour's toughness on a slot (the Hall's numbers). */
     public static double toughness(ItemStack s, EquipmentSlot slot) {
         double sum = 0;
-        for (ItemAttributeModifiers.Entry e : s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers())
+        for (ItemAttributeModifiers.Entry e : dev.awaken.core.api.GearLive.of(s).modifiers())
             if (e.attribute().value() == Attributes.ARMOR_TOUGHNESS.value() && e.slot().test(slot)) sum += e.modifier().amount();
         return sum;
     }
 
     public static double armour(ItemStack s, EquipmentSlot slot) {
         double sum = 0;
-        for (ItemAttributeModifiers.Entry e : s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers())
+        for (ItemAttributeModifiers.Entry e : dev.awaken.core.api.GearLive.of(s).modifiers())
             if (e.attribute().value() == Attributes.ARMOR.value() && e.slot().test(slot)) sum += e.modifier().amount();
         return sum;
     }

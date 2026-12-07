@@ -59,7 +59,7 @@ public class GateShade extends Monster implements SkinOwner {
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(Math.max(10, health));
         var dmg = getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmg != null) dmg.setBaseValue(Math.max(2, damage));
+        if (dmg != null) dmg.setBaseValue(damage);
         setHealth(getMaxHealth());
         setItemSlot(EquipmentSlot.MAINHAND, owner.getMainHandItem().copyWithCount(1));
         setDropChance(EquipmentSlot.MAINHAND, 0);

@@ -110,7 +110,7 @@ final class RigCaveIn {
         BlockPos at = d.land;
         AABB hit = new AABB(at.getX() - 0.3, at.getY(), at.getZ() - 0.3, at.getX() + 1.3, at.getY() + 2, at.getZ() + 1.3);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, hit, LivingEntity::isAlive)) {
-            float dmg = e instanceof Player ? DAMAGE + e.getMaxHealth() * SHARE : MOB_DAMAGE;
+            float dmg = e instanceof Player ? DAMAGE + e.getMaxHealth() * SHARE : MOB_DAMAGE * dev.awaken.core.api.GearCurve.step(e);
             e.hurtServer(level, level.damageSources().source(RigCollapseLive.RUBBLE), dmg);
         }
         RigDirector.sound(level, Vec3.atCenterOf(at), GatesRegistry.SND_RIG_RUBBLE.get(), 1.1F, 0.8F + 0.3F * level.getRandom().nextFloat());

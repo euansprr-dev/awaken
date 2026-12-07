@@ -108,6 +108,8 @@ public final class ArmsModule {
         bus.addListener(ArmsPatterns::onJoin);
         bus.addListener(ArmsPatterns::onServerTick);
         bus.addListener(ArmsIssue::onPlayerTick);
+        dev.awaken.signal.Signal.onAction(FreeRaise.ACTION, (p, action, yes) -> FreeRaise.answer(p, yes));
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> RankGifts.clear());
         bus.addListener(EventPriority.HIGH, ArmsForge::onUseBlock);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> { ArmsArmoury.forget(e.getEntity().getUUID()); ArmsStands.forget(e.getEntity().getUUID()); });
         bus.addListener(EventPriority.HIGH, ArmsModule::onUseStartOff);
@@ -116,6 +118,7 @@ public final class ArmsModule {
         bus.addListener(ArmsServer::onUseStop);
         registerCommands();
         ArmsTests.register();
+        CurveTests.register();
         SwingTests.register();
         FightFeelTests.register();
         AimStrikeTests.register();
@@ -143,6 +146,7 @@ public final class ArmsModule {
         r.playToClient(ArmsPayloads.Result.TYPE, ArmsPayloads.Result.STREAM_CODEC);
         r.playToClient(ArmsPayloads.Seen.TYPE, ArmsPayloads.Seen.STREAM_CODEC);
         r.playToClient(ArmsPayloads.Woven.TYPE, ArmsPayloads.Woven.STREAM_CODEC);
+        r.playToClient(ArmsPayloads.Gift.TYPE, ArmsPayloads.Gift.STREAM_CODEC);
         r.playToClient(ArmsPayloads.Mastery.TYPE, ArmsPayloads.Mastery.STREAM_CODEC);
     }
 
