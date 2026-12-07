@@ -56,6 +56,7 @@ final class ArmsTests {
         AwakenTests.register("arms_sounds", 20, ArmsTests::sounds);
         AwakenTests.register("arms_stance_rules", 20, ArmsTests::stanceRules);
         AwakenTests.register("arms_clips", 20, ArmsTests::clips);
+        AwakenTests.register("arms_third_person", 20, ArmsTests::thirdPerson);
         AwakenTests.register("arms_art", 60, ArmsTests::art);
         AwakenTests.register("arms_plunge", 60, ArmsTests::plungeTest);
         AwakenTests.register("arms_assets", 20, ArmsTests::assets);
@@ -278,6 +279,41 @@ final class ArmsTests {
         done(h, p);
     }
 
+    /** A body's weapon is turned as first person turns it at every moment of every move, in either arm, its elbow drawn or not (ThirdPose). */
+    static void thirdPerson(GameTestHelper h) {
+        float rad = (float) Math.PI / 180F;
+        var first = new ThirdPose.Display(new org.joml.Quaternionf().rotationXYZ(0, -90 * rad, 25 * rad), new org.joml.Vector3f(1.13F, 3.2F, 1.13F).div(16F), 0.68F);
+        var third = new ThirdPose.Display(new org.joml.Quaternionf().rotationXYZ(0, -90 * rad, 55 * rad), new org.joml.Vector3f(0F, 4F, 0.5F).div(16F), 0.85F);
+        var hold = new ThirdPose.Hold(first, third, new org.joml.Vector3f(ThirdPose.GRIP), new float[0]); // no shape: nothing to keep out of the body
+        ThirdPose pose = new ThirdPose();
+        org.joml.Vector3f d = new org.joml.Vector3f();
+        org.joml.Quaternionf q = new org.joml.Quaternionf(), want = new org.joml.Quaternionf(), got = new org.joml.Quaternionf();
+        for (Archetypes.Loaded a : Archetypes.all()) {
+            FpSwings.Style st = FpSwings.style(a.id());
+            for (Archetype.Move m : a.moves().keySet()) {
+                FpSwings.Clip c = FpSwings.clip(st, m);
+                h.assertTrue(c != null && c.size() > 0, a.id() + " " + m + " has first-person keys, and so a third person");
+                for (int i = 0; i < c.size() * 4; i++) {
+                    int side = (i & 1) == 0 ? 1 : -1;
+                    boolean bent = (i & 2) == 0;
+                    FpSwings.sample(st, m, i / 4 * FpSwings.dt(), true, d, q);
+                    ThirdPose.Arm arm = side > 0 ? pose.right : pose.left;
+                    (side > 0 ? pose.left : pose.right).hold = null;
+                    arm.hold = hold;
+                    arm.placed = true;
+                    arm.at.set(side * (0.56F + d.x), -0.52F + d.y, -0.72F + d.z);
+                    arm.turn.set(q.x, side * q.y, side * q.z, q.w);
+                    pose.solve(side, bent, 0F, 0F, 0F);
+                    want.set(0F, 0F, 1F, 0F).mul(arm.turn).mul(first.turn()); // the view's, in the model's frame
+                    got.set(arm.arm).rotateX(arm.bend).rotateX(-(float) Math.PI / 2).rotateY((float) Math.PI).mul(third.turn()).mul(arm.item); // as the body draws it
+                    h.assertTrue(Math.abs(Math.abs(want.dot(got)) - 1) < 1e-3F, a.id() + " " + m + " at " + i / 4 * FpSwings.dt() + ": the body's weapon is turned as the hands' (" + want.dot(got) + ")");
+                    h.assertTrue(arm.posed && arm.bend <= 0F && arm.bend >= -2.3F && (bent || arm.bend == 0F), a.id() + " " + m + ": an elbow that bends the way one does (" + arm.bend + ")");
+                }
+            }
+        }
+        h.succeed();
+    }
+
     /** Every move has its third-person clip in the generated file, each with a bent twin; held ones loop, the rest end. */
     static void clips(GameTestHelper h) {
         com.google.gson.JsonObject anims;
@@ -457,7 +493,7 @@ final class ArmsTests {
                     boolean along = kick != null && Math.abs(Math.hypot(kick[0], kick[1]) - 1) < 0.01; // a cut's, a unit
                     h.assertTrue(nod || along, a.id() + " " + e.getKey() + " kicks along its blade");
                 }
-                // third person's wrist (ArmsWrist): home by the clip's end, and from the hand's rest unless loosed from a
+                // the third-person clips' wrist (the lab's; the game poses bodies from these keys, ThirdPose): home by the clip's end, and from the hand's rest unless loosed from a
                 // held draw (no wind-up: it starts as the charge held it)
                 float len = FpSwings.wristLength(st, e.getKey());
                 // a hand-keyed style's chain strike after the first starts where the one before left the wrist

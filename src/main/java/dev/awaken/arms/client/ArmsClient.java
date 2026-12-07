@@ -56,6 +56,7 @@ public final class ArmsClient {
         // the first-person swings (1.1 MB of JSON) load off the render thread, before anyone draws a blade
         java.util.concurrent.CompletableFuture.runAsync(dev.awaken.arms.FpSwings::warm, net.minecraft.util.Util.backgroundExecutor());
         ArmsComfort.register();
+        ArmsThird.init();
         dev.awaken.arms.HitWhy.on = ArmsBlackBox.on(); // development: the server keeps why each blow did or didn't land
         ArmourySection.register();
         dev.awaken.arms.anvil.client.AnvilClient.init(modBus);
@@ -74,7 +75,7 @@ public final class ArmsClient {
                     ArmsFeel.modify(entity, state);
                     ArmsRecoil.modify(entity, state); // after the freeze: the spring is let go as the freeze ends
                     ArmsOffHand.modify(entity, state);
-                    ArmsWrist.modify(entity, state); // last: its hands' items as the others left them, marked with their arm
+                    ArmsThird.modify(entity, state); // last: its hands' items as the others left them, marked with their arm
                 }));
         modBus.addListener(ArmsClient::onExtensions);
         // vanilla blades seen from outside lay their ribbon from the posed hand
@@ -86,7 +87,10 @@ public final class ArmsClient {
         });
         // the sculpted weapons: their meshes, their shader, the item model type that draws them
         modBus.addListener(AddClientReloadListenersEvent.class, e -> e.addListener(Awaken.id("arms_weapons"),
-                (ResourceManagerReloadListener) WeaponMeshes::reload));
+                (ResourceManagerReloadListener) manager -> {
+                    WeaponMeshes.reload(manager);
+                    ArmsThird.reload();
+                }));
         modBus.addListener(RegisterRenderPipelinesEvent.class, WeaponPipelines::onRegister);
         modBus.addListener(RegisterSpecialModelRendererEvent.class, e -> {
             e.register(WeaponRenderer.TYPE, WeaponRenderer.Unbaked.MAP_CODEC);
