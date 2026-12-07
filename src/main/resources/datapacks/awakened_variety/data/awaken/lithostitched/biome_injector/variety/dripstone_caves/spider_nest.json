@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": "minecraft:dripstone_caves",
+  "replacement": "biomesoplenty:spider_nest",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": 0.121
+    }
+  }
+}

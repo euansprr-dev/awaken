@@ -206,6 +206,388 @@
       "sunsetWarmth": 0.6,
       "sunGlow": 0.85
     },
+    "biome:biomesoplenty:auroral_garden": {
+      "_name": "Auroral garden: pale ice light, teal shadows, the sky's colours in the snow",
+      "saturation": 1.06,
+      "contrast": 1.08,
+      "warmth": -0.1,
+      "shadowTint": [
+        0.38,
+        0.54,
+        0.7
+      ],
+      "highlightTint": [
+        0.9,
+        1.0,
+        0.98
+      ],
+      "splitTone": 0.18,
+      "bloom": 0.95,
+      "bloomThreshold": 0.55,
+      "haze": 0.3,
+      "hazeTint": [
+        0.8,
+        0.94,
+        0.98
+      ],
+      "hazeTintMix": 0.4
+    },
+    "biome:biomesoplenty:fungal_jungle": {
+      "_name": "Fungal: violet shadows, a strange soft light",
+      "saturation": 1.08,
+      "shadowTint": [
+        0.46,
+        0.38,
+        0.52
+      ],
+      "highlightTint": [
+        1.0,
+        0.9,
+        0.95
+      ],
+      "haze": 0.38,
+      "hazeTint": [
+        0.8,
+        0.7,
+        0.85
+      ],
+      "hazeTintMix": 0.45
+    },
+    "biome:biomesoplenty:jade_cliffs": {
+      "_name": "Jade cliffs: pale green distance, soft high light",
+      "saturation": 1.06,
+      "contrast": 1.06,
+      "shadowTint": [
+        0.38,
+        0.48,
+        0.46
+      ],
+      "highlightTint": [
+        0.96,
+        1.0,
+        0.9
+      ],
+      "haze": 0.42,
+      "hazeStart": 0.3,
+      "hazeTint": [
+        0.76,
+        0.86,
+        0.78
+      ],
+      "hazeTintMix": 0.45,
+      "shafts": 0.6
+    },
+    "biome:biomesoplenty:lavender_field": {
+      "_name": "Lavender: clear warm light, violet in the shadows and the distance",
+      "saturation": 1.16,
+      "warmth": 0.06,
+      "shadowTint": [
+        0.44,
+        0.4,
+        0.58
+      ],
+      "bloom": 0.8,
+      "haze": 0.32,
+      "hazeTint": [
+        0.86,
+        0.8,
+        0.96
+      ],
+      "hazeTintMix": 0.35
+    },
+    "biome:biomesoplenty:maple_woods": {
+      "_name": "Autumn: low copper light through turning leaves, a smoky gold haze",
+      "saturation": 1.14,
+      "warmth": 0.13,
+      "contrast": 1.08,
+      "shadowTint": [
+        0.46,
+        0.4,
+        0.42
+      ],
+      "highlightTint": [
+        1.0,
+        0.86,
+        0.6
+      ],
+      "haze": 0.36,
+      "hazeStart": 0.34,
+      "hazeTint": [
+        0.96,
+        0.82,
+        0.62
+      ],
+      "hazeTintMix": 0.4,
+      "shafts": 0.75,
+      "sunsetWarmth": 0.8
+    },
+    "biome:biomesoplenty:mediterranean_forest": {
+      "_name": "Golden grass: long warm light over the savanna",
+      "warmth": 0.12,
+      "saturation": 1.1,
+      "highlightTint": [
+        1.0,
+        0.88,
+        0.62
+      ],
+      "haze": 0.34,
+      "hazeTint": [
+        0.95,
+        0.88,
+        0.7
+      ],
+      "hazeTintMix": 0.35,
+      "sunsetWarmth": 0.8
+    },
+    "biome:biomesoplenty:mystic_grove": {
+      "_name": "Mystic grove: rose light over blue-green grass, everything bright a little soft, the flowers glowing at dusk",
+      "saturation": 1.14,
+      "contrast": 1.06,
+      "shadowTint": [
+        0.36,
+        0.5,
+        0.58
+      ],
+      "highlightTint": [
+        1.0,
+        0.86,
+        0.94
+      ],
+      "splitTone": 0.16,
+      "bloom": 1.1,
+      "bloomThreshold": 0.48,
+      "haze": 0.38,
+      "hazeStart": 0.3,
+      "hazeTint": [
+        0.98,
+        0.8,
+        0.9
+      ],
+      "hazeTintMix": 0.42,
+      "shafts": 0.7
+    },
+    "biome:biomesoplenty:ominous_woods": {
+      "_name": "Ominous woods: drained violet dusk at noon, close mist, dark corners",
+      "exposure": 0.97,
+      "saturation": 0.86,
+      "contrast": 1.12,
+      "warmth": -0.06,
+      "shadowTint": [
+        0.38,
+        0.32,
+        0.5
+      ],
+      "highlightTint": [
+        0.88,
+        0.88,
+        1.0
+      ],
+      "splitTone": 0.18,
+      "vignette": 0.24,
+      "haze": 0.5,
+      "hazeStart": 0.2,
+      "hazeTint": [
+        0.5,
+        0.52,
+        0.66
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.25
+    },
+    "biome:biomesoplenty:pumpkin_patch": {
+      "_name": "Autumn: low copper light through turning leaves, a smoky gold haze",
+      "saturation": 1.14,
+      "warmth": 0.13,
+      "contrast": 1.08,
+      "shadowTint": [
+        0.46,
+        0.4,
+        0.42
+      ],
+      "highlightTint": [
+        1.0,
+        0.86,
+        0.6
+      ],
+      "haze": 0.36,
+      "hazeStart": 0.34,
+      "hazeTint": [
+        0.96,
+        0.82,
+        0.62
+      ],
+      "hazeTintMix": 0.4,
+      "shafts": 0.75,
+      "sunsetWarmth": 0.8
+    },
+    "biome:biomesoplenty:redwood_forest": {
+      "_name": "Pine mist: cool air, blue-green distance",
+      "warmth": -0.04,
+      "shadowTint": [
+        0.36,
+        0.46,
+        0.52
+      ],
+      "haze": 0.42,
+      "hazeStart": 0.32,
+      "hazeTint": [
+        0.66,
+        0.78,
+        0.82
+      ],
+      "hazeTintMix": 0.4,
+      "hazeDesaturate": 0.16,
+      "shafts": 0.65
+    },
+    "biome:biomesoplenty:seasonal_forest": {
+      "_name": "Autumn: low copper light through turning leaves, a smoky gold haze",
+      "saturation": 1.14,
+      "warmth": 0.13,
+      "contrast": 1.08,
+      "shadowTint": [
+        0.46,
+        0.4,
+        0.42
+      ],
+      "highlightTint": [
+        1.0,
+        0.86,
+        0.6
+      ],
+      "haze": 0.36,
+      "hazeStart": 0.34,
+      "hazeTint": [
+        0.96,
+        0.82,
+        0.62
+      ],
+      "hazeTintMix": 0.4,
+      "shafts": 0.75,
+      "sunsetWarmth": 0.8
+    },
+    "biome:biomesoplenty:snowblossom_grove": {
+      "_name": "Blossom: soft pink bloom, warm light",
+      "saturation": 1.14,
+      "warmth": 0.08,
+      "highlightTint": [
+        1.0,
+        0.88,
+        0.9
+      ],
+      "bloom": 0.9,
+      "bloomThreshold": 0.58,
+      "haze": 0.34,
+      "hazeTint": [
+        0.98,
+        0.85,
+        0.9
+      ],
+      "hazeTintMix": 0.35
+    },
+    "biome:biomesoplenty:volcanic_plains": {
+      "_name": "Ashen: black ground under a dull sky, the only colour is the fire",
+      "saturation": 0.94,
+      "contrast": 1.14,
+      "warmth": 0.05,
+      "shadowTint": [
+        0.4,
+        0.36,
+        0.36
+      ],
+      "highlightTint": [
+        1.0,
+        0.86,
+        0.72
+      ],
+      "bloom": 1.0,
+      "bloomThreshold": 0.5,
+      "vignette": 0.18,
+      "haze": 0.44,
+      "hazeTint": [
+        0.62,
+        0.56,
+        0.54
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.25
+    },
+    "biome:biomesoplenty:volcano": {
+      "_name": "Ashen: black ground under a dull sky, the only colour is the fire",
+      "saturation": 0.94,
+      "contrast": 1.14,
+      "warmth": 0.05,
+      "shadowTint": [
+        0.4,
+        0.36,
+        0.36
+      ],
+      "highlightTint": [
+        1.0,
+        0.86,
+        0.72
+      ],
+      "bloom": 1.0,
+      "bloomThreshold": 0.5,
+      "vignette": 0.18,
+      "haze": 0.44,
+      "hazeTint": [
+        0.62,
+        0.56,
+        0.54
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.25
+    },
+    "biome:biomesoplenty:wasteland": {
+      "_name": "Wasteland: sour yellow air, bleached, nothing sharp in the distance",
+      "saturation": 0.86,
+      "contrast": 1.06,
+      "warmth": 0.1,
+      "shadowTint": [
+        0.46,
+        0.45,
+        0.36
+      ],
+      "highlightTint": [
+        0.98,
+        0.96,
+        0.78
+      ],
+      "haze": 0.5,
+      "hazeStart": 0.22,
+      "hazeTint": [
+        0.84,
+        0.82,
+        0.64
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.2
+    },
+    "biome:biomesoplenty:wasteland_steppe": {
+      "_name": "Wasteland: sour yellow air, bleached, nothing sharp in the distance",
+      "saturation": 0.86,
+      "contrast": 1.06,
+      "warmth": 0.1,
+      "shadowTint": [
+        0.46,
+        0.45,
+        0.36
+      ],
+      "highlightTint": [
+        0.98,
+        0.96,
+        0.78
+      ],
+      "haze": 0.5,
+      "hazeStart": 0.22,
+      "hazeTint": [
+        0.84,
+        0.82,
+        0.64
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.2
+    },
     "biome:minecraft:badlands": {
       "_name": "Red rock: rust shadows, hot light, dust",
       "warmth": 0.18,
@@ -920,6 +1302,114 @@
       ],
       "hazeTintMix": 0.4,
       "sunsetWarmth": 0.8
+    },
+    "biome:nyctophobia:burnt_forest": {
+      "_name": "Ashen: black ground under a dull sky, the only colour is the fire",
+      "saturation": 0.94,
+      "contrast": 1.14,
+      "warmth": 0.05,
+      "shadowTint": [
+        0.4,
+        0.36,
+        0.36
+      ],
+      "highlightTint": [
+        1.0,
+        0.86,
+        0.72
+      ],
+      "bloom": 1.0,
+      "bloomThreshold": 0.5,
+      "vignette": 0.18,
+      "haze": 0.44,
+      "hazeTint": [
+        0.62,
+        0.56,
+        0.54
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.25
+    },
+    "biome:nyctophobia:eroded_haunted_forest": {
+      "_name": "Haunted woods: grey light, cold green shadows, mist to the trunks",
+      "exposure": 0.97,
+      "saturation": 0.82,
+      "contrast": 1.1,
+      "warmth": -0.05,
+      "shadowTint": [
+        0.36,
+        0.42,
+        0.42
+      ],
+      "highlightTint": [
+        0.92,
+        0.94,
+        0.92
+      ],
+      "vignette": 0.22,
+      "haze": 0.5,
+      "hazeStart": 0.18,
+      "hazeTint": [
+        0.62,
+        0.65,
+        0.64
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.3
+    },
+    "biome:nyctophobia:haunted_forest": {
+      "_name": "Haunted woods: grey light, cold green shadows, mist to the trunks",
+      "exposure": 0.97,
+      "saturation": 0.82,
+      "contrast": 1.1,
+      "warmth": -0.05,
+      "shadowTint": [
+        0.36,
+        0.42,
+        0.42
+      ],
+      "highlightTint": [
+        0.92,
+        0.94,
+        0.92
+      ],
+      "vignette": 0.22,
+      "haze": 0.5,
+      "hazeStart": 0.18,
+      "hazeTint": [
+        0.62,
+        0.65,
+        0.64
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.3
+    },
+    "biome:nyctophobia:haunted_lakes": {
+      "_name": "Haunted woods: grey light, cold green shadows, mist to the trunks",
+      "exposure": 0.97,
+      "saturation": 0.82,
+      "contrast": 1.1,
+      "warmth": -0.05,
+      "shadowTint": [
+        0.36,
+        0.42,
+        0.42
+      ],
+      "highlightTint": [
+        0.92,
+        0.94,
+        0.92
+      ],
+      "vignette": 0.22,
+      "haze": 0.5,
+      "hazeStart": 0.18,
+      "hazeTint": [
+        0.62,
+        0.65,
+        0.64
+      ],
+      "hazeTintMix": 0.5,
+      "hazeDesaturate": 0.3
     }
   }
 }

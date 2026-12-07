@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "biomesoplenty:dead_forest",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:old_growth_dead_forest",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:ominous_woods",
+      "required": false
+    },
+    {
+      "id": "nyctophobia:burnt_forest",
+      "required": false
+    },
+    {
+      "id": "nyctophobia:deep_dark_forest",
+      "required": false
+    },
+    {
+      "id": "nyctophobia:eroded_haunted_forest",
+      "required": false
+    },
+    {
+      "id": "nyctophobia:haunted_forest",
+      "required": false
+    },
+    {
+      "id": "nyctophobia:haunted_lakes",
+      "required": false
+    }
+  ]
+}

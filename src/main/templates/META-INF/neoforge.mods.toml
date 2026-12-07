@@ -125,6 +125,15 @@ Gates, an endless Descent, lucid dreams, the Veil and the machines of the Above.
     ordering="NONE"
     side="BOTH"
 
+# Variants and Ventures: its four are drawn on bodies our animation pack moves (SPEC §14.2, variety.client.VariantBodies), so our
+# renderers are registered after its own
+[[dependencies.${mod_id}]]
+    modId="variantsandventures"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="CLIENT"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.

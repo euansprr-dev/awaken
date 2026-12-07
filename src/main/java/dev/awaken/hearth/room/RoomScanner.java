@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -600,17 +601,18 @@ public final class RoomScanner {
             t.furniture[f.ordinal()]++;
         }
         // (SPEC 14.1) another mod's chair or table stands in an open cell, so it counts where it stands
-        if (s.is(HearthContent.SEATS)) t.seats++;
-        else if (s.is(HearthContent.TABLES)) t.tables++;
-        if (s.is(BlockTags.WOOL_CARPETS) || b == Blocks.MOSS_CARPET || b == Blocks.PALE_MOSS_CARPET) t.detail(Tally.CARPET);
+        if (s.is(HearthContent.SEATS)) t.seats += upper(s) ? 0 : 1;
+        else if (s.is(HearthContent.TABLES)) t.tables += upper(s) ? 0 : 1;
+        if (s.is(HearthContent.RUGS) || s.is(BlockTags.WOOL_CARPETS) || b == Blocks.MOSS_CARPET || b == Blocks.PALE_MOSS_CARPET) t.detail(Tally.CARPET);
         else if (s.is(BlockTags.BANNERS) || s.is(HearthContent.CURTAINS)) t.detail(Tally.BANNER);
-        else if (b instanceof FlowerPotBlock) t.detail(Tally.POT);
+        else if (b instanceof FlowerPotBlock || s.is(HearthContent.PLANTERS)) t.detail(Tally.POT);
+        else if (s.is(HearthContent.KEEPSAKES)) t.detail(Tally.PAINTING);
         else if (s.is(BlockTags.CANDLES)) {
             t.detail(Tally.CANDLE);
             if (lit(s)) t.warm(Tally.WARM_EMBER);
         } else if (b instanceof LanternBlock || s.is(HearthContent.LIGHTS)) t.detail(Tally.LANTERN);
         else if (b instanceof ChainBlock) t.detail(Tally.CHAIN);
-        else if (s.is(BlockTags.CAMPFIRES)) {
+        else if (s.is(BlockTags.CAMPFIRES) || s.is(HearthContent.FIRES)) {
             if (lit(s)) t.warm(Tally.WARM_FIRE);
         } else if (s.is(BlockTags.FIRE) || b instanceof HearthfireBlock || s.getFluidState().is(FluidTags.LAVA)) {
             t.warm(Tally.WARM_FIRE);
@@ -662,7 +664,8 @@ public final class RoomScanner {
             t.warm(lit(w) ? Tally.WARM_STOVE : Tally.WARM_EMBER);
         } else if (f == Furniture.FORGE) {
             t.warm(Tally.WARM_STOVE);
-        } else if (w.is(HearthContent.HEARTH_ANCHOR.get()) || w.getFluidState().is(FluidTags.LAVA) || b == Blocks.MAGMA_BLOCK) {
+        } else if (w.is(HearthContent.HEARTH_ANCHOR.get()) || w.getFluidState().is(FluidTags.LAVA) || b == Blocks.MAGMA_BLOCK
+                || w.is(HearthContent.FIRES) && lit(w)) {
             t.warm(Tally.WARM_FIRE);
         } else if (t.sign.isEmpty() && w.is(BlockTags.ALL_SIGNS)) {
             t.sign = signText(at);
@@ -832,6 +835,12 @@ public final class RoomScanner {
 
     private static boolean interesting(BlockState s) {
         return Furniture.of(s) != null || isSeed(s) || s.is(BlockTags.FENCES) || s.is(BlockTags.WALLS) || s.getBlock() instanceof ComposterBlock;
+    }
+
+    /** The top half of a chair or table two blocks tall: it was counted at its foot. */
+    private static boolean upper(BlockState s) {
+        return s.hasProperty(BlockStateProperties.HALF) && s.getValue(BlockStateProperties.HALF) == Half.TOP
+                || s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
     }
 
     private static boolean lit(BlockState s) {

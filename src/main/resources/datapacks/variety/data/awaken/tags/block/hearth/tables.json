@@ -1,0 +1,740 @@
+{
+  "values": [
+    {
+      "id": "dawnoftimebuilder:spruce_low_table",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:waxed_oak_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:dead_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:dead_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:dead_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:dead_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:dead_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:dead_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:dead_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_dead_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_dead_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_dead_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_dead_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_dead_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_dead_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_dead_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:empyreal_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:empyreal_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:empyreal_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:empyreal_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:empyreal_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:empyreal_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:empyreal_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_empyreal_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_empyreal_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_empyreal_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_empyreal_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_empyreal_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_empyreal_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_empyreal_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:fir_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:fir_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:fir_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:fir_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:fir_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:fir_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:fir_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_fir_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_fir_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_fir_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_fir_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_fir_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_fir_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_fir_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:hellbark_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:hellbark_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:hellbark_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:hellbark_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:hellbark_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:hellbark_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:hellbark_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_hellbark_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_hellbark_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_hellbark_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_hellbark_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_hellbark_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_hellbark_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_hellbark_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:jacaranda_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:jacaranda_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:jacaranda_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:jacaranda_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:jacaranda_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:jacaranda_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:jacaranda_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_jacaranda_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_jacaranda_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_jacaranda_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_jacaranda_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_jacaranda_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_jacaranda_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_jacaranda_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:magic_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:magic_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:magic_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:magic_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:magic_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:magic_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:magic_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_magic_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_magic_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_magic_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_magic_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_magic_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_magic_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_magic_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:mahogany_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:mahogany_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:mahogany_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:mahogany_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:mahogany_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:mahogany_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:mahogany_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_mahogany_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_mahogany_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_mahogany_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_mahogany_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_mahogany_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_mahogany_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_mahogany_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:maple_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:maple_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:maple_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:maple_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:maple_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:maple_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:maple_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_maple_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_maple_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_maple_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_maple_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_maple_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_maple_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_maple_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:palm_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:palm_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:palm_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:palm_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:palm_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:palm_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:palm_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_palm_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_palm_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_palm_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_palm_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_palm_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_palm_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_palm_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:pine_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:pine_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:pine_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:pine_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:pine_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:pine_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:pine_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_pine_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_pine_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_pine_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_pine_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_pine_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_pine_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_pine_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:redwood_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:redwood_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:redwood_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:redwood_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:redwood_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:redwood_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:redwood_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_redwood_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_redwood_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_redwood_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_redwood_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_redwood_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_redwood_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_redwood_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:umbran_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:umbran_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:umbran_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:umbran_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:umbran_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:umbran_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:umbran_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_umbran_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_umbran_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_umbran_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_umbran_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_umbran_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_umbran_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_umbran_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:willow_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:willow_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:willow_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:willow_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:willow_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:willow_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:willow_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_willow_coffee_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_willow_covered_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_willow_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_willow_end_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_willow_glass_table",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_willow_modern_desk",
+      "required": false
+    },
+    {
+      "id": "mcwbiomesoplenty:stripped_willow_table",
+      "required": false
+    }
+  ]
+}

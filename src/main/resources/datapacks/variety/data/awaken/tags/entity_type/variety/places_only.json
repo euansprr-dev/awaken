@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "graveyard:acolyte",
+      "required": false
+    },
+    {
+      "id": "graveyard:corrupted_evoker",
+      "required": false
+    },
+    {
+      "id": "graveyard:corrupted_pillager",
+      "required": false
+    },
+    {
+      "id": "graveyard:corrupted_vindicator",
+      "required": false
+    },
+    {
+      "id": "graveyard:ghoul",
+      "required": false
+    },
+    {
+      "id": "graveyard:revenant",
+      "required": false
+    },
+    {
+      "id": "graveyard:skeleton_creeper",
+      "required": false
+    },
+    {
+      "id": "graveyard:tormented_villager",
+      "required": false
+    }
+  ]
+}

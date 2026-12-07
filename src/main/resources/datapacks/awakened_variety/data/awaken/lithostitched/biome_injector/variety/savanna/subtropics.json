@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": [
+    "minecraft:savanna",
+    "minecraft:savanna_plateau"
+  ],
+  "replacement": "biomesoplenty:subtropics",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": -0.164
+    },
+    "awaken:variety/pick": {
+      "max_inclusive": -0.337
+    }
+  }
+}

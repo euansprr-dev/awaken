@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": [
+    "minecraft:forest",
+    "minecraft:flower_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest"
+  ],
+  "replacement": "biomesoplenty:redwood_forest",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": -0.164
+    },
+    "awaken:variety/pick": {
+      "min_inclusive": -0.031,
+      "max_inclusive": 0.113
+    }
+  }
+}

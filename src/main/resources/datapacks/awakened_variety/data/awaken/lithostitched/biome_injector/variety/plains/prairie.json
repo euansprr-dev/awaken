@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains"
+  ],
+  "replacement": "biomesoplenty:prairie",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": -0.182
+    },
+    "awaken:variety/pick": {
+      "min_inclusive": -0.381,
+      "max_inclusive": -0.274
+    }
+  }
+}

@@ -7,16 +7,20 @@ import dev.awaken.compat.client.FarTerrain;
 import dev.awaken.core.AwakenConfig;
 import dev.awaken.core.api.UiHooks;
 import dev.awaken.lens.LensHeights;
+import dev.awaken.terrain.api.BiomeTable;
+import dev.awaken.variety.api.Variety;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -33,6 +37,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -722,8 +727,7 @@ public final class LensClient {
         String biome = biomeFor;
         if (dim != lookFor || ++biomeClock >= 10) {
             biomeClock = 0;
-            biome = mc.level.getBiome(mc.gameRenderer.mainCamera().blockPosition()).unwrapKey()
-                    .map(k -> k.identifier().toString()).filter(Looks::hasBiome).orElse(null);
+            biome = lookBiome(mc.level.getBiome(mc.gameRenderer.mainCamera().blockPosition()));
         }
         boolean placeChanged = dim != lookFor || !java.util.Objects.equals(biome, biomeFor);
         if (placeChanged || overrideChanged || off != wasOff) {
@@ -1189,6 +1193,15 @@ public final class LensClient {
     private static boolean ownSky() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level != null && mc.level.dimension() != Level.OVERWORLD;
+    }
+
+    /** The biome whose look this one takes: its own, or (another mod's) the vanilla one it stands in for; null: the dimension's. */
+    private static @Nullable String lookBiome(Holder<Biome> b) {
+        String own = b.unwrapKey().map(k -> k.identifier().toString()).orElse(null);
+        if (own == null || Looks.hasBiome(own)) return own;
+        if (!Variety.foreign(b.unwrapKey().get().identifier()) || Variety.ownWorld(b)) return null;
+        var like = BiomeTable.archetype(b);
+        return like != null && Looks.hasBiome(like.identifier().toString()) ? like.identifier().toString() : null;
     }
 
     /**

@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "biomesoplenty"
+    }
+  ],
+  "type": "lithostitched:replace_partially",
+  "dimension": "minecraft:overworld",
+  "priority": 2000,
+  "targets": "minecraft:desert",
+  "replacement": "biomesoplenty:wasteland",
+  "parameters": {
+    "awaken:variety/land": {
+      "min_inclusive": -0.039
+    },
+    "awaken:variety/pick": {
+      "min_inclusive": 0.121,
+      "max_inclusive": 0.286
+    }
+  }
+}

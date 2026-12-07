@@ -1,0 +1,12 @@
+{
+  "features": {
+    "enabled": [
+      "awaken:awakened_variety"
+    ]
+  },
+  "pack": {
+    "description": "Awakened Variety: the variety mods' lands among Awaken's (new worlds only)",
+    "max_format": 121,
+    "min_format": 121
+  }
+}

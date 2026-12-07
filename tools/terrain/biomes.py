@@ -17,6 +17,9 @@ tag its archetype is in (nested tags resolved), so code that asks vanilla tags (
 treats it like its archetype; dev.awaken.terrain.api.BiomeTable.archetype() answers for code that reads names (spirits).
 It also copies the archetype's villager type (NeoForge's data map). This script owns those tag folders of the base
 data and every biome tag and the villager-type map of the lands pack: never edit them by hand.
+The variety pack (src/main/resources/datapacks/variety, SPEC §14.2) does the same for other mods' biomes (MODDED): always
+on, every entry optional, so a game without the mod reads nothing. A mod tags its own biomes with minecraft: and c: tags,
+so a modded row takes only its archetype's awaken: tags, the ground packs' (ground/, wild/) among them.
 
 Vanilla tags are read from the 26.3 sources (AWAKEN_REF, default /Volumes/MEDIA/Awaken/.ref): Minecraft's in
 assets/data/minecraft, NeoForge's c: tags in neo/data/c. Stdlib only, deterministic.
@@ -31,6 +34,8 @@ REF = os.environ.get("AWAKEN_REF", "/Volumes/MEDIA/Awaken/.ref")
 RES = os.path.join(ROOT, "src/main/resources")
 BASE = os.path.join(RES, "data")
 LANDS = os.path.join(RES, "datapacks/awakened_lands/data")
+VARIETY = os.path.join(RES, "datapacks/variety/data")
+GROUND = os.path.join(RES, "datapacks/awakened_ground/data")
 MERGE = os.path.join(ROOT, "src/main/merge")
 BIOME_TAGS = "tags/worldgen/biome"
 VILLAGER_TYPES = "neoforge/data_maps/worldgen/biome/villager_types.json"
@@ -219,6 +224,123 @@ AWAKENED = [
 ]
 
 # ---------------------------------------------------------------------------------------------------------------------
+# The modded side (SPEC §14.2): one row per biome the variety mods bring. A row takes every awaken: tag of its archetype
+# (fauna, lair, cottage, sound, finds and the ground packs' floors and wild plants) and its family's fauna group. The
+# options replace one of those: `sound` a world sound family, `plan` a cottage, `lair` a beast ("" for none), `floor` a
+# ground palette and `wild` a wild-plant group ("" where the land's own floor is the point of it). Surface rules stay the
+# mod's own, so no modded biome joins the alpine tags (awakened_alpine's rule never runs there).
+
+class Modded:
+    def __init__(self, biome, family, archetype, sound=None, plan=None, lair=None, floor=None, wild=None, add=()):
+        self.id, self.family, self.archetype, self.add = biome, family, archetype, tuple(add)
+        self.swaps = {"awaken:soundscape/": sound, "awaken:cottage/": plan, "awaken:has_lair/": lair,
+                      "awaken:ground/": floor, "awaken:wild/": wild}
+
+
+def bop(biome, *a, **k):
+    return Modded("biomesoplenty:" + biome, *a, **k)
+
+
+def nycto(biome, *a, **k):
+    return Modded("nyctophobia:" + biome, *a, **k)
+
+
+OWN_FLOOR = {"floor": "", "wild": ""}
+# An Alex's Caves land is a whole world of its own: it keeps its own creatures, and is a cave to everything that asks
+OWN_CAVE = ("minecraft:is_overworld", "c:is_cave", "c:is_underground")
+
+MODDED = [
+    # ---- Biomes O' Plenty: woods
+    bop("woodland", "greenwild_woods", "forest"),
+    bop("old_growth_woodland", "greenwild_woods", "forest"),
+    bop("forested_field", "greenwild", "forest"),
+    bop("maple_woods", "greenwild_woods", "forest"),
+    bop("seasonal_forest", "greenwild_woods", "forest"),
+    bop("pumpkin_patch", "greenwild_woods", "forest", wild=""),
+    bop("mediterranean_forest", "greenwild", "forest"),
+    bop("redwood_forest", "greenwild_woods", "forest", sound="conifer", plan="taiga", floor="taiga", wild="taiga"),
+    bop("mystic_grove", "blossom", "flower_forest", wild=""),
+    bop("orchard", "blossom", "flower_forest", wild="meadow"),
+    bop("dead_forest", "duskwood", "dark_forest", wild=""),
+    bop("old_growth_dead_forest", "duskwood", "dark_forest", wild=""),
+    bop("ominous_woods", "duskwood", "dark_forest", wild="", add=("awaken:lair_style/silk_hollow",)),
+    # open land
+    bop("field", "greenwild", "plains"),
+    bop("pasture", "greenwild", "plains"),
+    bop("prairie", "greenwild", "plains"),
+    bop("overgrown_greens", "greenwild", "plains"),
+    bop("shrubland", "greenwild", "plains", wild="heath"),
+    bop("rocky_shrubland", "greenwild", "plains", wild="heath"),
+    bop("lavender_field", "blossom_meadow", "sunflower_plains", wild=""),
+    bop("origin_valley", "greenwild", "plains", **OWN_FLOOR),
+    bop("subtropics", "greenwild", "plains", add=("awaken:fauna/canopy",)),
+    # warm and dry
+    bop("lush_savanna", "sunscorch", "savanna"),
+    bop("scrubland", "sunscorch", "savanna"),
+    bop("dryland", "sunscorch", "savanna"),
+    bop("lush_desert", "sunscorch", "desert"),
+    bop("wasteland", "sunscorch", "badlands", wild=""),
+    bop("wasteland_steppe", "sunscorch", "badlands", wild=""),
+    bop("volcanic_plains", "sunscorch", "badlands", sound="dry_warmth", lair="", **OWN_FLOOR),
+    # jungles
+    bop("rainforest", "canopy", "jungle"),
+    bop("rocky_rainforest", "canopy", "jungle"),
+    bop("tropics", "canopy", "sparse_jungle"),
+    bop("fungal_jungle", "canopy", "jungle", add=("awaken:fauna/spore", "awaken:has_lair/mycelord")),
+    # wetlands
+    bop("bayou", "mire", "mangrove_swamp"),
+    bop("floodplain", "mire", "mangrove_swamp"),
+    bop("bog", "mire", "swamp"),
+    bop("marsh", "mire", "swamp"),
+    bop("wetland", "mire", "swamp"),
+    bop("moor", "mire", "swamp", wild="heath"),
+    bop("muskeg", "mire", "swamp", plan="taiga", wild="cold"),
+    # cold land
+    bop("coniferous_forest", "frostwild", "taiga"),
+    bop("fir_clearing", "frostwild", "taiga"),
+    bop("hot_springs", "frostwild", "taiga", wild=""),
+    bop("tundra", "frostwild", "snowy_plains", wild="heath"),
+    bop("cold_desert", "frostwild", "snowy_plains", wild=""),
+    bop("wintry_origin_valley", "frostwild", "snowy_plains", **OWN_FLOOR),
+    bop("snowy_coniferous_forest", "frostwild", "snowy_taiga"),
+    bop("snowy_fir_clearing", "frostwild", "snowy_taiga", sound="snowfield"),
+    bop("snowy_maple_woods", "frostwild", "snowy_taiga"),
+    bop("auroral_garden", "frostwild", "snowy_taiga", sound="snowfield", wild=""),
+    bop("snowblossom_grove", "frostwild", "snowy_taiga", sound="blossom", plan="cherry", wild="", add=("awaken:fauna/blossom",)),
+    # high ground
+    bop("highland", "crag", "windswept_hills"),
+    bop("jade_cliffs", "crag", "windswept_hills", plan="cherry", wild=""),
+    bop("crag", "crag", "windswept_gravelly_hills", wild=""),
+    bop("volcano", "crag", "windswept_gravelly_hills", lair="", **OWN_FLOOR),
+    # shores
+    bop("dune_beach", "tidewater_rivers", "beach"),
+    bop("gravel_beach", "tidewater_rivers", "stony_shore"),
+    # caves
+    bop("glowing_grotto", "hollows_lush", "lush_caves", add=("awaken:fauna/spore",)),
+    bop("spider_nest", "hollows_dripstone", "dripstone_caves"),
+    # ---- Nyctophobia: the haunted lands are the Duskwood's
+    nycto("haunted_forest", "duskwood", "dark_forest", wild=""),
+    nycto("eroded_haunted_forest", "duskwood", "dark_forest", wild=""),
+    nycto("deep_dark_forest", "duskwood", "dark_forest", wild=""),
+    nycto("burnt_forest", "duskwood", "dark_forest", **OWN_FLOOR),
+    nycto("haunted_lakes", "mire", "swamp", sound="duskwood", wild="", add=("awaken:fauna/duskwood",)),
+    nycto("marshlands", "mire", "swamp"),
+    nycto("ancient_dead_coral_reef", "tidewater_rivers", "beach"),
+    # ---- Climate Rivers
+    Modded("climaterivers:cold_river", "tidewater_rivers", "river", plan="taiga"),
+    Modded("climaterivers:lukewarm_river", "tidewater_rivers", "river"),
+    Modded("climaterivers:warm_river", "tidewater_rivers", "river", plan="desert", wild=""),
+    # ---- Alex's Caves
+    Modded("alexscaves:abyssal_chasm", "tidewater_deep", "deep_ocean", add=("minecraft:is_overworld",)),
+    Modded("alexscaves:magnetic_caves", "caves", "dripstone_caves", lair="", add=OWN_CAVE),
+    Modded("alexscaves:toxic_caves", "", "dripstone_caves", lair="", add=OWN_CAVE),
+    Modded("alexscaves:forlorn_hollows", "hollows_deep_dark", "deep_dark", add=OWN_CAVE),
+    Modded("alexscaves:primordial_caves", "", "lush_caves", lair="", add=OWN_CAVE),
+    Modded("alexscaves:candy_cavity", "", "lush_caves", lair="", add=OWN_CAVE),
+]
+# A modded cave with a family of "" takes no fauna at all: its own creatures are the whole of it
+
+# ---------------------------------------------------------------------------------------------------------------------
 
 
 def words(s):
@@ -265,6 +387,11 @@ def owned_lands(rel):
     """Lands pack files this script owns (relative to the pack's data folder): every biome tag and the villager types."""
     parts = rel.split(os.sep)
     return (len(parts) > 4 and os.sep.join(parts[1:4]) == BIOME_TAGS) or rel == VILLAGER_TYPES
+
+
+def owned_variety(rel):
+    """Variety pack files this script owns (relative to the pack's data folder): every biome tag."""
+    return os.sep.join(rel.split(os.sep)[1:4]) == BIOME_TAGS
 
 
 def read_tags(root, ns, into, skip=None):
@@ -332,6 +459,27 @@ def awakened_tags(row, tags, resolve):
     return got - set(row.drop)
 
 
+def modded_tags(row, tags, resolve):
+    """The tags one modded biome joins: its archetype's awaken: tags, its archetype tag and family, then the row's swaps."""
+    arch = "minecraft:" + row.archetype
+    got = {t for t in tags if t.startswith("awaken:") and arch in resolve(t)}
+    if row.family:
+        got.add("awaken:fauna/" + row.family)
+    else:
+        got = {t for t in got if not t.startswith("awaken:fauna/")}
+    for prefix, name in row.swaps.items():
+        if name is not None:
+            got = {t for t in got if not t.startswith(prefix)} | ({prefix + name} if name else set())
+    return got | {"awaken:archetype/" + row.archetype} | set(row.add)
+
+
+def ground_tags(tags):
+    """known_tags() with the ground pack's floor and wild-plant groups."""
+    tags = dict(tags)
+    read_tags(os.path.join(GROUND, "awaken", BIOME_TAGS), "awaken", tags)
+    return tags
+
+
 def outputs():
     """Every file this script writes: (folder, relative path) -> JSON."""
     out = {}
@@ -354,6 +502,14 @@ def outputs():
         out[(LANDS, tag_path(tag))] = {"values": sorted(ids)}
     if types:
         out[(LANDS, VILLAGER_TYPES)] = {"values": dict(sorted(types.items()))}
+    tags = ground_tags(tags)
+    resolve = resolver(tags)
+    members = {}
+    for row in MODDED:
+        for t in modded_tags(row, tags, resolve):
+            members.setdefault(t, []).append(row.id)
+    for tag, ids in members.items():
+        out[(VARIETY, tag_path(tag))] = {"values": [{"id": b, "required": False} for b in sorted(ids)]}
     return out
 
 
@@ -364,7 +520,7 @@ def text(data):
 def on_disk():
     """Files currently in the folders this script owns: (folder, relative path)."""
     found = set()
-    for root, owned in ((BASE, owned_base), (LANDS, owned_lands)):
+    for root, owned in ((BASE, owned_base), (LANDS, owned_lands), (VARIETY, owned_variety)):
         for dp, dn, fn in os.walk(root):
             for f in fn:
                 rel = os.path.relpath(os.path.join(dp, f), root)
@@ -450,6 +606,25 @@ def problems():
         if "minecraft:is_overworld" not in got:
             errs.append(f"{r.id}: not in #minecraft:is_overworld")
         errs += [f"{r.id}: unknown hero tree {h}" for h in r.heroes if h not in HEROES]
+    # the modded rows: each complete, every name real
+    tags = ground_tags(tags)
+    resolve = resolver(tags)
+    seen = set()
+    for r in MODDED:
+        if r.id in seen:
+            errs.append(f"{r.id} has two rows")
+        seen.add(r.id)
+        if r.archetype not in VANILLA:
+            errs.append(f"{r.id}: archetype minecraft:{r.archetype} is not a vanilla overworld biome")
+            continue
+        got = modded_tags(r, tags, resolve)
+        errs += [f"{r.id}: unknown tag {t}" for t in sorted(got) if t not in tags and t != "awaken:archetype/" + r.archetype]
+        for prefix, what in (("awaken:cottage/", "cottage plan"), ("awaken:soundscape/", "world sound family")):
+            if sum(t.startswith(prefix) for t in got) != 1:
+                errs.append(f"{r.id}: needs exactly one {what}")
+        for prefix in ("awaken:ground/", "awaken:wild/"):
+            if sum(t.startswith(prefix) for t in got) > 1:
+                errs.append(f"{r.id}: is in two {prefix} groups")
     # every hero tree grows somewhere, and its structure reads its tag
     for h in HEROES:
         if not any(h in r.heroes for r in AWAKENED if r.id in have):
@@ -476,7 +651,7 @@ def main(mode):
                     f.write(t)
         for root, rel in extra:
             os.remove(os.path.join(root, rel))
-        print(f"biomes: {len(VANILLA)} vanilla rows, {sum(not r.planned for r in AWAKENED)} Awakened, {len(want)} files"
+        print(f"biomes: {len(VANILLA)} vanilla rows, {sum(not r.planned for r in AWAKENED)} Awakened, {len(MODDED)} modded, {len(want)} files"
               f" ({len(stale)} written, {len(extra)} removed)")
     else:
         errs += [f"stale: {rel} (run tools/terrain/biomes.py write)" for rel in stale]

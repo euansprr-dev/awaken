@@ -2,6 +2,8 @@ package dev.awaken.living.combat;
 
 import dev.awaken.core.api.Strikes;
 import dev.awaken.living.region.RegionMap;
+import dev.awaken.variety.api.Variety;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -44,9 +46,12 @@ public final class WildKin {
         return reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION;
     }
 
-    /** Whether a creature of this kind spawning so, on land of this level, is one that fights back. */
+    /**
+     * Whether a creature of this kind spawning so, on land of this level, is one that fights back. Another mod's wild animals
+     * (SPEC §14.2) are levelled the same way and keep their own way of fighting ({@link #arm} is only for {@link #KINDS}).
+     */
     public static boolean fights(EntityType<?> type, boolean wildSpawn, boolean baby, boolean settled, int landLevel) {
-        return KINDS.contains(type) && wildSpawn && !baby && !settled && RegionMap.rankOf(landLevel) >= 1;
+        return (KINDS.contains(type) || BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(Variety.LEVELLED)) && wildSpawn && !baby && !settled && RegionMap.rankOf(landLevel) >= 1;
     }
 
     /** How much bigger the land makes them: 4% a rank above E, up to 20%. */

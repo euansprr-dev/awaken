@@ -154,7 +154,12 @@ public final class Shaping {
         if (!ShapingConfig.mallet() || !holding(sp) || !(sp.level() instanceof ServerLevel level) || !sp.isWithinBlockInteractionRange(msg.pos(), REACH_BUFFER)) return;
         Block b = BuiltInRegistries.BLOCK.getValue(msg.look());
         BlockState look = b.defaultBlockState();
-        if (!Looks.offerable(look) || !LookBook.knows(sp, b)) return;
+        if (!Looks.offerable(look)) return;
+        if (!LookBook.knows(sp, b)) {
+            // another mod's look is offered on its own family's ring, and picking it there learns it
+            BlockState here = Looks.lookAt(level, msg.pos());
+            if (here == null || !Looks.sameFamily(here.getBlock(), b) || !LookBook.learn(sp, b)) return;
+        }
         if (!ShapingRules.mayChange(sp, level, msg.pos())) {
             refuse(sp, "awaken.shaping.refuse.kept");
             return;

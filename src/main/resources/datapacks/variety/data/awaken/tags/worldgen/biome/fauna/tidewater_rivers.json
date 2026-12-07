@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "biomesoplenty:dune_beach",
+      "required": false
+    },
+    {
+      "id": "biomesoplenty:gravel_beach",
+      "required": false
+    },
+    {
+      "id": "climaterivers:cold_river",
+      "required": false
+    },
+    {
+      "id": "climaterivers:lukewarm_river",
+      "required": false
+    },
+    {
+      "id": "climaterivers:warm_river",
+      "required": false
+    },
+    {
+      "id": "nyctophobia:ancient_dead_coral_reef",
+      "required": false
+    }
+  ]
+}

@@ -193,6 +193,7 @@ public interface Terrain {
             private boolean scan(int cx0, int cz0, int cx1, int cz1, boolean settlements, java.util.@org.jspecify.annotations.Nullable List<int[]> out) {
                 var gs = level.getChunkSource().getGeneratorState();
                 for (var set : gs.possibleStructureSets()) {
+                    if (dev.awaken.variety.api.Variety.foreign(set)) continue; // another mod's place keeps clear of ours (SPEC §14.2)
                     var placement = set.value().placement();
                     String id = set.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
                     // "settlement" is our own (awaken:settlement_grid): the first worlds made without a client had a mast in

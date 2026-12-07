@@ -80,5 +80,6 @@ public final class AwakenClient {
         dev.awaken.together.client.TogetherClient.init(modBus);
         dev.awaken.frontier.client.FrontierClient.init(modBus);
         dev.awaken.finds.client.FindsClient.init(modBus);
+        dev.awaken.variety.client.VarietyClient.init(modBus);
     }
 }

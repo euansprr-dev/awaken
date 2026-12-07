@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "dawnoftimebuilder:candlestick",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:iron_fancy_lantern",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:paper_lamp",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:plastered_stone_cresset",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:red_paper_lantern",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:red_round_paper_lantern",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:stone_lantern",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:waxed_oak_chandelier",
+      "required": false
+    }
+  ]
+}

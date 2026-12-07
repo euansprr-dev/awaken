@@ -311,6 +311,10 @@ final class ShapingTests {
                 h.assertTrue(Looks.offerable(b.defaultBlockState()), BuiltInRegistries.BLOCK.getKey(b) + " can't be worn");
             }
         }
+        // another mod's blocks find their family by name (SPEC §14.2)
+        h.assertTrue("planks".equals(Looks.kind("fir_planks")) && "log".equals(Looks.kind("fir_log")) && "stripped".equals(Looks.kind("stripped_fir_log")), "its woods");
+        for (String s : new String[]{"galena", "galena_bricks", "cracked_galena_bricks", "smooth_galena"}) h.assertTrue("stone/galena".equals(Looks.kind(s)), s + " is galena");
+        h.assertTrue(Looks.kind("galena_brick_slab") == null, "a cut piece is no look");
         h.succeed();
     }
 

@@ -3,6 +3,7 @@ package dev.awaken.kin;
 import dev.awaken.core.api.HearthHooks;
 import dev.awaken.core.api.TheLull;
 import dev.awaken.terrain.api.CityBasin;
+import dev.awaken.variety.api.Variety;
 import dev.awaken.village.api.Villages;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -87,19 +88,19 @@ public final class KinSpawner {
         Holder<Biome> b = level.getBiome(at);
         return switch (k) {
             case LAMPWING -> b.is(BiomeTags.IS_FOREST);
-            case BURROWBUN -> b.is(Tags.Biomes.IS_PLAINS) || b.is(Biomes.MEADOW);
+            case BURROWBUN -> b.is(Tags.Biomes.IS_PLAINS) || Variety.like(b, Biomes.MEADOW);
             case MOSSBACK -> b.is(Tags.Biomes.IS_SWAMP) || b.is(BiomeTags.IS_RIVER);
             case PEBBLEPUP -> b.is(BiomeTags.IS_MOUNTAIN) || b.is(Tags.Biomes.IS_STONY_SHORES) || b.is(Tags.Biomes.IS_WINDSWEPT) || b.is(Tags.Biomes.IS_MOUNTAIN_PEAK);
             case TOTTER -> b.is(BiomeTags.IS_FOREST) && !b.is(Tags.Biomes.IS_OLD_GROWTH);
             case THATCHBACK -> b.is(BiomeTags.IS_RIVER);
             case EMBERKIT -> b.is(Tags.Biomes.IS_HOT_OVERWORLD) && !b.is(Tags.Biomes.IS_WET_OVERWORLD);
-            case PUFFWOOL -> b.is(Biomes.MEADOW) || b.is(Tags.Biomes.IS_PLATEAU) || b.is(Biomes.CHERRY_GROVE);
+            case PUFFWOOL -> Variety.like(b, Biomes.MEADOW) || b.is(Tags.Biomes.IS_PLATEAU) || Variety.like(b, Biomes.CHERRY_GROVE);
             case DUMPLIN -> b.is(Tags.Biomes.IS_PLAINS) || b.is(Tags.Biomes.IS_SAVANNA);
             case PONDLING -> b.is(Tags.Biomes.IS_SWAMP);
-            case SNUFFLET -> b.is(Tags.Biomes.IS_OLD_GROWTH) || b.is(Biomes.DARK_FOREST);
-            case CHIMEWREN -> b.is(Tags.Biomes.IS_PLAINS) || b.is(Biomes.MEADOW) || b.is(Tags.Biomes.IS_SAVANNA) || b.is(BiomeTags.IS_FOREST);
+            case SNUFFLET -> b.is(Tags.Biomes.IS_OLD_GROWTH) || Variety.like(b, Biomes.DARK_FOREST);
+            case CHIMEWREN -> b.is(Tags.Biomes.IS_PLAINS) || Variety.like(b, Biomes.MEADOW) || b.is(Tags.Biomes.IS_SAVANNA) || b.is(BiomeTags.IS_FOREST);
             case BUMBLEPUFF -> b.is(Tags.Biomes.IS_FLORAL);
-            case LOOMWORM -> b.is(Tags.Biomes.IS_OLD_GROWTH) || b.is(Biomes.DARK_FOREST) || b.is(Tags.Biomes.IS_BIRCH_FOREST);
+            case LOOMWORM -> b.is(Tags.Biomes.IS_OLD_GROWTH) || Variety.like(b, Biomes.DARK_FOREST) || b.is(Tags.Biomes.IS_BIRCH_FOREST);
             case CLOUDCALF -> level.getBiome(at.atY(160)).is(Tags.Biomes.IS_MOUNTAIN_PEAK)
                     && Math.hypot(at.getX() - TheLull.centre(level.getServer()).getX(), at.getZ() - TheLull.centre(level.getServer()).getZ()) >= CLOUD_FROM;
             case BOULDERBACK -> deep(level.getBiome(at.atY(-24))) || deep(level.getBiome(at.atY(-44)));

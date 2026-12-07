@@ -1,9 +1,6 @@
 {
   "type": "neoforge:add_features",
-  "biomes": [
-    "minecraft:swamp",
-    "minecraft:mangrove_swamp"
-  ],
+  "biomes": "#awaken:ground/swamp",
   "features": [
     "awaken:ground/swamp_twigs_oak",
     "awaken:ground/swamp_moss_patch"

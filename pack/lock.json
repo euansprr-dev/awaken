@@ -3,7 +3,7 @@
  "minecraft": "26.3",
  "loader": "neoforge",
  "neoforge": "26.3.0.95",
- "generated": "2026-12-06 14:15",
+ "generated": "2026-12-07 12:45",
  "files": [
   {
    "slug": "3d-placeable-food",
@@ -67,6 +67,50 @@
    ],
    "dependencyOf": [],
    "why": "Lanterns in every stone, metal and colour."
+  },
+  {
+   "slug": "addonslib",
+   "title": "AddonsLib",
+   "projectId": "cl5ec0Qm",
+   "versionId": "7JAGyOCT",
+   "version": "26.3-1.0",
+   "channel": "release",
+   "published": "2026-10-16",
+   "file": "addonslib-neoforge-26.3-1.0.jar",
+   "url": "https://cdn.modrinth.com/data/cl5ec0Qm/versions/7JAGyOCT/addonslib-neoforge-26.3-1.0.jar",
+   "size": 129761,
+   "sha1": "e162d9a41a2b9be7de86d0ca558e45d2dc957049",
+   "sha512": "1085695fa6e7facaca2bf84c9d3af31632e572de01f02ca382a10db9c60776d0cc9aef350eaa85493eca83af6a488a0b9ad81732d6e395b413b1b663ee587c0a",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "macaws-biomes-o-plenty"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "alexs-caves-continued",
+   "title": "Alex's Caves Continued",
+   "projectId": "cO2CvXug",
+   "versionId": "Iecn4oWC",
+   "version": "1.1.3+neoforge-26.3",
+   "channel": "release",
+   "published": "2026-10-19",
+   "file": "alexscaves-1.1.3-neoforge+26.3.jar",
+   "url": "https://cdn.modrinth.com/data/cO2CvXug/versions/Iecn4oWC/alexscaves-1.1.3-neoforge%2B26.3.jar",
+   "size": 75528095,
+   "sha1": "af63a8f103cccf2048e1f5d5675807b9256f410b",
+   "sha512": "795b8a832543db1c83d88ad6b577528bb4eed5f0081141acdafddab7f9d89f0011f5b42fe73bba143eec488dde3a6c1ea5716d67a850ea7b946774f18d454ccf",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Six rare cave worlds. Awaken gives it back the dimension Lithostitched's wrapper hides from it (variety.AlexsCaves)."
   },
   {
    "slug": "ambientsounds",
@@ -176,10 +220,35 @@
    "client": "required",
    "server": "required",
    "profiles": [
-    "feel"
+    "feel",
+    "variety"
    ],
    "dependencyOf": [
-    "countereds-smooth-steps"
+    "countereds-smooth-steps",
+    "better-archeology"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "balm",
+   "title": "Balm",
+   "projectId": "MBAkmtvl",
+   "versionId": "7DRZpQu0",
+   "version": "26.3.0.4+neoforge-26.3",
+   "channel": "release",
+   "published": "2026-12-04",
+   "file": "balm-neoforge-26.3-26.3.0.4.jar",
+   "url": "https://cdn.modrinth.com/data/MBAkmtvl/versions/7DRZpQu0/balm-neoforge-26.3-26.3.0.4.jar",
+   "size": 1191270,
+   "sha1": "fe0489422af1c3a3df6a3c75389e1af88cf61b4c",
+   "sha512": "f778be18bc029672951b5f0143cb17721eca0b4e0b33bc4f06305d245985685751ddc1957d48237fab6e472981f6cda83e433167d4cdfe033175921f87095112",
+   "client": "optional",
+   "server": "optional",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "little-joys"
    ],
    "why": "dependency"
   },
@@ -226,6 +295,29 @@
    "why": "Banners as flags on poles."
   },
   {
+   "slug": "bclib-neoforge",
+   "title": "BCLib: New Dawn",
+   "projectId": "7bdKEtKC",
+   "versionId": "3folxuEg",
+   "version": "26.3.7",
+   "channel": "release",
+   "published": "2026-12-06",
+   "file": "bclib-26.3.7.jar",
+   "url": "https://cdn.modrinth.com/data/7bdKEtKC/versions/3folxuEg/bclib-26.3.7.jar",
+   "size": 2182057,
+   "sha1": "d5beb9e4fa5ef2bc9804bdcd19b2791e1d738822",
+   "sha512": "a951adea62260e0e6890a8441b01059d16a47f485fa3cbdebf030885419b5c682bb624ef6852e1d82df6119a6d156d38b753f8f57b7350aecfb52ec0defbe546",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "betternether-neoforge"
+   ],
+   "why": "dependency"
+  },
+  {
    "slug": "bendable-cuboids",
    "title": "Bendable Cuboids",
    "projectId": "OI3FlFon",
@@ -245,6 +337,72 @@
    ],
    "dependencyOf": [],
    "why": "Bent knees and elbows: renders the bend the Player Animation Library's clips carry (same author). Client only."
+  },
+  {
+   "slug": "better-archeology",
+   "title": "Better Archeology",
+   "projectId": "zCh7omyG",
+   "versionId": "ORCVRudw",
+   "version": "26.3.x-1.3.9",
+   "channel": "release",
+   "published": "2026-10-08",
+   "file": "betterarcheology-neoforge-26.3-1.3.9.jar",
+   "url": "https://cdn.modrinth.com/data/zCh7omyG/versions/ORCVRudw/betterarcheology-neoforge-26.3-1.3.9.jar",
+   "size": 3115577,
+   "sha1": "df9f99692999318c20456b03e77314414768c144",
+   "sha512": "3433ba6082a4c45d9bc2d899efe31b47238307be89b03cb4ffeb4eae3b37d731cc219e8ab9dd21168cabdd22d9b4ad60efa4505249d289fc022006e31c837200",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Ruins, fossils and artefacts to dig up."
+  },
+  {
+   "slug": "betternether-neoforge",
+   "title": "BetterNether: New Dawn",
+   "projectId": "fxX3RlL5",
+   "versionId": "1RpSxpEX",
+   "version": "26.3.8",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "BetterNether-26.3.8.jar",
+   "url": "https://cdn.modrinth.com/data/fxX3RlL5/versions/1RpSxpEX/BetterNether-26.3.8.jar",
+   "size": 26877251,
+   "sha1": "987ed7794dacce20538c40170474ea12d519a81d",
+   "sha512": "8bcc41ef9d23af47a0c88c4922d603910a0f6b0ce105579a3a0502bf899148b5e42bcb670fd38f2f6e7b305d503bbc86167173b040192d3ae0293bb3258fce62",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "A Nether with twenty lands instead of five. Its creatures below our bar are off."
+  },
+  {
+   "slug": "biomes-o-plenty",
+   "title": "Biomes O' Plenty",
+   "projectId": "HXF82T3G",
+   "versionId": "TA74H5xC",
+   "version": "26.3.0.0.7",
+   "channel": "release",
+   "published": "2026-09-25",
+   "file": "BiomesOPlenty-neoforge-26.3-26.3.0.0.7.jar",
+   "url": "https://cdn.modrinth.com/data/HXF82T3G/versions/TA74H5xC/BiomesOPlenty-neoforge-26.3-26.3.0.0.7.jar",
+   "size": 22851345,
+   "sha1": "815c6be63600678edab9b5c6bf206b41fcb3693e",
+   "sha512": "0c2b138f2fab98ed29b3ab083197eed5a10552dc51e3b0dc36894b2cc009ab6780104e69d4a48d3602af3b6779533a1e7213e4f5881d961b5e62137c8f5c7980",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "macaws-biomes-o-plenty",
+    "mbs-moogs-bountiful-structures"
+   ],
+   "why": "Fifty new lands and 13 woods (Euan's variety picks, 7 Dec 2026). Awaken places its overworld lands itself (datapacks/awakened_variety), so its own region weights are 0."
   },
   {
    "slug": "bl4cks-sit",
@@ -331,6 +489,27 @@
    "why": "Wind chimes that ring in the wind. Listen before keeping (sound bar)."
   },
   {
+   "slug": "climate-rivers",
+   "title": "Climate Rivers",
+   "projectId": "DzZWws4q",
+   "versionId": "CRgmwgSD",
+   "version": "26.3.1",
+   "channel": "release",
+   "published": "2026-10-04",
+   "file": "climaterivers-v26.3.1-mc26.3.x+neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/DzZWws4q/versions/CRgmwgSD/climaterivers-v26.3.1-mc26.3.x%2Bneoforge.jar",
+   "size": 44295,
+   "sha1": "a62cfcd85491b9688e827980fb70d59a25a7284e",
+   "sha512": "5c396a0dc44d05a5279cb3df4fdcbf412098a1b7175602fc9caf952656862b83e644181b37b47ee9e2f269365a3c23d79899fd4c8c77759085c450ff219ddd8a",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Rivers that change with the climate they run through."
+  },
+  {
    "slug": "cloth-config",
    "title": "Cloth Config API",
    "projectId": "9s6osm5g",
@@ -352,6 +531,29 @@
    "dependencyOf": [
     "moreculling",
     "cameraoverhaul"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "codxlib",
+   "title": "CodxLib",
+   "projectId": "6oyMM4yX",
+   "versionId": "sODLTfFT",
+   "version": "1.6.1+neoforge-26.3",
+   "channel": "release",
+   "published": "2026-09-16",
+   "file": "codxlib-1.6.1-neoforge+26.3.jar",
+   "url": "https://cdn.modrinth.com/data/6oyMM4yX/versions/sODLTfFT/codxlib-1.6.1-neoforge%2B26.3.jar",
+   "size": 193732,
+   "sha1": "a2163a28cd91613971a2f0ab528fb30b534b5e50",
+   "sha512": "641816b37732692dc2ff9ea821d16c0b7af8d7f69e30f11cafc8de26a884c38d21b8bd0c9edecd11f6d765752c0281b4ee8b5200cbb284d249f64cb5acbaa459",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "alexs-caves-continued"
    ],
    "why": "dependency"
   },
@@ -442,6 +644,48 @@
    "why": "dependency"
   },
   {
+   "slug": "crop-and-kettle",
+   "title": "Crop & Kettle",
+   "projectId": "hd2YH2vf",
+   "versionId": "WZsjBceN",
+   "version": "v1.4+mod",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "crop-and-kettle-v1.4.jar",
+   "url": "https://cdn.modrinth.com/data/hd2YH2vf/versions/WZsjBceN/crop-and-kettle-v1.4.jar",
+   "size": 15702403,
+   "sha1": "243cf366962eaddbb626db479f7154019a36d9a9",
+   "sha512": "112c9de10b3a2fc498a9ee284ca58904877b0e44fe0f9aea2d25ee5ebe4b7a0ba7b7eac3e27b3e36328c96dfb15bdf298ad13ec2aa61c4b98584f8d0c5392273",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Crops, cooking and kettles."
+  },
+  {
+   "slug": "dawn-of-time",
+   "title": "Dawn of Time",
+   "projectId": "RgWXq0La",
+   "versionId": "Kof3PABy",
+   "version": "1.11.0",
+   "channel": "release",
+   "published": "2026-10-20",
+   "file": "dawnoftimebuilder-neoforge-26.3-1.11.0.jar",
+   "url": "https://cdn.modrinth.com/data/RgWXq0La/versions/Kof3PABy/dawnoftimebuilder-neoforge-26.3-1.11.0.jar",
+   "size": 3580927,
+   "sha1": "ae3bd3ccc5cdf3d3a3e7c085b71c15710cd336d4",
+   "sha512": "17c9446dfd4f8d77ee4053544bd8809181dc08f2a5a9d95c8d52018bd11f26885bd9615bb36e41bbc6edd862567698316844eba7e98d6aabf4c9d8ae7070d8ae",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Building sets from Japan, France, Greece, Persia and the Maya."
+  },
+  {
    "slug": "decorative-blocks-reborn",
    "title": "Decorative Blocks Reborn",
    "projectId": "hNxmWV9g",
@@ -461,6 +705,27 @@
    ],
    "dependencyOf": [],
    "why": "Beams, supports, palisades, chandeliers, braziers, lattices and pillars."
+  },
+  {
+   "slug": "decubed-dungeons",
+   "title": "DeCubed Dungeons (Formerly Dungeons+)",
+   "projectId": "nHORcEHd",
+   "versionId": "iys4iiPH",
+   "version": "1.13.1+mod",
+   "channel": "release",
+   "published": "2026-09-19",
+   "file": "dungeons+-1.13.1.jar",
+   "url": "https://cdn.modrinth.com/data/nHORcEHd/versions/iys4iiPH/dungeons%2B-1.13.1.jar",
+   "size": 371796,
+   "sha1": "2bf0bce86e26d84234fc06bd8f1442f25cc2897b",
+   "sha512": "d245d748de639ba06911426a0405436d7ba9dde9a965231bea1baf3c3b3187a545244d018d6ff3853cb8c121c111e58fea60ccb77a1db08676f9ab93e6111b9c",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Small dungeons that aren't cubes."
   },
   {
    "slug": "diagonal-fences",
@@ -547,6 +812,48 @@
    "why": "Terrain to the horizon."
   },
   {
+   "slug": "dungeons-and-taverns-ancient-city-overhaul",
+   "title": "Dungeons and Taverns Ancient City Overhaul",
+   "projectId": "DNuNq5bb",
+   "versionId": "SkMntcTq",
+   "version": "4+mod",
+   "channel": "release",
+   "published": "2026-10-31",
+   "file": "dungeons-and-taverns-ancient-city-overhaul-4.jar",
+   "url": "https://cdn.modrinth.com/data/DNuNq5bb/versions/SkMntcTq/dungeons-and-taverns-ancient-city-overhaul-4.jar",
+   "size": 1203015,
+   "sha1": "b42716d0aeca082319d6be4d4a6064e401067124",
+   "sha512": "64330bfd833885b782faed57fbe702370ea13c83fa8fcf53dd77abc57d389eb02654ca21f857dc629b002b8cab15e31f14d5c056b02f4caf953eee383cbe4db0",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Bigger, better ancient cities."
+  },
+  {
+   "slug": "dungeons-and-taverns-stronghold-overhaul",
+   "title": "Dungeons and Taverns Stronghold Overhaul",
+   "projectId": "rYocd2LE",
+   "versionId": "WHOM04Na",
+   "version": "3.0.1+mod",
+   "channel": "release",
+   "published": "2026-09-19",
+   "file": "dungeons-and-taverns-stronghold-overhaul-3.0.1.jar",
+   "url": "https://cdn.modrinth.com/data/rYocd2LE/versions/WHOM04Na/dungeons-and-taverns-stronghold-overhaul-3.0.1.jar",
+   "size": 2710985,
+   "sha1": "43ee230717316eee90fc36164dd2beb34f472e76",
+   "sha512": "06ae12f7e3992835e957578149ee84a8b14f505ca77dd694fb2f1884c7873eae273112d480a4718de463591c800b672c4a12937a455d91cdc3181b8628011e47",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Bigger, better strongholds."
+  },
+  {
    "slug": "dynamic-fps",
    "title": "Dynamic FPS",
    "projectId": "LQ3K71Q1",
@@ -587,6 +894,27 @@
    ],
    "dependencyOf": [],
    "why": "Share a single-player world by link."
+  },
+  {
+   "slug": "ecologics",
+   "title": "Ecologics",
+   "projectId": "NCKpPR0Z",
+   "versionId": "vt145UCJ",
+   "version": "2.7.3-NeoFab",
+   "channel": "release",
+   "published": "2026-11-06",
+   "file": "Ecologics-NeoFab-26.3-2.7.3.jar",
+   "url": "https://cdn.modrinth.com/data/NCKpPR0Z/versions/vt145UCJ/Ecologics-NeoFab-26.3-2.7.3.jar",
+   "size": 3198225,
+   "sha1": "9185edb3d99c233fdfa0e43c132dce73e0da7f8b",
+   "sha512": "a14ff707f1a7c6f997e3520bb1fe08b3d9682b3f343681c3ea36bc68a1612cfd06b16958c2a99165fb7f1d23f56c737031b1d848d35d4a36acae4faebfc46c1a",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Coconut palms, walnut woods and small updates to vanilla biomes. Its creatures are switched off (below our animation bar)."
   },
   {
    "slug": "entity-model-features",
@@ -652,6 +980,27 @@
     "entity-model-features"
    ],
    "why": "Entity Texture Features: EMF's partner (blinking, emissive and variant textures). Client only."
+  },
+  {
+   "slug": "explorify",
+   "title": "Explorify",
+   "projectId": "HSfsxuTo",
+   "versionId": "oyrAnNG8",
+   "version": "v1.6.6",
+   "channel": "release",
+   "published": "2026-11-08",
+   "file": "Explorify v1.6.6.mod.jar",
+   "url": "https://cdn.modrinth.com/data/HSfsxuTo/versions/oyrAnNG8/Explorify%20v1.6.6.mod.jar",
+   "size": 775401,
+   "sha1": "d7b21626ad33d898536634764cec6c9a8cd55063",
+   "sha512": "d4368c83b493c6fcf9b489cd91b4d1e468d695d099d9df3845a6fcee07ef58dc35074557d0108627b98c9941b1e6a6c0bcdbbcd121e8915514a21b91e9d38530",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Vanilla-style camps, wells and small ruins."
   },
   {
    "slug": "fantasy-furniture",
@@ -850,6 +1199,50 @@
    "why": "Many new fish in the world's water."
   },
   {
+   "slug": "formations",
+   "title": "Formations (Structure Library)",
+   "projectId": "tPe4xnPd",
+   "versionId": "WVoUF8Uf",
+   "version": "1.0.4-neoforge-mc26.3",
+   "channel": "release",
+   "published": "2026-09-15",
+   "file": "formations-1.0.4-neoforge-mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/tPe4xnPd/versions/WVoUF8Uf/formations-1.0.4-neoforge-mc26.3.jar",
+   "size": 296433,
+   "sha1": "d133302129b195ef3fd76b0eb3474f1ab6237f11",
+   "sha512": "4fa06a9ef50795280a4856225ab32d83363565299af1f089c3720698f1230d75d5ce3cc6f6e1c74c5e66aa316691fd742762b2b44b047d2528159b01681281a7",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "formations-overworld"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "formations-overworld",
+   "title": "Formations Overworld",
+   "projectId": "KX1XC0Oo",
+   "versionId": "jRPqlunS",
+   "version": "1.0.5c-mc1.21+",
+   "channel": "release",
+   "published": "2026-09-16",
+   "file": "formationsoverworld-1.0.5c-mc1.21+.jar",
+   "url": "https://cdn.modrinth.com/data/KX1XC0Oo/versions/jRPqlunS/formationsoverworld-1.0.5c-mc1.21%2B.jar",
+   "size": 600780,
+   "sha1": "717033f8239062de6eeac77d9664258fc6c657bc",
+   "sha512": "1266db4bd02ea08ba73b0f8f525adddf4bfe3217eeca0f86715d72ee26db05ebb8d0c3c92c360132408015fed1391e7b20c459b3e6681372613367204390d3cf",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Rock formations, graves and ruins."
+  },
+  {
    "slug": "fresh-animations",
    "title": "Fresh Animations",
    "projectId": "50dA9Sha",
@@ -887,11 +1280,13 @@
    "client": "required",
    "server": "unsupported",
    "profiles": [
-    "chill"
+    "chill",
+    "variety"
    ],
    "dependencyOf": [
     "connected-glass",
-    "rechiseled"
+    "rechiseled",
+    "dawn-of-time"
    ],
    "why": "dependency"
   },
@@ -938,6 +1333,95 @@
    ],
    "dependencyOf": [],
    "why": "Far more plants fit a flower pot."
+  },
+  {
+   "slug": "geckolib",
+   "title": "Geckolib",
+   "projectId": "8BmcQJ2H",
+   "versionId": "2s1O42FX",
+   "version": "5.5.7",
+   "channel": "release",
+   "published": "2026-09-22",
+   "file": "geckolib-neoforge-26.3-5.5.7.jar",
+   "url": "https://cdn.modrinth.com/data/8BmcQJ2H/versions/2s1O42FX/geckolib-neoforge-26.3-5.5.7.jar",
+   "size": 1159026,
+   "sha1": "24d1aa6c02afa779558165d0529b1f21a03e1cf7",
+   "sha512": "24a607529f57841a12d90d653a7823acf9a13284cb4631c9ee4c017bcba062e81cb8a7db8933112d9349dd05765333d54c90c9dde8feae3d2590f417201a3220",
+   "client": "required",
+   "server": "optional",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "the-graveyard-fabric"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "glitchcore",
+   "title": "GlitchCore",
+   "projectId": "s3dmwKy5",
+   "versionId": "pQgy3bfh",
+   "version": "26.3.0.0.5",
+   "channel": "beta",
+   "published": "2026-10-11",
+   "file": "GlitchCore-neoforge-26.3-26.3.0.0.5.jar",
+   "url": "https://cdn.modrinth.com/data/s3dmwKy5/versions/pQgy3bfh/GlitchCore-neoforge-26.3-26.3.0.0.5.jar",
+   "size": 99831,
+   "sha1": "f639c8d5676976fd9b954093008bb191893563a8",
+   "sha512": "81b59e545bf7f0573519d1a621d696192058c844fcca8c3eba75a0d6547fe6febb17ff3752c5d079cbc6f6850d0b662b119dc53f06d109dcd4c9ae4759a8d72e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "biomes-o-plenty",
+    "macaws-biomes-o-plenty"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "hopo-better-ruined-portals",
+   "title": "Hopo Better Ruined Portals",
+   "projectId": "hIpLSyga",
+   "versionId": "hPiCEWrD",
+   "version": "1.5.2",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "HopoBetterRuinedPortals-[26.3]-1.5.2.jar",
+   "url": "https://cdn.modrinth.com/data/hIpLSyga/versions/hPiCEWrD/HopoBetterRuinedPortals-%5B26.3%5D-1.5.2.jar",
+   "size": 436224,
+   "sha1": "544e6e82055c2a5eda9079d678c7a9f5e4cf38fe",
+   "sha512": "a9c7eca2222d9e62308774faa609841ce7524eecd77c564a4a486a3317e8a70262dee8ac056deb260c9925f2d9fc036eba6b1a0a0664eb84ebfa69b5cac9c3ce",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Better ruined portals, different in each land."
+  },
+  {
+   "slug": "hopo-better-underwater-ruins",
+   "title": "Hopo Better Underwater Ruins",
+   "projectId": "BuWCQzqf",
+   "versionId": "3e1d4sqD",
+   "version": "1.2.9",
+   "channel": "release",
+   "published": "2026-09-29",
+   "file": "HopoBetterUnderwaterRuins-[26.3]-1.2.9.jar",
+   "url": "https://cdn.modrinth.com/data/BuWCQzqf/versions/3e1d4sqD/HopoBetterUnderwaterRuins-%5B26.3%5D-1.2.9.jar",
+   "size": 741104,
+   "sha1": "4ba0a00574d54fc0bc43103b806fe9b59598f561",
+   "sha512": "e746b3496b7aa072fbb74cb101f40e80d851a7dfcb9483d2df5b9bbe682bceb73816b29ece8b4a4218c908d15fc6a76f22bb0be2e7a5dfc8784894a294983e49",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Better ocean ruins."
   },
   {
    "slug": "immediatelyfast",
@@ -1215,9 +1699,73 @@
     "world"
    ],
    "dependencyOf": [
-    "tectonic"
+    "tectonic",
+    "climate-rivers"
    ],
    "why": "dependency"
+  },
+  {
+   "slug": "little-joys",
+   "title": "Little Joys",
+   "projectId": "v0j2ftEp",
+   "versionId": "wUX3oEEB",
+   "version": "26.3.0.3+neoforge-26.3",
+   "channel": "release",
+   "published": "2026-12-04",
+   "file": "littlejoys-neoforge-26.3-26.3.0.3.jar",
+   "url": "https://cdn.modrinth.com/data/v0j2ftEp/versions/wUX3oEEB/littlejoys-neoforge-26.3-26.3.0.3.jar",
+   "size": 1243601,
+   "sha1": "cec8eb9283fd598cb00fe9b25564fb9043f73483",
+   "sha512": "9713bd9b6e6a89ee6acbc48962626280cfc7746c30ff6c1c008dba1fe303c9835afb3010c7123adf52d6953cbf0c8b8eeb79c58b108d5d82af9864b048618f2b",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Small things to find while you travel. Its fallen stars are off (we have our own)."
+  },
+  {
+   "slug": "lootr",
+   "title": "Lootr",
+   "projectId": "EltpO5cN",
+   "versionId": "PdFGq3vT",
+   "version": "1.25.42.124",
+   "channel": "release",
+   "published": "2026-09-27",
+   "file": "lootr-neoforge-26.3-1.25.42.124.jar",
+   "url": "https://cdn.modrinth.com/data/EltpO5cN/versions/PdFGq3vT/lootr-neoforge-26.3-1.25.42.124.jar",
+   "size": 1526591,
+   "sha1": "3f50747bfbca75afdfe8cb6cb2b1ed0ff8bc7a9c",
+   "sha512": "e4046fb42bc66584c7b3c1c96063afc95bf8fc2bd45a00b53420ac43f0ed593c8bbd7682d8d1c9225f9529dea399423a9935b36692606d52d39f6a29e7b4508d",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Each player gets their own loot in found chests. Our one-off chests stay as they are."
+  },
+  {
+   "slug": "macaws-biomes-o-plenty",
+   "title": "Macaw's Biomes O' Plenty",
+   "projectId": "Tanquv9C",
+   "versionId": "N9gTL39J",
+   "version": "26.3-1.6",
+   "channel": "release",
+   "published": "2026-10-16",
+   "file": "mcwbiomesoplenty-neoforge-26.3-1.6.jar",
+   "url": "https://cdn.modrinth.com/data/Tanquv9C/versions/N9gTL39J/mcwbiomesoplenty-neoforge-26.3-1.6.jar",
+   "size": 7575661,
+   "sha1": "5c13f6c2205bd38b6d940ab10fd10bb857be7442",
+   "sha512": "0bb8a1e1c90c70006a39e86ceccaf710c522869ec0b76beba486fa14f151c507a475e179023c0e41c4715d76d057f2b9eb06426725d5705c0e321da0a8ed3080",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Macaw's roofs, bridges, doors and furniture in Biomes O' Plenty's woods."
   },
   {
    "slug": "macaws-bridges",
@@ -1472,6 +2020,27 @@
    "why": "Windows that open, shutters, curtains, blinds, window boxes and mosaic glass."
   },
   {
+   "slug": "mbs-moogs-bountiful-structures",
+   "title": "MBS - Moog's Bountiful Structures",
+   "projectId": "Qnb1HbfK",
+   "versionId": "vUTCGu1o",
+   "version": "1.1.0",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "MoogsBountifulStructures-universal-1.21-1.1.0.jar",
+   "url": "https://cdn.modrinth.com/data/Qnb1HbfK/versions/vUTCGu1o/MoogsBountifulStructures-universal-1.21-1.1.0.jar",
+   "size": 837572,
+   "sha1": "7c79c63bf87d247303754e97b55c82a065b428b7",
+   "sha512": "18edc5ecc9d577e24776ef8fb26d962268ca3df2dc62f8f1b77e7848cc3f6dac484867164d6666b98ee83bf299b6bbd457197a8c825d22c58fb0992f8cc8a578",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "The same for Biomes O' Plenty's lands."
+  },
+  {
    "slug": "mezzconfig",
    "title": "MezzConfig",
    "projectId": "7tEfOcA7",
@@ -1518,6 +2087,74 @@
    "why": "dependency"
   },
   {
+   "slug": "mns-moogs-nether-structures",
+   "title": "MNS - Moog's Nether Structures",
+   "projectId": "nGUXvjTa",
+   "versionId": "OLTqXnsN",
+   "version": "3.1.1",
+   "channel": "release",
+   "published": "2026-09-17",
+   "file": "MoogsNetherStructures-universal-1.21-3.1.1.jar",
+   "url": "https://cdn.modrinth.com/data/nGUXvjTa/versions/OLTqXnsN/MoogsNetherStructures-universal-1.21-3.1.1.jar",
+   "size": 3916038,
+   "sha1": "78845cb7bccaa7812bacce4efdd5481b81b8c347",
+   "sha512": "95f8f8fcff3851bf1b92e2ab8465e551506fe819d5269ef7e251d446563546a318ee7fcb7b8a671209895e4fd5df084101f203da43b65d1af4833e9d7bae6c00",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Places in the Nether."
+  },
+  {
+   "slug": "moogs-structure-lib",
+   "title": "Moog's Structure Lib (moogs_structures)",
+   "projectId": "1oUDhxuy",
+   "versionId": "q1NBAl1n",
+   "version": "4.1.0-neoforge-26.3",
+   "channel": "release",
+   "published": "2026-12-04",
+   "file": "MoogsStructureLib-neoforge-26.3-4.1.0.jar",
+   "url": "https://cdn.modrinth.com/data/1oUDhxuy/versions/q1NBAl1n/MoogsStructureLib-neoforge-26.3-4.1.0.jar",
+   "size": 1190725,
+   "sha1": "68697ba8df9325ca136fab9b182329ac53dad0af",
+   "sha512": "32ccbc9704268b9ac8518ca955def2a54411e6416fdfa6b4059917834a9479bd0947525bcde1c0a0b8fb3eeb15dd83e7e9d09c4a724d711c9cd5012dcefbe05e",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "moogs-voyager-structures",
+    "mbs-moogs-bountiful-structures",
+    "mos-moogs-ocean-structures",
+    "mns-moogs-nether-structures"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "moogs-voyager-structures",
+   "title": "MVS - Moog's Voyager Structures",
+   "projectId": "OQAgZMH1",
+   "versionId": "CzbK2Bgj",
+   "version": "5.2.0",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "MoogsVoyagerStructures-universal-1.21-5.2.0.jar",
+   "url": "https://cdn.modrinth.com/data/OQAgZMH1/versions/CzbK2Bgj/MoogsVoyagerStructures-universal-1.21-5.2.0.jar",
+   "size": 2346698,
+   "sha1": "7bf523f69cea6374d0d5f44dfc2cfc95cdd1df0a",
+   "sha512": "441a83b5c5e2db1d02404c7f5f7a2dc71e89bf91e054d2afcbe421dafd8702470425caf0ca908cd6a4f6145d46dca6232e7d4b8502e5d2026af5cd7d2ea89cee",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Eighty small places across every land."
+  },
+  {
    "slug": "moreculling",
    "title": "More Culling",
    "projectId": "51shyZVL",
@@ -1537,6 +2174,27 @@
    ],
    "dependencyOf": [],
    "why": "Culls more block faces (leaves)."
+  },
+  {
+   "slug": "mos-moogs-ocean-structures",
+   "title": "MOS - Moog's Ocean Structures",
+   "projectId": "ZKBkklMv",
+   "versionId": "flpGEdRQ",
+   "version": "1.2.0",
+   "channel": "release",
+   "published": "2026-12-05",
+   "file": "MoogsOceanStructures-universal-1.21-1.2.0.jar",
+   "url": "https://cdn.modrinth.com/data/ZKBkklMv/versions/flpGEdRQ/MoogsOceanStructures-universal-1.21-1.2.0.jar",
+   "size": 1791722,
+   "sha1": "e9645643b654f856b08b0b384fb08c3490dac315",
+   "sha512": "89c6b8a022a178167706015c1fe56e86aa685ba48ef0e9b979fabc96c2e7817772810edd792d1ad71e2d1252177d9072f1ee7dc69431a0b444c924cde8597c0b",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Places on, under and beside the sea."
   },
   {
    "slug": "mouse-tweaks",
@@ -1560,6 +2218,27 @@
    "why": "Inventory dragging."
   },
   {
+   "slug": "naturalist",
+   "title": "Naturalist",
+   "projectId": "F8BQNPWX",
+   "versionId": "UXzcxSCp",
+   "version": "2.0.7+26.3-neoforge",
+   "channel": "release",
+   "published": "2026-10-21",
+   "file": "naturalist-2.0.7-neoforge-26.3.jar",
+   "url": "https://cdn.modrinth.com/data/F8BQNPWX/versions/UXzcxSCp/naturalist-2.0.7-neoforge-26.3.jar",
+   "size": 11420739,
+   "sha1": "a129f7bda99ca0a178751f13a9c39758428f1df6",
+   "sha512": "b1a220dc6bcb6101911226a57d75d62f2797461c3e529e8cf7110673b69632538c4a129b135f9572411cbc60336c096e056488fbe1528638196c247eef6492cd",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Real animals with real behaviour. The ones that double ours are off (deer, bears, boars, ducks, insects)."
+  },
+  {
    "slug": "not-enough-animations",
    "title": "Not Enough Animations",
    "projectId": "MPCX6s5C",
@@ -1579,6 +2258,48 @@
    ],
    "dependencyOf": [],
    "why": "Third-person limbs for eating, climbing, maps."
+  },
+  {
+   "slug": "not-enough-trials",
+   "title": "Not Enough Trials",
+   "projectId": "1W5PhsYU",
+   "versionId": "k6OTi2aL",
+   "version": "7.0",
+   "channel": "release",
+   "published": "2026-12-03",
+   "file": "NotEnoughTrials-26.3-v7.0.jar",
+   "url": "https://cdn.modrinth.com/data/1W5PhsYU/versions/k6OTi2aL/NotEnoughTrials-26.3-v7.0.jar",
+   "size": 5174218,
+   "sha1": "6fdbb59d13ca08836c8ab037263373130ad72851",
+   "sha512": "27c8cca82d451e340154d32c2ce696e990ffef4955ba222497a66b79abacb567b0b76f105d9ed89cef0cbc8291624e3fde31804cd44dfc948010dc86b9b480c1",
+   "client": "optional",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "More trial chamber rooms and spawners."
+  },
+  {
+   "slug": "nyctophobia",
+   "title": "Nyctophobia",
+   "projectId": "k5jeNqWg",
+   "versionId": "YahHiIte",
+   "version": "2.0.0+mc26.3",
+   "channel": "release",
+   "published": "2026-11-22",
+   "file": "nyctophobia-neoforge-mc26.3-2.0.0.jar",
+   "url": "https://cdn.modrinth.com/data/k5jeNqWg/versions/YahHiIte/nyctophobia-neoforge-mc26.3-2.0.0.jar",
+   "size": 334802,
+   "sha1": "89e1041bff3bba6e65fc65de23ac7076f2ee0535",
+   "sha512": "9d85b99fe17cbab1f4a6436f51d9408934165c943e4e5fa294857486358edfa3706fb544b6f47c2b002be78d98451299f14c8ccdb3c57bd9a8880cadfa03c32f",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Dark, foggy lands built from vanilla blocks. Awaken places them itself, like Biomes O' Plenty's."
   },
   {
    "slug": "player-animation-library",
@@ -1638,15 +2359,17 @@
    "client": "optional",
    "server": "optional",
    "profiles": [
-    "chill"
+    "chill",
+    "variety"
    ],
    "dependencyOf": [
     "diagonal-fences",
     "diagonal-walls",
     "diagonal-windows",
-    "straw-statues"
+    "straw-statues",
+    "climate-rivers"
    ],
-   "why": "Library for the diagonal fences, walls, windows and Straw Statues. Pinned to 26.3.15 (14 Oct): 26.3.19 needs NeoForge 26.3.0.102, newer than ours."
+   "why": "Library for the diagonal fences, walls, windows and Straw Statues, and for Climate Rivers. Pinned to 26.3.15 (14 Oct): 26.3.19 needs NeoForge 26.3.0.102, newer than ours."
   },
   {
    "slug": "rechiseled",
@@ -1668,6 +2391,53 @@
    ],
    "dependencyOf": [],
    "why": "Chiselled variants of vanilla blocks with joined patterns; their whole blocks become Mallet looks."
+  },
+  {
+   "slug": "resourceful-config",
+   "title": "Resourceful Config",
+   "projectId": "M1953qlQ",
+   "versionId": "qT3EZMil",
+   "version": "6.0.2",
+   "channel": "release",
+   "published": "2026-10-07",
+   "file": "ResourcefulConfig-6.0.2.jar",
+   "url": "https://cdn.modrinth.com/data/M1953qlQ/versions/qT3EZMil/ResourcefulConfig-6.0.2.jar",
+   "size": 422733,
+   "sha1": "4bcca337cb9533fb184e5a57dc4e69299fe882a8",
+   "sha512": "fee083b2d28a6b23f9044c2f7bcbe6334d69e58b408d8e3cfb7a827b00baf3385935452d5c9df172b74bc0099677dffcbbb2d1e2c2d34bc1316f1dac715a0ebc",
+   "client": "optional",
+   "server": "optional",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "better-archeology",
+    "structure-layout-optimizer"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "resourceful-lib",
+   "title": "Resourceful Lib",
+   "projectId": "G1hIVOrD",
+   "versionId": "g9rQSbAF",
+   "version": "6.0.1",
+   "channel": "release",
+   "published": "2026-09-27",
+   "file": "ResourcefulLib-6.0.1.jar",
+   "url": "https://cdn.modrinth.com/data/G1hIVOrD/versions/g9rQSbAF/ResourcefulLib-6.0.1.jar",
+   "size": 451360,
+   "sha1": "7d0553f5e89a49b07aa4098b9de049f1d87cc803",
+   "sha512": "efd56d650259b7fdf0c896ac8b9d0699c2f11c2b9e64a484812747f2594136dfec9124b1d1291090ab499388fdc226c7a5e8163e471ec281e692a22b4c89a4b6",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "variants-and-ventures"
+   ],
+   "why": "dependency"
   },
   {
    "slug": "room-for-two",
@@ -1754,6 +2524,27 @@
    ],
    "dependencyOf": [],
    "why": "Proximity voice."
+  },
+  {
+   "slug": "snow-under-trees",
+   "title": "Snow Under Trees",
+   "projectId": "Q3vyMuj2",
+   "versionId": "K2Xmoyhi",
+   "version": "v1.7",
+   "channel": "release",
+   "published": "2026-11-15",
+   "file": "snowundertrees-neoforge-26.3-1.7.jar",
+   "url": "https://cdn.modrinth.com/data/Q3vyMuj2/versions/K2Xmoyhi/snowundertrees-neoforge-26.3-1.7.jar",
+   "size": 253593,
+   "sha1": "061818ea8c06a46a84ae44a8ee51eec45e429e7e",
+   "sha512": "ab71756a1dae7b2c2b44e6600ed6ed8005ebc88230c4492f1bd13e8b647fc2c6c4a576eb9b2b635674214ec92a95f419b8196cfcb3271d3db16544ce5e8b2a9e",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Snow on the ground under trees in snowy lands."
   },
   {
    "slug": "sodium",
@@ -1864,6 +2655,27 @@
    "why": "Statues you dress and pose, with a player's skin."
   },
   {
+   "slug": "structure-layout-optimizer",
+   "title": "Structure Layout Optimizer",
+   "projectId": "ayPU0OHc",
+   "versionId": "R4Ik6KlW",
+   "version": "1.1.5+26.3-neoforge",
+   "channel": "release",
+   "published": "2026-11-14",
+   "file": "structure_layout_optimizer-1.1.5+26.3-neoforge.jar",
+   "url": "https://cdn.modrinth.com/data/ayPU0OHc/versions/R4Ik6KlW/structure_layout_optimizer-1.1.5%2B26.3-neoforge.jar",
+   "size": 102484,
+   "sha1": "d684231ac2107c66ce6c15544e25eeb1686dee01",
+   "sha512": "20b2f43b0b80bc514cb47cb5866a5ff067fa859fbd48600a6854c59b717e5d682a8ef7585ee9c3cc1ff9a29f94ea91ccb348628251aa549e9c4f10b94c84d042",
+   "client": "unsupported",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Makes jigsaw structures place faster, which pays for the new ones."
+  },
+  {
    "slug": "supermartijn642s-config-lib",
    "title": "SuperMartijn642's Config Lib",
    "projectId": "LN9BxssP",
@@ -1954,6 +2766,51 @@
    "why": "Mountain ranges, deep oceans and valleys; keeps vanilla biomes, so every Awaken spawn and ruin still has a home."
   },
   {
+   "slug": "terrablender",
+   "title": "TerraBlender",
+   "projectId": "kkmrDlKT",
+   "versionId": "Vmc9zVfq",
+   "version": "26.3.0.0.9",
+   "channel": "beta",
+   "published": "2026-10-02",
+   "file": "TerraBlender-neoforge-26.3-26.3.0.0.9.jar",
+   "url": "https://cdn.modrinth.com/data/kkmrDlKT/versions/Vmc9zVfq/TerraBlender-neoforge-26.3-26.3.0.0.9.jar",
+   "size": 141288,
+   "sha1": "cd2e15cd00fba694cee290037f293368c530f67c",
+   "sha512": "9a5ad8c5532a6a04158d42a6d25b5ad578b39dda6eeba042e4b16ebe799a0332fbd4db76576f6505cf6f93fbf216097abe980fd82c471f2beb2497c02403be2c",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "macaws-biomes-o-plenty",
+    "nyctophobia"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "the-graveyard-fabric",
+   "title": "The Graveyard (Fabric/Neoforge)",
+   "projectId": "QivVPB8W",
+   "versionId": "ncLH2ul6",
+   "version": "4.0.0+mc26.3-neoforge",
+   "channel": "release",
+   "published": "2026-10-27",
+   "file": "graveyard-NEOFORGE-4.0.0+mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/QivVPB8W/versions/ncLH2ul6/graveyard-NEOFORGE-4.0.0%2Bmc26.3.jar",
+   "size": 11142795,
+   "sha1": "4ac3207c6a3494c45775ebba7f59cf5c07931677",
+   "sha512": "016a69d66157d9156a2d3f5cc1fb33a7af23b02e9d52b2bdbb7b252eb344229d4a754e1ffafb6276ea583d7a2ad3d5c500b1e7ad8817f79f3ee4c1ba494afbb8",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Crypts, graveyards and the haunted house. Its reaper, wraith and nightmare don't spawn (below our animation bar)."
+  },
+  {
    "slug": "tread-lightly-aspctt",
    "title": "Tread Lightly",
    "projectId": "EZLEVAhb",
@@ -1973,6 +2830,99 @@
    ],
    "dependencyOf": [],
    "why": "Footsteps by surface, wetness and boots (world sound decision 2); joins the sound profile once the spike passes."
+  },
+  {
+   "slug": "variants-and-ventures",
+   "title": "Variants&Ventures",
+   "projectId": "lNDRiXkY",
+   "versionId": "jYJddkqq",
+   "version": "neoforge-1.0.30+mc26.3",
+   "channel": "release",
+   "published": "2026-11-16",
+   "file": "variantsandventures-neoforge-1.0.30+mc26.3.jar",
+   "url": "https://cdn.modrinth.com/data/lNDRiXkY/versions/jYJddkqq/variantsandventures-neoforge-1.0.30%2Bmc26.3.jar",
+   "size": 1105515,
+   "sha1": "431bcd2a52d5249b7ea656a1ecea9c24b4b7af66",
+   "sha512": "e22c59df67c4143f9f89a045961773aecf7856241af56ac57ea933301d667c40b6d948c2d62120990f02276b12345e28eedb52c00887519c8e93840a37a41d11",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [],
+   "why": "Gelid, Thicket, Verdant and Murk: zombies and skeletons of a land, drawn on vanilla's bodies so Fresh Animations moves them."
+  },
+  {
+   "slug": "villagerstradingplus",
+   "title": "VillagersTradingPlus",
+   "projectId": "DhOXUfnP",
+   "versionId": "ltf4k1E8",
+   "version": "1.1.0+mc26.3-neoforge",
+   "channel": "release",
+   "published": "2026-10-27",
+   "file": "villagertradingplus-neoforge-mc26.3-1.1.0.jar",
+   "url": "https://cdn.modrinth.com/data/DhOXUfnP/versions/ltf4k1E8/villagertradingplus-neoforge-mc26.3-1.1.0.jar",
+   "size": 266579,
+   "sha1": "eea93d0fb3b4b98e061221e3172522daa2df7b2d",
+   "sha512": "10702be534432c3ea184514b54012b8454f980ef0e8ec9818bdcb9aebe9ec535c55261cb60738f9a5b1f1388643807d1530373f0c4a47437adec723c886a2b65",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "the-graveyard-fabric"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "worldweaver-neoforge",
+   "title": "WorldWeaver: New Dawn",
+   "projectId": "R8uGDQpB",
+   "versionId": "T3hOrN6V",
+   "version": "26.3.10",
+   "channel": "release",
+   "published": "2026-11-30",
+   "file": "worldweaver-26.3.10.jar",
+   "url": "https://cdn.modrinth.com/data/R8uGDQpB/versions/T3hOrN6V/worldweaver-26.3.10.jar",
+   "size": 2282932,
+   "sha1": "56dc457781e722c7b1234c349901818bc6bf1468",
+   "sha512": "e72263cb2a1d9feba97688a46c8b52684d6716cb20a75388f17cea1371567c28f4cbade751457b940d8336229a809c9fa89a3f6bac1992c3e57688e2aa18949e",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "betternether-neoforge",
+    "bclib-neoforge"
+   ],
+   "why": "dependency"
+  },
+  {
+   "slug": "wunderlib-neoforge",
+   "title": "WunderLib: New Dawn",
+   "projectId": "HZmhgdJk",
+   "versionId": "9ZdRV9z3",
+   "version": "26.3.1",
+   "channel": "release",
+   "published": "2026-10-14",
+   "file": "wunderlib-26.3.1.jar",
+   "url": "https://cdn.modrinth.com/data/HZmhgdJk/versions/9ZdRV9z3/wunderlib-26.3.1.jar",
+   "size": 382190,
+   "sha1": "a487f9c6d1725101868424f7a08e75b8ee5f91c2",
+   "sha512": "d0d1c040695c2249f19c0902f449afa108247c7f4026cfb93cba6d2a5230397e7b2ebe509c2ff0649f38d4a9ab683943d0f13a1761e4b09a593031622daaeb52",
+   "client": "required",
+   "server": "required",
+   "profiles": [
+    "variety"
+   ],
+   "dependencyOf": [
+    "betternether-neoforge",
+    "worldweaver-neoforge",
+    "bclib-neoforge"
+   ],
+   "why": "dependency"
   },
   {
    "slug": "yacl",
