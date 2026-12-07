@@ -1174,7 +1174,7 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
             case CAP -> BeatSkin.or(k.cap, BeatSkin.high(BeatSkin.or(k.step, step(m))));
             case BEAM -> BeatSkin.axis(BeatSkin.or(k.beam, rock(m, x, y, z)), arg);
             case LIP -> BeatSkin.or(k.lip, rock(m, x, y, z));
-            case SCUFF -> BeatSkin.or(k.scuff, rock(m, x, y, z));
+            case SCUFF -> top && k.scuffTop != null ? k.scuffTop : BeatSkin.or(k.scuff, rock(m, x, y, z));
             case RAIL -> BeatSkin.or(k.rail, rock(m, x, y, z));
             case PLINTH -> BeatSkin.or(k.plinth, rock(m, x, y, z));
             case LINE -> arg < 0 ? BeatSkin.or(k.rope, Sculpt.rope()) : BeatSkin.facing(BeatSkin.or(k.line, BeatSkin.LADDER), arg);

@@ -1,4 +1,4 @@
-"""Gate Worlds, Fungal Hollow (SPEC §38.10): the theme's 12 world blocks and its set piece, the Spore Jar.
+"""Gate Worlds, Fungal Hollow (SPEC §38.10): the theme's 13 world blocks and its set piece, the Spore Jar.
 
     python3 tools/art/build_all.py gate_worlds_fungal        textures
     python3 tools/art/specs/gate_worlds_fungal.py content    blockstates, models, item definitions, loot, lang, tags
@@ -250,9 +250,14 @@ BLOCKS = {
     "fungal_glowfall": ("Glowing Falls", None),
     "spore_puffball": ("Spore Puffball", "hoe"),
     "spore_jar": ("The Spore Jar", "pickaxe"),
+    "glowcap_shelf": ("Glowcap Shelf", "hoe"),
 }
 FLAT = ("lumen_roots", "glowcap_sprouts")
 B = K.B
+# the shelf's boxes, drawn facing north with its back to the wall at z 16: the cap's two tiers, then the gills under each.
+# ThemeBlocks' Def for it is the first two of each (its outline), so keep them the same there.
+SHELF_CAP = [(1, 10, 4, 15, 13, 16), (3, 10, 2, 13, 13, 4), (3, 13, 8, 13, 14, 16), (5, 4, 9, 13, 6, 16), (6, 4, 7, 12, 6, 9)]
+SHELF_GILLS = [(3, 8, 5, 13, 10, 16), (6, 3, 10, 12, 4, 16)]
 
 
 def models():
@@ -278,6 +283,11 @@ def models():
             els += [K.box([1.98, 2, 1.98], [14.02, 8, 14.02], "#glow", 15, sides=("north", "south", "west", "east")),
                     K.box([2.98, 8, 2.98], [13.02, 10.02, 13.02], "#glow", 15, sides=("up", "north", "south", "west", "east"))]
         m["spore_puffball" + ("_lit" if lit else "")] = {"parent": "minecraft:block/block", "textures": tex, "elements": els}
+    # the shelf: a bracket of the fungus standing out of a wall, dark over, its gills alight underneath (SPEC 50.9 "Walls")
+    m["glowcap_shelf"] = {"parent": "minecraft:block/block",
+                          "textures": {"particle": B + "glowcap_cap", "cap": B + "glowcap_cap", "gills": B + "glowcap_gills", "glow": B + "glowcap_gills_glow"},
+                          "elements": [K.box(list(b[:3]), list(b[3:]), "#cap", sides=("up", "down", "north", "west", "east")) for b in SHELF_CAP]
+                          + [K.box(list(b[:3]), list(b[3:]), t, e, sides=("down", "north", "west", "east")) for b in SHELF_GILLS for t, e in (("#gills", 0), ("#glow", 15))]}
     # the Spore Jar: a glass jar of glowing spores under a cap lid
     m["spore_jar"] = {"parent": "minecraft:block/block", "ambientocclusion": False,
                       "textures": {"particle": B + "spore_jar_glass", "core": B + "spore_jar_core", "lid": B + "glowcap_cap",
@@ -292,6 +302,7 @@ def states():
     s = {n: K.simple_state(n) for n in BLOCKS if n not in ("glowcap_stem", "spore_puffball")}
     s["glowcap_stem"] = K.axis_state("glowcap_stem")
     s["spore_puffball"] = K.lit_state("spore_puffball")
+    s["glowcap_shelf"] = K.carved_state("glowcap_shelf", "facing")
     return s
 
 

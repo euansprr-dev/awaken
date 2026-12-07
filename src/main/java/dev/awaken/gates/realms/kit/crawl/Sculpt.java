@@ -112,11 +112,56 @@ public final class Sculpt extends CrawlLand.Part {
     private final Map<Long, Box[]> solidCols = new HashMap<>(), airCols = new HashMap<>(), wallCols = new HashMap<>(), keepCols = new HashMap<>();
     private static final Box[] NO_BOXES = new Box[0];
     private boolean frozen;
+    /** A wall that only shuts the lane in (a {@link #guard}): its box's arg, where a wall a move needs has 0. */
+    private static final int GUARD = 1;
+    /** Cells of guard walls that {@link Relief} cut back: air, whatever the guard says. */
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet cut = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
 
     public Sculpt(String name) {
         this.name = name;
         x0 = z0 = Integer.MAX_VALUE;
         x1 = z1 = Integer.MIN_VALUE;
+    }
+
+    /** The same piece, still to be changed (for {@link Relief}, which reads this one and cuts that one). */
+    Sculpt copy() {
+        Sculpt o = new Sculpt(name);
+        for (var e : cols.entrySet()) {
+            List<int[]> at = new ArrayList<>(e.getValue().size());
+            for (int[] c : e.getValue()) at.add(c.clone());
+            o.cols.put(e.getKey(), at);
+        }
+        o.solids.addAll(solids);
+        o.airs.addAll(airs);
+        o.keeps.addAll(keeps);
+        o.walls.addAll(walls);
+        o.lights.addAll(lights);
+        o.cut.addAll(cut);
+        o.grow(frozen ? gx0 : x0, frozen ? gz0 : z0, frozen ? gx0 + nx - 1 : x1, frozen ? gz0 + nz - 1 : z1);
+        return o;
+    }
+
+    /** Every floor cut in a column (feet2, roof, wet), or an empty list. */
+    List<int[]> floors(int x, int z) {
+        return cols.getOrDefault(key(x, z), List.of());
+    }
+
+    /** Cuts a wall's cells back: another column of the lane, and its cells air though a guard wall stood there. */
+    void cut(int x, int z, int feet2, int roof, int wet) {
+        column(x, z, feet2, roof, wet);
+        for (int y = Math.floorDiv(feet2, 2); y < roof; y++) cut.add(BlockPos.asLong(x, y, z));
+    }
+
+    /** Whether a cell of the lane was rock before {@link Relief} cut its wall back: a hollow beside the way, not on it. */
+    public boolean hollow(int x, int y, int z) {
+        return cut.contains(BlockPos.asLong(x, y, z));
+    }
+
+    /** Whether a cell is stone some move needs: a wall that isn't only a guard. */
+    boolean needed(int x, int y, int z) {
+        Box[] col = wallCols.get(key(x, z));
+        if (col != null) for (Box b : col) if (b.arg != GUARD && y >= b.y0 && y <= b.y1) return true;
+        return false;
     }
 
     private static long key(int x, int z) {
@@ -192,6 +237,12 @@ public final class Sculpt extends CrawlLand.Part {
     public void wall(int ax, int ay, int az, int bx, int by, int bz) {
         open();
         walls.add(box(ax, ay, az, bx, by, bz, Role.ROCK, 0));
+    }
+
+    /** A wall nothing is asked of but to be there, so nothing another part does opens the side of a run: {@link Relief} may shape it. */
+    public void guard(int ax, int ay, int az, int bx, int by, int bz) {
+        open();
+        walls.add(box(ax, ay, az, bx, by, bz, Role.ROCK, GUARD));
     }
 
     /** Fixes the shape: from here on it is read by worldgen threads and never changed. */
@@ -371,6 +422,7 @@ public final class Sculpt extends CrawlLand.Part {
         }
         for (Box w : walls) for (int x = Math.max(w.x0, v.x0 - 1); x <= Math.min(w.x1, v.x0 + 16); x++) for (int z = Math.max(w.z0, v.z0 - 1); z <= Math.min(w.z1, v.z0 + 16); z++) {
             for (int y = w.y0; y <= w.y1; y++) {
+                if (!cut.isEmpty() && cut.contains(BlockPos.asLong(x, y, z))) continue;
                 BlockState s = v.get(x, y, z);
                 Box own = solidAt(x, y, z);
                 if (own != null) {
@@ -403,7 +455,7 @@ public final class Sculpt extends CrawlLand.Part {
      */
     BlockState stateAt(Paint paint, int x, int y, int z) {
         Box s = solidAt(x, y, z);
-        if (inBoxes(walls, wallCols, x, y, z)) {
+        if (inBoxes(walls, wallCols, x, y, z) && !cut.contains(BlockPos.asLong(x, y, z))) {
             if (s != null) return paint.solid(s.role, s.arg, x, y, z, y == s.y1);
             BlockState b = drawn(paint, null, x, y, z);
             return b.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && b.getFluidState().isEmpty() ? b : paint.rock(x, y, z);

@@ -149,6 +149,12 @@ public final class BeatLine {
         s.wall(x(a0, c0), y0, z(a0, c0), x(a1, c1), y1, z(a1, c1));
     }
 
+    /** A wall that only shuts the lane in: nothing is run along it or hung from it ({@link Sculpt#guard}). */
+    public void guard(int a0, int y0, int c0, int a1, int y1, int c1) {
+        touch(a0, y0, c0, a1, y1, c1);
+        s.guard(x(a0, c0), y0, z(a0, c0), x(a1, c1), y1, z(a1, c1));
+    }
+
     /** Air carved whatever the columns say (a pocket under a floor, an alcove over a sill). */
     public void airBox(int a0, int y0, int c0, int a1, int y1, int c1) {
         touch(a0, y0, c0, a1, y1, c1);
@@ -202,8 +208,8 @@ public final class BeatLine {
      * under its floors, so nothing another part does opens the side of a run or takes the floor from under a take-off.
      */
     public void frame(int a0, int a1, int yLo, int yHi, int cLeft, int cRight) {
-        wall(a0, yLo, cLeft, a1, yHi, cLeft);
-        wall(a0, yLo, cRight, a1, yHi, cRight);
+        guard(a0, yLo, cLeft, a1, yHi, cLeft);
+        guard(a0, yLo, cRight, a1, yHi, cRight);
     }
 
     /** The floor block under a stretch of floor kept solid. */
@@ -253,8 +259,8 @@ public final class BeatLine {
         ox = cx;
         oz = cz;
         a = 2;
-        wall(-1, feet - 2, side > 0 ? -2 : 2, 1, roof, side > 0 ? -2 : 2);
-        wall(-2, feet - 2, -1, -2, roof, 1);
+        guard(-1, feet - 2, side > 0 ? -2 : 2, 1, roof, side > 0 ? -2 : 2);
+        guard(-2, feet - 2, -1, -2, roof, 1);
         turns++;
     }
 
@@ -273,10 +279,10 @@ public final class BeatLine {
         oz = cz;
         a = 3;
         // the far side (as you came) and the side you didn't turn to
-        wall(-3, feet - 2, side > 0 ? -3 : 3, 3, roof, side > 0 ? -3 : 3);
-        wall(-3, feet - 2, -3, -3, roof, 3);
+        guard(-3, feet - 2, side > 0 ? -3 : 3, 3, roof, side > 0 ? -3 : 3);
+        guard(-3, feet - 2, -3, -3, roof, 3);
         // the corner between the way in and the way out
-        wall(3, feet - 2, side > 0 ? 3 : -3, 3, roof, side > 0 ? 2 : -2);
+        guard(3, feet - 2, side > 0 ? 3 : -3, 3, roof, side > 0 ? 2 : -2);
         turns++;
     }
 

@@ -1,0 +1,248 @@
+package dev.awaken.gates.realms.land;
+
+import dev.awaken.gates.realms.kit.N;
+import dev.awaken.gates.realms.kit.V;
+import dev.awaken.gates.realms.kit.crawl.CrawlLand.Arena;
+import dev.awaken.gates.realms.kit.crawl.CrawlLand.Cave;
+import dev.awaken.gates.realms.kit.crawl.CrawlLand.Part;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * What grows in the Sporewells' rooms, big enough to be planned and not decided cell by cell (SPEC §50.9 "Walls"): great
+ * shelves of the fungus standing out of the walls in tiers, glowcaps as tall as the room lets them be, and clusters hanging
+ * from the roof. Each is dark on top and alight underneath, and they are the room's light: a few pools with dark between.
+ * Everything here stands in a room's own air, joined to its rock or its floor, off the way through it and over the head of
+ * anyone who walks under.
+ */
+final class SporewellGrowth {
+    /** One thing grown: its cells, and which of the three blocks each is. */
+    private record Growth(int x0, int z0, int x1, int z1, List<int[]> cells) {}
+
+    private static final int STEM = 0, CAP = 1, GILLS = 2, LIGHT = 3;
+
+    private final Sporewell land;
+    private final List<Growth> grown = new ArrayList<>();
+    private final Set<Long> used = new HashSet<>();
+
+    SporewellGrowth(Sporewell land, long seed) {
+        this.land = land;
+        for (Part p : land.parts) {
+            if (!(p instanceof Cave room)) continue;
+            Random r = new Random(seed * 7919 + room.cx * 31L + room.cz);
+            boolean arena = room instanceof Arena;
+            double size = Math.min(room.rl, room.rw);
+            shelves(room, r, Math.max(2, (int) Math.round((room.rl + room.rw) / 5)));
+            if (size >= 6) standing(room, r, arena ? 5 : Math.max(2, (int) Math.round(room.rl * room.rw / 45)), arena);
+            hanging(room, r);
+        }
+    }
+
+    void draw(V v, Sporewell.M m) {
+        for (Growth g : grown) {
+            if (g.x1 < v.x0 - 1 || g.x0 > v.x0 + 16 || g.z1 < v.z0 - 1 || g.z0 > v.z0 + 16) continue;
+            for (int[] c : g.cells) {
+                BlockState s = switch (c[3]) {
+                    case STEM -> m.stem;
+                    case CAP -> m.cap;
+                    case GILLS -> m.gills;
+                    default -> m.light;
+                };
+                v.add(c[0], c[1], c[2], s);
+            }
+        }
+    }
+
+    /** Puts it in, if every one of its cells is the room's own air and nothing's there yet. */
+    private boolean grow(List<int[]> cells) {
+        for (int[] c : cells) if (c[3] != LIGHT && used.contains(BlockPos.asLong(c[0], c[1], c[2]))) return false;
+        int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (int[] c : cells) {
+            used.add(BlockPos.asLong(c[0], c[1], c[2]));
+            x0 = Math.min(x0, c[0]);
+            x1 = Math.max(x1, c[0]);
+            z0 = Math.min(z0, c[2]);
+            z1 = Math.max(z1, c[2]);
+        }
+        grown.add(new Growth(x0, z0, x1, z1, List.copyOf(cells)));
+        return true;
+    }
+
+    /** Whether something over people's heads may be in a cell: the room's air, three clear under it, and no door or light well there. */
+    private boolean over(Cave room, int x, int y, int z) {
+        int f = room.feet2(x, z);
+        return f != Sporewell.NONE && room.open(x, y, z) && y >= Part.airFrom(f) + 3 && land.hangs(room, x, y, z);
+    }
+
+    // ---- shelves ----------------------------------------------------------------------------------------------------
+
+    /** Groups of shelves round the walls: two or three to a group, each higher than the last and a little along from it. */
+    private void shelves(Cave room, Random r, int groups) {
+        double turn = r.nextDouble() * Math.PI * 2;
+        for (int g = 0; g < groups; g++) {
+            double a = turn + g * Math.PI * 2 / groups + (r.nextDouble() - 0.5) * 0.5;
+            int tiers = 1 + r.nextInt(3);
+            double size = 1.9 + r.nextDouble() * Math.min(2.0, room.height / 7.0);
+            int up = 4 + r.nextInt(2);
+            for (int t = 0; t < tiers; t++) {
+                shelf(room, a, up, size);
+                up += 2 + r.nextInt(2);
+                a += (r.nextBoolean() ? 1 : -1) * (1.4 + r.nextDouble()) / Math.max(5, room.reach(a));
+                size = Math.max(1.5, size - 0.3 - r.nextDouble() * 0.5);
+            }
+        }
+    }
+
+    /** One shelf: half a round of cap out of the wall, its gills under all but its rim. */
+    private void shelf(Cave room, double heading, int up, double size) {
+        double sx = Math.sin(heading), sz = Math.cos(heading);
+        int wx = room.cx, wz = room.cz, lx = wx, lz = wz;
+        int far = (int) room.reach(heading) + 2, y = Integer.MIN_VALUE;
+        // along the heading until there's rock at the shelf's own height; a wall that leans in is met sooner
+        boolean met = false;
+        for (double t = 2; t <= far && !met; t += 0.5) {
+            int x = (int) Math.round(room.cx + sx * t), z = (int) Math.round(room.cz + sz * t), f = room.feet2(x, z);
+            if (f != Sporewell.NONE) y = Part.airFrom(f) + up;
+            if (f == Sporewell.NONE || !room.open(x, y, z)) {
+                wx = x;
+                wz = z;
+                met = true;
+            } else {
+                lx = x;
+                lz = z;
+            }
+        }
+        if (!met || land.open(wx, y, wz) || !room.open(lx, y, lz) || Math.hypot(wx - room.cx, wz - room.cz) < 4) return;
+        // the cells of it that hang together, from the one against the wall
+        List<int[]> caps = new ArrayList<>(), cells = new ArrayList<>();
+        ArrayDeque<int[]> next = new ArrayDeque<>();
+        Set<Long> seen = new HashSet<>();
+        next.add(new int[]{lx, lz});
+        seen.add(BlockPos.asLong(lx, 0, lz));
+        while (!next.isEmpty()) {
+            int[] c = next.poll();
+            if (Math.hypot(c[0] - wx, c[1] - wz) > size || !over(room, c[0], y, c[1])) continue;
+            caps.add(c);
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (seen.add(BlockPos.asLong(c[0] + d[0], 0, c[1] + d[1]))) next.add(new int[]{c[0] + d[0], c[1] + d[1]});
+        }
+        // the first cell may be beside rock only at a corner: it has to have rock against a face of it
+        boolean held = false;
+        for (int[] c : caps) held |= !land.open(c[0] + 1, y, c[1]) || !land.open(c[0] - 1, y, c[1]) || !land.open(c[0], y, c[1] + 1) || !land.open(c[0], y, c[1] - 1);
+        if (caps.size() < 3 || !held) return;
+        for (int[] c : caps) {
+            cells.add(new int[]{c[0], y, c[1], CAP});
+            if (Math.hypot(c[0] - wx, c[1] - wz) <= size - 0.8 && over(room, c[0], y - 1, c[1])) cells.add(new int[]{c[0], y - 1, c[1], GILLS});
+        }
+        grow(cells);
+    }
+
+    // ---- standing ---------------------------------------------------------------------------------------------------
+
+    /** Glowcaps in the room: one tall one and lesser ones near it, off the way through. In a fight's great room only by the walls. */
+    private void standing(Cave room, Random r, int want, boolean rimOnly) {
+        double turn = r.nextDouble() * Math.PI * 2;
+        for (int i = 0, made = 0; i < want * 6 && made < want; i++) {
+            double a = turn + i * 2.399963, out = rimOnly ? 0.86 + 0.06 * r.nextDouble() : 0.45 + 0.4 * r.nextDouble(), reach = room.reach(a);
+            int x = (int) Math.round(room.cx + Math.sin(a) * reach * out), z = (int) Math.round(room.cz + Math.cos(a) * reach * out);
+            int f = room.feet2(x, z);
+            if (f == Sporewell.NONE || (f & 1) != 0 || !land.spare(room, x, z)) continue;
+            int foot = Math.floorDiv(f, 2), head = room.roof(x, z) - foot;
+            if (head < 7) continue;
+            int tall = Math.min(head - 2, made == 0 ? 6 + r.nextInt(5) : 5 + r.nextInt(2));
+            double rad = Math.min(tall / 2.4, made == 0 ? 2.3 + r.nextDouble() * 1.3 : 1.5 + r.nextDouble() * 0.6);
+            if (glowcap(room, x, foot, z, tall, rad)) made++;
+        }
+    }
+
+    /** A stalk with a cap on it: gills under the rim and round the stalk, the cap over them, and a crown on that when it's wide. */
+    private boolean glowcap(Cave room, int x, int foot, int z, int tall, double rad) {
+        List<int[]> cells = new ArrayList<>();
+        int brim = foot + tall - 1;
+        for (int y = foot; y < brim; y++) {
+            if (!room.open(x, y, z)) return false;
+            cells.add(new int[]{x, y, z, STEM});
+        }
+        int n = (int) Math.ceil(rad), got = 0, all = 0;
+        for (int dx = -n; dx <= n; dx++) for (int dz = -n; dz <= n; dz++) {
+            double far = Math.hypot(dx, dz);
+            if (far > rad + 0.2) continue;
+            all++;
+            if (far > 0 && !over(room, x + dx, brim - 1, z + dz) || !room.open(x + dx, brim, z + dz)) continue;
+            got++;
+            cells.add(new int[]{x + dx, brim, z + dz, CAP});
+            if (far > 0.5 && far <= rad - 0.7) cells.add(new int[]{x + dx, brim - 1, z + dz, GILLS});
+            if (far <= rad - 1.2 && room.open(x + dx, brim + 1, z + dz)) cells.add(new int[]{x + dx, brim + 1, z + dz, CAP});
+        }
+        return got * 4 >= all * 3 && joined(cells) && grow(cells);
+    }
+
+    // ---- hanging ----------------------------------------------------------------------------------------------------
+
+    /** Clusters hung from the roof, one to about nine cells square: a stalk down from the rock and a glowcap on the end of it, two or three to a cluster at different lengths. */
+    private void hanging(Cave room, Random r) {
+        final int grid = 9;
+        for (int gx = Math.floorDiv(room.x0, grid); gx <= Math.floorDiv(room.x1, grid); gx++) for (int gz = Math.floorDiv(room.z0, grid); gz <= Math.floorDiv(room.z1, grid); gz++) {
+            int x = gx * grid + 1 + r.nextInt(grid - 2), z = gz * grid + 1 + r.nextInt(grid - 2);
+            for (int k = 0, n = 2 + r.nextInt(2); k < n; k++) {
+                int hx = x + (k == 0 ? 0 : r.nextInt(5) - 2), hz = z + (k == 0 ? 0 : r.nextInt(5) - 2), f = room.feet2(hx, hz);
+                int more = r.nextInt(4);
+                if (f == Sporewell.NONE) continue;
+                int roof = room.roof(hx, hz), air = Part.airFrom(f), clear = roof - air - 4;
+                if (clear < 2 || land.open(hx, roof, hz)) continue;
+                int len = Math.min(clear, k == 0 ? 3 + more : 2 + more / 2), low = roof - len;
+                List<int[]> cells = new ArrayList<>();
+                boolean ok = true;
+                for (int y = roof - 1; y >= low && ok; y--) {
+                    ok = over(room, hx, y, hz);
+                    cells.add(new int[]{hx, y, hz, y == low ? GILLS : y == low + 1 ? CAP : STEM});
+                }
+                if (!ok) continue;
+                // the first of a cluster is a whole cap: its brim goes round the stalk
+                if (k == 0 && len >= 3) for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (over(room, hx + d[0], low + 1, hz + d[1])) cells.add(new int[]{hx + d[0], low + 1, hz + d[1], CAP});
+                if (k == 0 && room.open(hx, low - 1, hz)) cells.add(new int[]{hx, low - 1, hz, LIGHT});
+                grow(cells);
+            }
+        }
+    }
+
+    /** Whether every cell can be reached from the first by faces: no brim cut off by a lump of rock is left in the air. */
+    private static boolean joined(List<int[]> cells) {
+        Set<Long> left = new HashSet<>();
+        for (int[] c : cells) left.add(BlockPos.asLong(c[0], c[1], c[2]));
+        ArrayDeque<int[]> next = new ArrayDeque<>();
+        next.add(cells.getFirst());
+        left.remove(BlockPos.asLong(cells.getFirst()[0], cells.getFirst()[1], cells.getFirst()[2]));
+        while (!next.isEmpty()) {
+            int[] c = next.poll();
+            for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                int x = c[0] + d[0], y = c[1] + d[1], z = c[2] + d[2];
+                if (left.remove(BlockPos.asLong(x, y, z))) next.add(new int[]{x, y, z});
+            }
+        }
+        return left.isEmpty();
+    }
+
+    /** One small shelf out of a wall (awaken:glowcap_shelf), its back to the rock that is ({@code wx}, {@code wz}) of it. */
+    static BlockState shelf(Sporewell.M m, int wx, int wz) {
+        return m.shelf.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.getApproximateNearest(-wx, 0, -wz));
+    }
+
+    /** Whether a small shelf grows at a cell: in groups of a few, one group to about seven cells of wall, climbing to one side. */
+    static boolean tuft(int x, int y, int z, long seed, double share) {
+        int gx = Math.floorDiv(x, 6), gy = Math.floorDiv(y, 7), gz = Math.floorDiv(z, 6);
+        long g = N.hash(gx * 341873L + gy * 7919L, gz, seed);
+        if ((g >>> 40 & 1023) / 1023.0 > share) return false;
+        int dx = Math.floorMod(x, 6) - 1 - (int) (g & 3), dy = Math.floorMod(y, 7) - 1 - (int) ((g >>> 4 & 7) % 5), dz = Math.floorMod(z, 6) - 1 - (int) (g >>> 8 & 3);
+        if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || Math.abs(dy) > 1) return false;
+        // up one side: along whichever way the wall runs, the next one along is the next one up
+        int lean = (g >>> 12 & 1) == 0 ? 1 : -1;
+        return dy == lean * (dx + dz) || dy == 0 && dx == 0 && dz == 0;
+    }
+}
