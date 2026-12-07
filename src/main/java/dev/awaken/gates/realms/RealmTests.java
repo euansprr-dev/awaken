@@ -826,7 +826,7 @@ public final class RealmTests {
         // every open land that can roll, as its blueprint makes it, on gate seeds (hashed, as the Director's are) and at each of its
         // ranks in turn: nobody is put down in one that has no way laid through it (Euan, 7 Dec: "as long as they have direction")
         AwakenTests.register("realm_open_realms_lead", 6000, h -> {
-            int seeds = 24;
+            int seeds = 60;
             List<String> bad = new java.util.ArrayList<>();
             Map<String, Blueprint> bps = new java.util.TreeMap<>();
             net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener.scanDirectory(h.getLevel().getServer().getResourceManager(),
@@ -835,22 +835,28 @@ public final class RealmTests {
             });
             if (bps.isEmpty()) h.fail("no open Realm is ready");
             for (var e : bps.entrySet()) {
-                int good = 0;
-                long t0 = System.nanoTime();
+                int own = 0;
+                long drawn = 0, checked = 0;
                 List<Rank> ranks = java.util.Arrays.stream(Rank.values()).filter(r -> e.getValue().ranks().contains(r.label)).toList();
                 for (int i = 0; i < seeds; i++) {
                     long seed = dev.awaken.gates.world.Hash.mix(0x0DDL + i * 7919L);
                     Rank rank = ranks.get(i % ranks.size());
-                    Land land = RealmPlan.of(e.getKey(), e.getValue(), rank, seed, RealmPlan.CURRENT_VERSION).land();
-                    var r = dev.awaken.gates.realms.check.OpenLandCheck.check(land);
-                    if (!RealmLights.shows(land)) bad.add(e.getKey() + " seed " + seed + " shows no lights over its Wardens");
-                    if (r.problems().isEmpty()) good++;
-                    else {
-                        dev.awaken.Awaken.LOG.info("[realms] leads: {} {} seed {}: {} {}", e.getKey(), rank.label, seed, r.summary(), r.problems());
-                        bad.add(e.getKey() + " " + rank.label + " seed " + seed + ": " + r.problems());
-                    }
+                    long t0 = System.nanoTime();
+                    RealmPlan plan = RealmPlan.of(e.getKey(), e.getValue(), rank, seed, RealmPlan.CURRENT_VERSION);
+                    long t1 = System.nanoTime();
+                    boolean leads = Realms.leads(plan);
+                    drawn += t1 - t0;
+                    checked += System.nanoTime() - t1;
+                    if (leads) own++;
+                    else plan = Realms.leading(e.getKey(), e.getValue(), rank, seed, RealmPlan.CURRENT_VERSION); // what a new gate there gets
+                    var r = dev.awaken.gates.realms.check.OpenLandCheck.check(plan.land());
+                    if (!r.problems().isEmpty()) bad.add(e.getKey() + " " + rank.label + " seed " + seed + ": " + r.problems());
+                    if (!RealmLights.shows(plan.land())) bad.add(e.getKey() + " seed " + plan.seed() + " shows no lights over its Wardens");
                 }
-                dev.awaken.Awaken.LOG.info("[realms] leads: {} {} of {} seeds pass, {} ms a land", e.getKey(), good, seeds, (System.nanoTime() - t0) / 1_000_000 / seeds);
+                // the second try is for the odd layout, not for a land that has lost its way
+                if (own * 5 < seeds * 4) bad.add(e.getKey() + " leads on only " + own + " of " + seeds + " of its own seeds");
+                dev.awaken.Awaken.LOG.info("[realms] leads: {} {} of {} on their own seed, {} ms to draw, {} ms to check", e.getKey(), own, seeds,
+                        drawn / 1_000_000 / seeds, checked / 1_000_000 / seeds);
             }
             if (!bad.isEmpty()) h.fail(bad.size() + " wrong, first: " + bad.getFirst());
             h.succeed();
