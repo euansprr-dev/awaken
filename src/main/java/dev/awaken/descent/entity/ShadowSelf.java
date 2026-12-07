@@ -53,9 +53,9 @@ public class ShadowSelf extends Monster {
         this.owner = player.getUUID();
         entityData.set(PROFILE, ResolvableProfile.createResolved(player.getGameProfile()));
         var hp = getAttribute(Attributes.MAX_HEALTH);
-        if (hp != null) hp.setBaseValue(Math.max(20, player.getMaxHealth()));
+        if (hp != null) hp.setBaseValue(Math.max(20, dev.awaken.core.api.GearLive.copyHealth(player)));
         var dmg = getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmg != null) dmg.setBaseValue(Math.max(3, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.8));
+        if (dmg != null) dmg.setBaseValue(dev.awaken.core.api.GearLive.copyDamage(player, 0.8, dev.awaken.progression.Progression.profile(player).level()));
         var armor = getAttribute(Attributes.ARMOR);
         if (armor != null) armor.setBaseValue(player.getAttributeValue(Attributes.ARMOR) * 0.5);
         setHealth(getMaxHealth());

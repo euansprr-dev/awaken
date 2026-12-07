@@ -249,7 +249,7 @@ final class GearTests {
 
     static double attr(ItemStack s, Holder<Attribute> a, EquipmentSlot slot) {
         double sum = 0;
-        for (ItemAttributeModifiers.Entry e : s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+        for (ItemAttributeModifiers.Entry e : dev.awaken.core.api.GearLive.of(s).modifiers()) {
             if (e.attribute().value() == a.value() && e.slot().test(slot)) sum += e.modifier().amount();
         }
         return sum;
@@ -288,7 +288,7 @@ final class GearTests {
                     h.assertTrue(attr(b, Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND) > attr(a, Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND), hi + " " + piece.id + " hits harder");
                 }
             }
-            h.assertTrue(hi.focus.powerBonus() > lo.focus.powerBonus(), hi + " focus boosts powers more");
+            h.assertTrue(dev.awaken.core.api.GearCurve.focus(i, 0) > dev.awaken.core.api.GearCurve.focus(i - 1, 0), hi + " focus boosts powers more");
             h.assertTrue(hi.mattock.speed() > lo.mattock.speed(), hi + " mattock digs faster");
         }
         // vanilla anchors
@@ -301,10 +301,9 @@ final class GearTests {
         h.assertTrue(armourTotal(HunterTier.B) >= diamond, "B armour at diamond or better");
         h.assertTrue(attr(GearItems.stack(HunterTier.B, Piece.CHESTPLATE), Attributes.ARMOR_TOUGHNESS, EquipmentSlot.CHEST)
                 <= attr(new ItemStack(Items.NETHERITE_CHESTPLATE), Attributes.ARMOR_TOUGHNESS, EquipmentSlot.CHEST), "B toughness at most netherite's");
-        Item[] swords = {Items.STONE_SWORD, Items.IRON_SWORD, Items.DIAMOND_SWORD, Items.NETHERITE_SWORD};
-        for (int i = 0; i < swords.length; i++) {
-            h.assertTrue(melee(GearItems.get(t[i], Piece.BLADE)) == melee(swords[i]), t[i] + " blade hits like " + swords[i]);
-        }
+        // the gear curve's anchors (SPEC §74.1): Wildhide hits as stone does, Beastbound as diamond, Gatewrought past netherite
+        h.assertTrue(melee(GearItems.get(HunterTier.E, Piece.BLADE)) == melee(Items.STONE_SWORD) && melee(GearItems.get(HunterTier.D, Piece.BLADE)) == melee(Items.DIAMOND_SWORD)
+                && melee(GearItems.get(HunterTier.C, Piece.BLADE)) > melee(Items.NETHERITE_SWORD), "blades by their vanilla anchors");
         // A and S go past netherite: more armour, toughness from netherite's up, harder blades
         double netherite = vanillaArmour(Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS);
         h.assertTrue(armourTotal(HunterTier.A) > netherite && armourTotal(HunterTier.S) > armourTotal(HunterTier.A), "A and S above netherite");
@@ -475,7 +474,7 @@ final class GearTests {
         float lostPlain = plain.getMaxHealth() - plain.getHealth();
         float lostFocused = focused.getMaxHealth() - focused.getHealth();
         h.assertTrue(Math.abs(lostPlain - 4) < 1e-3, "no focus: 4, got " + lostPlain);
-        h.assertTrue(Math.abs(lostFocused - 4 * (1 + HunterTier.E.focus.powerBonus())) < 1e-3, "Wildhide Charm: +6%, got " + lostFocused);
+        h.assertTrue(Math.abs(lostFocused - 4 * (1 + dev.awaken.core.api.GearCurve.focus(0, 0))) < 1e-3, "Wildhide Charm: +6%, got " + lostFocused);
         // the focus gives a little energy back for a power hit, at most once a second
         float afterHit = dev.awaken.powers.Powers.energy(sp);
         h.assertTrue(Math.abs(afterHit - energyBefore - GearCombat.focusEnergy(GearItems.stack(HunterTier.E, Piece.FOCUS))) < 1e-3,
@@ -500,14 +499,14 @@ final class GearTests {
                 h.assertTrue(dev.awaken.hearth.Upgrades.temperOf(s) == 2 && GearCombat.temper(s) == 2, "temper II on " + tier.itemId(piece));
                 if (piece.isArmour()) {
                     EquipmentSlot slot = piece.slot();
-                    h.assertTrue(Math.abs(attr(s, Attributes.ARMOR, slot) - attr(fresh, Attributes.ARMOR, slot) - 1.0) < 1e-6, "temper II: +1 armour");
-                    h.assertTrue(Math.abs(attr(s, Attributes.ARMOR_TOUGHNESS, slot) - attr(fresh, Attributes.ARMOR_TOUGHNESS, slot) - 0.5) < 1e-6, "+0.5 toughness");
+                    h.assertTrue(Math.abs(attr(s, Attributes.ARMOR, slot) - attr(fresh, Attributes.ARMOR, slot)) < 1e-6, "temper leaves the armour number alone (SPEC §74.5)");
+                    h.assertTrue(Math.abs(dev.awaken.core.api.GearLive.softens(s) - 0.015) < 1e-6, "temper II: 1.5% off every blow");
                 } else {
                     h.assertTrue(Math.abs(attr(s, Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND)
-                            - attr(fresh, Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND) - 2.0) < 1e-6, "temper II: +2 damage on " + tier.itemId(piece));
+                            - attr(fresh, Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND) - 0.08 * dev.awaken.core.api.GearLive.hit(fresh)) < 1e-6, "temper II: 8% of its own blow on " + tier.itemId(piece));
                 }
                 if (piece == Piece.FOCUS) {
-                    h.assertTrue(Math.abs(GearCombat.focusBonus(s) - tier.focus.powerBonus() - 2 * GearCombat.FOCUS_PER_TEMPER) < 1e-9, "a tempered focus boosts powers more");
+                    h.assertTrue(Math.abs(GearCombat.focusBonus(s) - dev.awaken.core.api.GearCurve.focus(tier.ordinal(), 0) - 2 * dev.awaken.core.api.GearCurve.TEMPER_FOCUS) < 1e-9, "a tempered focus boosts powers more");
                 }
                 if (piece.isArmour()) sp.setItemSlot(piece.slot(), s);
             }

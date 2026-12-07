@@ -301,8 +301,9 @@ final class ArmsProgressionTests {
         h.assertTrue(ArmsRaise.raise(sp), "a Lord-forged weapon is raised too");
         ItemStack lf = sp.getMainHandItem();
         h.assertTrue(lf.is(item("hive_regent_daggers")) && ArmsRaise.raised(lf) == 1, "it keeps its own body, marked as raised once");
-        h.assertTrue(lf.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY)
-                .modifiers().stream().anyMatch(m -> m.modifier().id().getPath().equals("raise_1")), "and a point of damage");
+        ItemStack dee = new ItemStack(item(ArmsArmoury.PREFIX[dev.awaken.core.api.GearLive.rank(lf)] + "_daggers"));
+        h.assertTrue(Math.abs(dev.awaken.core.api.GearLive.hit(lf) - ArmsNumbers.lordForged(dev.awaken.core.api.GearLive.hit(dee))) < 1e-6
+                        && dev.awaken.core.api.GearLive.hit(lf) > dev.awaken.core.api.GearLive.hit(lord), "and hits as its new rank's Lord-forged would: " + dev.awaken.core.api.GearLive.hit(lf));
         h.succeed();
     }
 

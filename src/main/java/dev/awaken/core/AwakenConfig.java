@@ -24,6 +24,12 @@ public final class AwakenConfig {
                     "Answers and events go to world/awaken/playtest.jsonl on this computer only.")
             .define("playtestMode", false);
 
+    public static final ModConfigSpec.BooleanValue GEAR_CURVE = B
+            .comment("The gear curve (SPEC §74): each rank's weapon hits about 40% harder than the last, monsters, powers and armour",
+                    "moving with it, and weapons from D up carry their rank's gift. Off: every number as it was before it. Nothing is",
+                    "written on items either way, so it can be turned off and on.")
+            .define("gearCurve", true);
+
     static {
         B.push("features");
     }

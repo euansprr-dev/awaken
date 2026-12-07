@@ -133,7 +133,7 @@ final class GearNow {
 
     private static double armourOf(ItemStack s, EquipmentSlot slot) {
         double sum = 0;
-        for (ItemAttributeModifiers.Entry e : s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+        for (ItemAttributeModifiers.Entry e : dev.awaken.core.api.GearLive.of(s).modifiers()) {
             if (e.attribute().value() == Attributes.ARMOR.value() && e.slot().test(slot)) sum += e.modifier().amount();
         }
         return sum;
@@ -141,7 +141,7 @@ final class GearNow {
 
     private static double meleeOf(ItemStack s) {
         double sum = 0;
-        for (ItemAttributeModifiers.Entry e : s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers()) {
+        for (ItemAttributeModifiers.Entry e : dev.awaken.core.api.GearLive.of(s).modifiers()) {
             if (e.attribute().value() == Attributes.ATTACK_DAMAGE.value() && e.slot().test(EquipmentSlot.MAINHAND)) sum += e.modifier().amount();
         }
         return sum;

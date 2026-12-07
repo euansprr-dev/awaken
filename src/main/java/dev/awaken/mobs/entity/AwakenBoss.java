@@ -278,10 +278,10 @@ public class AwakenBoss extends AwakenMob {
         return f != null && f.duel();
     }
 
-    /** A duel is tuned on its whole scaled health, past vanilla's 1024 cap (SPEC §47.3); other Lords stop at the cap. */
+    /** A duel is tuned on its whole scaled health, past vanilla's 1024 cap (SPEC §47.3); other Lords stop where it stopped them (SPEC §74.3). */
     @Override
     public float bulk() {
-        return duel() ? dev.awaken.mobs.MobScaling.bulk(this) : 1F;
+        return duel() ? dev.awaken.mobs.MobScaling.bulk(this) : super.bulk();
     }
 
     /** For a fight that reads you (SPEC §47.6): the habit it has read of you. */

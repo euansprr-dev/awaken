@@ -295,7 +295,7 @@ public final class ShadowPowers {
         double boost = 1 + Progression.perk(c.player, Perks.SUMMON_STRENGTH);
         float dmg = (float) (c.dmg() * boost);
         int life = (int) (c.ticks(400) * boost);
-        double hp = 20 * PowerMath.levelScale(Progression.profile(c.player).level()) * 0.8 * hpMul;
+        double hp = 20 * PowerMath.allyScale(Progression.profile(c.player).level()) * 0.8 * hpMul;
         Moves.makeRoom(c.player, count + (captain ? 1 : 0));
         List<ShadowSoldier> risen = new java.util.ArrayList<>();
         // a circle of shadow opens under you and the soldiers climb out of it

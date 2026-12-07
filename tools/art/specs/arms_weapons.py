@@ -54,8 +54,8 @@ SCALE = 1.0             # design units to item units: a texel is an item unit (1
 # ---------------------------------------------------------------------------------------------------------------------
 # The catalog: one line per weapon (damage over the player's 1; uses; vanilla rarity; enchantability; repair tag)
 
-# The forged lines, one per fighting style of data/awaken/arms/archetypes.json: (name, damage over the tier's Longsword,
-# the item's attack speed modifier, the vanilla item tag that gives it its enchantments, its recipe's shape). A recipe
+# The forged lines, one per fighting style of data/awaken/arms/archetypes.json: (name, damage over the tier's Longsword
+# before the gear curve, the item's attack speed modifier, the vanilla item tag that gives it its enchantments, its recipe's shape). A recipe
 # is always the tier's Hunter blade (X) with its core (C) and bind (B); each style its own shape, so no two share one.
 STYLES = {
     "longsword": ("Longsword", 0.0, -2.4, "swords", ["C", "X", "B"]),
@@ -75,10 +75,29 @@ STYLES = {
     "warstaff": ("Warstaff", 1.0, -2.8, "swords", ["  C", " B ", "X  "]),
     "precursor": ("Precursor Arm", 1.0, -2.5, "swords", ["CX", "XB"]),
 }
-# The Hunter tiers: (tier, set, name, the Longsword's damage over the player's 1, uses, vanilla rarity, enchantability,
-# repair tag); every style of a tier keeps its uses, rarity, enchantability and repair. Decision 14 (SPEC §46.5): every
-# forged weapon a point over vanilla's same metal, the eight slower or longer styles two (their offsets above carry the
-# second), C and B outlasting diamond and netherite. E and D hold what their rank's fights take (SPEC §68.1: a boss is
+# The gear curve (SPEC §74): a blow as the tooltip says it (the player's 1 counted), E to S. The Longsword goes 5, 7, 10, 14,
+# 19.5, 27; the rest are set by real damage a second around it (docs/gear-curve/numbers/final.py): a slow or exposed style
+# up to 20% over, daggers 5% under, every E weapon from a stone sword's damage a second up to just under an iron one's.
+HITS = {
+    "longsword": (5, 7, 10, 14, 19.5, 27),
+    "axe": (6.25, 8.75, 12.25, 17.25, 24, 33.5),
+    "maul": (6.75, 9.5, 13.5, 19, 26.5, 36.75),
+    "spear": (5.75, 8, 11.5, 16, 22.25, 30.75),
+    "greatblade": (6.25, 9, 12.75, 17.75, 24.75, 34.25),
+    "rapier": (5, 7, 10.25, 14.25, 19.75, 27.25),
+    "daggers": (4.75, 6.5, 9.5, 13.25, 18.25, 25.25),
+    "katana": (5.25, 7.5, 10.75, 15, 21, 29),
+    "twinblades": (5.25, 7.25, 10.5, 14.75, 20.5, 28.5),
+    "glaive": (6.25, 9, 12.75, 17.75, 24.75, 34.25),
+    "scythe": (6.5, 9.25, 13.25, 18.5, 25.75, 35.5),
+    "gauntlets": (5.25, 7.25, 10.25, 14.5, 20.25, 28),
+    "chainblade": (6, 8.5, 12.25, 17, 23.75, 32.75),
+    "shieldblade": (5.25, 7.25, 10.5, 14.75, 20.5, 28.5),
+    "warstaff": (6, 8.5, 12.25, 17, 23.75, 32.75),
+    "precursor": (5.5, 7.5, 10.75, 15.25, 21, 29.25),
+}
+# The Hunter tiers: (tier, set, name, the Longsword's damage over the player's 1 before the gear curve, uses, vanilla rarity, enchantability,
+# repair tag); every style of a tier keeps its uses, rarity, enchantability and repair. C and B outlasting diamond and netherite. E and D hold what their rank's fights take (SPEC §68.1: a boss is
 # 90 to 300 landed blows and a whole E gate about 500; they were 220 and 500, and a fresh E blade broke mid-Proving).
 TIERS = [
     ("E", "wildhide", "Wildhide", 5.5, 900, "COMMON", 15, "hunter_core_e"),
@@ -88,13 +107,16 @@ TIERS = [
     ("A", "lordscale", "Lordscale", 9.5, 2300, "EPIC", 15, "hunter_bind_a"),
     ("S", "sovereign", "Sovereign", 10.5, 2800, "EPIC", 18, "hunter_bind_s"),
 ]
-# One row per weapon: (id, name, tier, damage, uses, rarity, enchantability, repair, style, speed); the Longswords first
-CATALOG = [(f"{sid}_{style}", f"{sname} {STYLES[style][0]}", tier, dmg + STYLES[style][1], dur, rarity, ench, repair, style,
+# What each weapon hit for before the curve, over the player's 1: the server setting gearCurve off gives it back
+WAS = {}
+# One row per weapon: (id, name, tier, damage over the player's 1, uses, rarity, enchantability, repair, style, speed); the Longswords first
+CATALOG = [(f"{sid}_{style}", f"{sname} {STYLES[style][0]}", tier, HITS[style][i] - 1.0, dur, rarity, ench, repair, style,
             STYLES[style][2])
-           for style in STYLES for tier, sid, sname, dmg, dur, rarity, ench, repair in TIERS]
+           for style in STYLES for i, (tier, sid, sname, dmg, dur, rarity, ench, repair) in enumerate(TIERS)]
+WAS.update({f"{t[1]}_{style}": t[3] + STYLES[style][1] for style in STYLES for t in TIERS})
 
 # The Lord-forged (SPEC §25, S7): one per Gate Lord, forged from what it was; they only drop (no recipe). Each is the
-# forged weapon of its home tier and style plus a point of damage, at its speed, epic, with the home tier's uses,
+# forged weapon of its home tier and style and a tenth over it (to a quarter point; ArmsNumbers.lordForged), at its speed, epic, with the home tier's uses,
 # enchantability and repair; its trail and glow are the Lord's own colour. The ids are fixed: LordForged.java keys on
 # them. (id, name, home tier, style, the Lord's colour)
 LORD_FORGED = [
@@ -116,7 +138,8 @@ LORD_FORGED = [
 ]
 LORD_COLOUR = {lid: colour for lid, _, _, _, colour in LORD_FORGED}
 _FORGED = {(r[8], r[2]): r for r in CATALOG}
-CATALOG += [(lid, name, tier, _FORGED[(style, tier)][3] + 1.0, _FORGED[(style, tier)][4], "EPIC", _FORGED[(style, tier)][6],
+WAS.update({lid: WAS[_FORGED[(style, tier)][0]] + 1.0 for lid, _, tier, style, _ in LORD_FORGED})
+CATALOG += [(lid, name, tier, round((_FORGED[(style, tier)][3] + 1.0) * 1.1 * 4) / 4 - 1.0, _FORGED[(style, tier)][4], "EPIC", _FORGED[(style, tier)][6],
              _FORGED[(style, tier)][7], style, STYLES[style][2]) for lid, name, tier, style, _ in LORD_FORGED]
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -3523,7 +3546,7 @@ def icon(built, look, size=32):
 # Output
 
 def write_all(only=None):
-    lang, java_rows = {}, []
+    lang = {}
     mesh_dir = os.path.join(RES, "assets/awaken/arms/weapons")
     tex_dir = os.path.join(RES, "assets/awaken/textures/item/arms")
     os.makedirs(mesh_dir, exist_ok=True)
@@ -3531,8 +3554,6 @@ def write_all(only=None):
     for row in CATALOG:
         wid, name, tier, dmg, dur, rarity, ench, repair, style, speed = row
         lang["item.awaken." + wid] = name
-        trail = "0x" + LORD_COLOUR.get(wid, TRAILS[tier]).lstrip("#").upper()
-        java_rows.append(f'            new Weapon("{wid}", "{style}", "{tier}", {dmg}F, {speed}F, {dur}, Rarity.{rarity}, {ench}, "{repair}", {trail})')
         if design_of(row) is None or (only and wid not in only):
             continue
         built, look = make(row)
@@ -3586,8 +3607,7 @@ def write_all(only=None):
     with open(lpath, "w") as fh:
         json.dump(dict(sorted(cur.items())), fh, indent=2, ensure_ascii=False)
         fh.write("\n")
-    with open(JAVA, "w") as fh:
-        fh.write(JAVA_HEAD + ",\n".join(java_rows) + "\n    );\n}\n")
+    write_java()
     cuts = [(row[0], hilt_cuts(row)) for row in CATALOG if row[8] in HILT_STYLES and design_of(row) is not None]
     with open(HILTS_JAVA, "w") as fh:
         fh.write(HILTS_HEAD + ",\n".join(f'            Map.entry("{wid}", new float[]{{{c[0]:.3f}F, {c[1]:.3f}F, {c[2]:.3f}F, 0F}})'
@@ -3758,10 +3778,10 @@ public final class ArmsData {
     private ArmsData() {}
 
     /**
-     * damage: attack damage over the player's 1; speed: the attack speed modifier; enchantability as vanilla's; repair:
+     * damage: attack damage over the player's 1; was: the same before the gear curve (SPEC §74, gearCurve off); speed: the attack speed modifier; enchantability as vanilla's; repair:
      * the item tag that mends it; trail: the light of its swings (rgb).
      */
-    public record Weapon(String id, String style, String tier, float damage, float speed, int durability, Rarity rarity,
+    public record Weapon(String id, String style, String tier, float damage, float was, float speed, int durability, Rarity rarity,
                          int enchantability, String repair, int trail) {}
 
     public static final List<Weapon> WEAPONS = List.of(
@@ -3773,6 +3793,21 @@ def _write(path, obj):
     with open(path, "w") as fh:
         json.dump(obj, fh, indent=1)
         fh.write("\n")
+
+
+def write_java():
+    """Only ArmsData.java: for a change of numbers, with no art rebuilt."""
+    rows = []
+    for wid, name, tier, dmg, dur, rarity, ench, repair, style, speed in CATALOG:
+        rows.append(java_row(wid, tier, dmg, dur, rarity, ench, repair, style, speed))
+    with open(JAVA, "w") as fh:
+        fh.write(JAVA_HEAD + ",\n".join(rows) + "\n    );\n}\n")
+
+
+def java_row(wid, tier, dmg, dur, rarity, ench, repair, style, speed):
+    trail = "0x" + LORD_COLOUR.get(wid, TRAILS[tier]).lstrip("#").upper()
+    return (f'            new Weapon("{wid}", "{style}", "{tier}", {dmg}F, {WAS[wid]}F, {speed}F, {dur}, Rarity.{rarity}, {ench}, '
+            f'"{repair}", {trail})')
 
 
 def build(out):
@@ -4112,6 +4147,9 @@ def check():
 
 def main(argv):
     cmd = argv[0] if argv else "build"
+    if cmd == "java":
+        write_java()
+        return 0
     if cmd in ("build", "check"):
         bad = check()
         for b in bad:

@@ -275,9 +275,8 @@ public final class Modifiers {
                     if (shade != null) {
                         SHADE_FLOOR.put(p.getUUID(), key);
                         boolean glass = g.plan.has(Modifier.GLASS);
-                        double dmg = p.getAttributeValue(Attributes.ATTACK_DAMAGE) * (glass ? 1.0 : 0.6);
                         shade.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot() + 180, 0);
-                        shade.bind(p, p.getMaxHealth() * (glass ? 1.0 : 0.8), dmg);
+                        shade.bind(p, dev.awaken.core.api.GearLive.copyHealth(p) * (glass ? 1.0 : 0.8), dev.awaken.core.api.GearLive.copyDamage(p, glass ? 1.0 : 0.6, dev.awaken.progression.Progression.profile(p).level()));
                         level.addFreshEntity(shade);
                         GateMobs.register(shade, new GateMobs.Key(g.id, run.area, run.floor, -1));
                         level.playSound(null, at, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 1.2F, 0.7F);

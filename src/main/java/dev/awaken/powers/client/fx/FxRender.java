@@ -830,9 +830,11 @@ final class FxRender {
         float age = sh.age + pt, sweep = Math.max(1, sh.d);
         float head = easeOut(Math.min(1, age / sweep), 3);
         float tail = Math.min(head, easeOut(Math.min(1, Math.max(0, age - sweep * 0.3f) / (sweep * 1.4f)), 2));
+        boolean hang = (sh.flags & Shape.HANG) != 0;
+        if (hang) tail = 0;
         if (head - tail < 1e-3f) return;
         boolean own = (sh.flags & Shape.OWN) != 0 && net.minecraft.client.Minecraft.getInstance().options.getCameraType().isFirstPerson();
-        float alpha = fade * (((sh.c0 >>> 24) & 255) / 255f) * (own ? 0.8f : 1f);
+        float alpha = fade * (((sh.c0 >>> 24) & 255) / 255f) * (own ? 0.8f : 1f) * (hang ? 0.86f + 0.14f * Mth.sin(age * 0.5f) : 1f);
         float ox = (float) (sh.rx + sh.ex - cx), oy = (float) (sh.ry + sh.ey - cy), oz = (float) (sh.rz + sh.ez - cz);
         // the hottest part is the weapon's own light lifted toward white, never plain white (it vanishes on a bright sky)
         int core = FxWorld.mix(sh.c0 | 0xFF000000, sh.c1 == 0 ? 0xFFFFFFFF : sh.c1, 0.55f);
@@ -864,7 +866,7 @@ final class FxRender {
                 float d0x = sh.nx * c0 + sh.ux * s0, d0y = sh.ny * c0 + sh.uy * s0, d0z = sh.nz * c0 + sh.uz * s0;
                 float d1x = sh.nx * c1 + sh.ux * s1, d1y = sh.ny * c1 + sh.uy * s1, d1z = sh.nz * c1 + sh.uz * s1;
                 // brightest at the head, gone at the tail; the rim whitens toward the head
-                float g0 = f0 * f0, g1 = f1 * f1;
+                float g0 = hang ? edge(i, segs) : f0 * f0, g1 = hang ? edge(i + 1, segs) : f1 * f1;
                 int r0 = FxWorld.alpha(FxWorld.mix(sh.c0, core, g0 * f0), alpha * g0), r1 = FxWorld.alpha(FxWorld.mix(sh.c0, core, g1 * f1), alpha * g1);
                 int b0 = FxWorld.alpha(sh.c0, alpha * g0 * 0.5f), b1 = FxWorld.alpha(sh.c0, alpha * g1 * 0.5f);
                 int z0 = b0 & 0x00FFFFFF, z1 = b1 & 0x00FFFFFF;

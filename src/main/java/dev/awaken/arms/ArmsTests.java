@@ -876,10 +876,12 @@ final class ArmsTests {
         h.assertTrue(ArmsRules.postureMax(CreatureTag.NONE, MobRole.Role.BOSS) == ArmsRules.POSTURE_LORD
                 && ArmsRules.postureMax(CreatureTag.NONE, MobRole.Role.ELITE) == ArmsRules.POSTURE_ELITE
                 && ArmsRules.postureMax(CreatureTag.NONE, MobRole.Role.NONE) == ArmsRules.POSTURE_NORMAL, "stances by role");
-        h.assertTrue(ArmsRules.capExecution(500, 1000, 0.08F, true, false) == 150 && ArmsRules.capExecution(20, 1000, 0.08F, true, false) == 100
-                        && ArmsRules.capExecution(500, 1000, 0.08F, false, false) == 500, "an Execution takes 10-15% of a Lord (SPEC §47.3)");
-        h.assertTrue(ArmsRules.capExecution(500, 1000, 0.08F, true, true) == 100 && ArmsRules.capExecution(20, 1000, 0.08F, true, true) == 70,
+        h.assertTrue(ArmsRules.capExecution(500, 1000, 0.08F, true, false, 1F) == 150 && ArmsRules.capExecution(20, 1000, 0.08F, true, false, 1F) == 100
+                        && ArmsRules.capExecution(500, 1000, 0.08F, false, false, 1F) == 500, "an Execution takes 10-15% of a Lord (SPEC §47.3)");
+        h.assertTrue(ArmsRules.capExecution(500, 1000, 0.08F, true, true, 1F) == 100 && ArmsRules.capExecution(20, 1000, 0.08F, true, true, 1F) == 70,
                 "and 7-10% of a duel body, which breaks twice as often (SPEC §47.3)");
+        h.assertTrue(Math.abs(ArmsRules.capExecution(500, 1000, 0.08F, true, true, 1.3F) - 130) < 1e-3 && Math.abs(ArmsRules.capExecution(5, 1000, 0.08F, true, true, 0.85F) - 59.5F) < 1e-3,
+                "more with a weapon a rank over it, less with one under (SPEC §74.3)");
         h.assertTrue(ArmsRules.focusTurn(20, 0) == ArmsRules.FOCUS_TURN && ArmsRules.focusTurn(90, 0) == 0, "soft focus turns at most 15°, only near");
         h.succeed();
     }

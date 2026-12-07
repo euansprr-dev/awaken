@@ -388,12 +388,14 @@ public final class ArmsRules {
     /**
      * An Execution on a Lord (a move with a bossCap) is the finisher (SPEC §47.3): between {@link #LORD_FINISHER_MIN} and
      * {@link #LORD_FINISHER_MAX} of its health, whatever the weapon, so each break is worth a tenth to a seventh of the fight;
-     * on a duel body, which breaks twice as often, {@link #DUEL_FINISHER_MIN} to {@link #DUEL_FINISHER_MAX}.
+     * on a duel body, which breaks twice as often, {@link #DUEL_FINISHER_MIN} to {@link #DUEL_FINISHER_MAX}. {@code rank}
+     * moves both ends: a weapon a rank over the boss takes more at every break, one under it less (GearCurve.finisher).
      */
-    public static float capExecution(float damage, float maxHealth, float bossCap, boolean lord, boolean duel) {
+    public static float capExecution(float damage, float maxHealth, float bossCap, boolean lord, boolean duel, float rank) {
         if (!lord || bossCap <= 0) return damage;
-        return duel ? Mth.clamp(damage, maxHealth * DUEL_FINISHER_MIN, maxHealth * DUEL_FINISHER_MAX)
-                : Mth.clamp(damage, maxHealth * LORD_FINISHER_MIN, maxHealth * LORD_FINISHER_MAX);
+        float of = maxHealth * rank;
+        return duel ? Mth.clamp(damage, of * DUEL_FINISHER_MIN, of * DUEL_FINISHER_MAX)
+                : Mth.clamp(damage, of * LORD_FINISHER_MIN, of * LORD_FINISHER_MAX);
     }
 
     /** Whether a strike may turn toward its focus: the turn needed, clamped, in degrees (0 when beyond the help). */
@@ -440,11 +442,6 @@ public final class ArmsRules {
     public static final int KILL_HITSTOP = 40, HITSTOP_CAP = 160, CLEAVE_HITSTOP = 12, CLEAVE_EXTRA_MAX = 3;
     /** The last foe: no other hostile hunting the striker within this many blocks. */
     public static final double LAST_RANGE = 16;
-
-    /** A body this big (max health) keeps vanilla's push: a Lord is neither reeled, thrown nor turned. */
-    public static boolean lordBody(float maxHealth) {
-        return maxHealth >= 150;
-    }
 
     /** A blow straight in (a stab, a jab, a bash, any thrust): it pushes straight away, with no side. */
     public static boolean thrusts(Archetype.MoveDef def) {

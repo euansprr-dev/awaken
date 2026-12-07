@@ -42,6 +42,14 @@ final class ArmsTooltip {
         if (style == null) return;
         int at = Math.min(1, lines.size());
         at = found(stack, item, lines, at);
+        dev.awaken.arms.RankGifts.Gift gift = dev.awaken.arms.RankGifts.newest(dev.awaken.arms.RankGifts.rank(stack));
+        if (gift != null) {
+            lines.add(at++, Component.literal("◆ " + gift.title).withColor(0xE2B450));
+            lines.add(at++, Component.literal("   " + gift.words).withStyle(ChatFormatting.GRAY));
+            StringBuilder also = new StringBuilder();
+            for (int i = 0; i < gift.ordinal(); i++) also.append(i == 0 ? "" : ", ").append(dev.awaken.arms.RankGifts.Gift.values()[i].title);
+            if (!also.isEmpty()) lines.add(at++, Component.literal("   Also " + also + ".").withStyle(ChatFormatting.DARK_GRAY));
+        }
         Marks.Instance inst = Marks.of(stack);
         for (String id : inst.marks()) {
             Marks.Mark m = Marks.get(id);

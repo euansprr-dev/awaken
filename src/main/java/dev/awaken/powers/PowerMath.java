@@ -3,8 +3,8 @@ package dev.awaken.powers;
 /**
  * Pure power maths (no game state), shared by server, client HUD and GameTests.
  * Energy: pool 100 + 5*INT, regen 4/s + 0.08*INT/s, paused 1 s after spending (SPEC section 3).
- * Damage: base x (1 + 0.075*level) so a power keeps the same hits-to-kill against on-level mobs, whose health grows
- * by the same 7.5% per content level (SPEC section 2); then x (1 + 1.5% per point of the scaling stat above 5),
+ * Damage: base x the level's scale (the gear curve's, {@link dev.awaken.core.api.GearCurve#power}), so a power cast with
+ * your rank's Focus keeps the same hits-to-kill against on-level mobs (SPEC §2 and §74); then x (1 + 1.5% per point of the scaling stat above 5),
  * x (1 + 12% per power level above 1), x variant.
  */
 public final class PowerMath {
@@ -40,7 +40,12 @@ public final class PowerMath {
     }
 
     public static double levelScale(int playerLevel) {
-        return 1.0 + 0.075 * Math.max(1, playerLevel);
+        return dev.awaken.core.api.GearCurve.power(Math.max(1, playerLevel));
+    }
+
+    /** The same for the health of what you send to fight for you: it stands as many blows as it did. */
+    public static double allyScale(int playerLevel) {
+        return dev.awaken.core.api.GearCurve.ally(Math.max(1, playerLevel));
     }
 
     public static double statScale(int stat) {

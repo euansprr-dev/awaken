@@ -99,8 +99,8 @@ public final class MobHooks {
 
     /** Applies SPEC section 2 scaling to any living entity and tags its role. */
     public static void scale(LivingEntity e, int lv, MobRole role) {
-        double hp = 1.0 + 0.075 * lv;
-        double dmg = 1.0 + 0.04 * lv;
+        double hp = GearCurve.health(lv);
+        double dmg = GearCurve.damage(lv);
         double mult = switch (role.role()) {
             case ELITE -> 2.5;
             case WARDEN -> 5.0;
@@ -116,6 +116,7 @@ public final class MobHooks {
                 AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         permanent(e, Attributes.ARMOR, "level_armor", lv / 12.0, AttributeModifier.Operation.ADD_VALUE);
         e.setHealth(e.getMaxHealth());
+        CurveSaved.mark(e);
         e.setData(CoreApi.MOB_ROLE.get(), role);
     }
 

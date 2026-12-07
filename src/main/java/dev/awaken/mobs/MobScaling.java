@@ -14,7 +14,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /**
- * SPEC section 2 mob scaling (health 1+0.075lv, damage 1+0.04lv, armour +lv/12) with the same role multipliers as
+ * SPEC §2 mob scaling (health and damage from the gear curve, {@link dev.awaken.core.api.GearCurve}, armour +lv/12) with the same role multipliers as
  * {@code MobHooks.scale} (elite x2.5, warden x5, roaming Lord of a broken gate x8 and x1.3 damage, boss x14 health and
  * x1.6 damage) and the story's Ascension tier. Unlike the core fallback this uses
  * <b>permanent</b> modifiers so a scaled mob keeps its health across chunk unloads and restarts.
@@ -28,11 +28,11 @@ public final class MobScaling {
     static final Identifier ROLE_SCALE = Awaken.id("mobs_role_scale");
 
     public static double healthMultiplier(int lv) {
-        return 1.0 + 0.075 * lv;
+        return dev.awaken.core.api.GearCurve.health(lv);
     }
 
     public static double damageMultiplier(int lv) {
-        return 1.0 + 0.04 * lv;
+        return dev.awaken.core.api.GearCurve.damage(lv);
     }
 
     public static double armorBonus(int lv) {
@@ -80,6 +80,7 @@ public final class MobScaling {
         };
         set(e, Attributes.SCALE, ROLE_SCALE, grow, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         e.setHealth(e.getMaxHealth());
+        dev.awaken.core.api.CurveSaved.mark(e);
         e.setData(CoreApi.MOB_ROLE.get(), role);
     }
 
@@ -88,20 +89,7 @@ public final class MobScaling {
      * carries the rest as bulk, every blow on it divided by this (1 at or under the cap). Its bar stays the share left.
      */
     public static float bulk(LivingEntity e) {
-        AttributeInstance a = e.getAttribute(Attributes.MAX_HEALTH);
-        if (a == null) return 1F;
-        // AttributeInstance.calculateValue without the sanitize that clamps it
-        double base = a.getBaseValue();
-        double add = 0, mulBase = 0, mulTotal = 1;
-        for (AttributeModifier m : a.getModifiers()) {
-            switch (m.operation()) {
-                case ADD_VALUE -> add += m.amount();
-                case ADD_MULTIPLIED_BASE -> mulBase += m.amount();
-                case ADD_MULTIPLIED_TOTAL -> mulTotal *= 1.0 + m.amount();
-            }
-        }
-        double want = (base + add) * (1.0 + mulBase) * mulTotal;
-        return (float) Math.max(1.0, want / Math.max(1.0, a.getValue()));
+        return (float) Math.max(1.0, dev.awaken.core.api.Bodies.wanted(e) / Math.max(1.0, e.getMaxHealth()));
     }
 
     private static void set(LivingEntity e, Holder<Attribute> attr, Identifier id, double amount, AttributeModifier.Operation op) {

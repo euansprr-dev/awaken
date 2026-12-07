@@ -64,7 +64,7 @@ final class PowersTests {
             h.assertTrue(PowerMath.cooldown(100, 1f, 5, 0) == 84, "power level 5 shortens by 16%");
             float d1 = PowerMath.damage(10, 1, 5, 1, 1f);
             float d35 = PowerMath.damage(10, 35, 5, 1, 1f);
-            h.assertTrue(Math.abs(d35 / d1 - (1 + 0.075 * 35) / 1.075) < 1e-4, "damage scales with level like mob health");
+            h.assertTrue(Math.abs(d35 / d1 - dev.awaken.core.api.GearCurve.power(35) / dev.awaken.core.api.GearCurve.power(1)) < 1e-4, "damage scales with level as the gear curve says");
             h.assertTrue(PowerMath.capBossHit(500, 1000) == 200, "boss hits cap at 20% of max health");
             h.assertTrue(PowerMath.flowTicks(5, 0, 1f) == 85 && PowerMath.flowTicks(25, 0.3, 1f) == 137, "flow length");
             h.succeed();

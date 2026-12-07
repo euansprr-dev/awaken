@@ -73,6 +73,9 @@ public final class ArmsSounds {
             BREEZE_HURT = named("fight.breeze_hurt"), BREEZE_DEFLECT = named("fight.breeze_deflect"), ANVIL = named("fight.anvil"),
             CROSSBOW_DRAW = named("fight.crossbow_draw"), CROSSBOW_LOCK = named("fight.crossbow_lock"), FLAP = named("fight.flap"),
             RASP = named("fight.rasp");
+    /** What a weapon's rank does (RankGifts, SPEC §74.7), each from Minecraft's own recordings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> GIFT_THROW = named("gift.throw"), GIFT_THROWN = named("gift.thrown"), GIFT_REACH = named("gift.reach"),
+            GIFT_CUT = named("gift.cut"), GIFT_FOLLOW = named("gift.follow"), GIFT_JUDGEMENT = named("gift.judgement");
     /** A blow that struck and did no harm (an invulnerable body): Minecraft's own weak attack. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DULL = named("fight.dull");
     /** A blade glancing off stone or wood (the world's answer, stage 5): the block's own hit, as its own event so it can be levelled. */

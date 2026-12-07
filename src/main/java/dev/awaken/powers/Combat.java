@@ -85,7 +85,7 @@ public final class Combat {
         if (isBoss(e)) return true;
         Optional<MobRole> role = e.getExistingData(CoreApi.MOB_ROLE.get());
         if (role.isPresent() && role.get().role() == MobRole.Role.WARDEN) return true;
-        return e.getBbWidth() > 2.0f || (e instanceof LivingEntity le && le.getMaxHealth() > 300);
+        return e.getBbWidth() > 2.0f || (e instanceof LivingEntity le && le.getMaxHealth() > 300 * dev.awaken.core.api.GearCurve.step(le));
     }
 
     // ---- damage -----------------------------------------------------------------------------------------------------
@@ -107,7 +107,7 @@ public final class Combat {
         }
         if (isAlly(owner, target)) return false;
         if (!(target.level() instanceof ServerLevel level)) return false;
-        if (isBoss(target)) amount = PowerMath.capBossHit(amount, target.getMaxHealth());
+        if (isBoss(target)) amount = PowerMath.capBossHit(amount, dev.awaken.core.api.Bodies.share(target));
         if (resetIframes) target.damageCooldownTime = 0;
         PowerState st = PowerState.of(owner);
         st.markCombat(owner);

@@ -328,7 +328,7 @@ final class PieceView extends CloseView {
         int levels = Math.max(0, Math.max(lord == null ? AnvilSong.Quality.FLAWLESS.temper : 0, mine) - (same ? mine : 0));
         Compare.Part[] a = same ? null : parts(here), b = bare ? null : parts(held);
         ledger.rows(List.of(
-                new Ledger.Measure("Damage", 1, false, a == null ? null : a[0], levels * Upgrades.TEMPER_DAMAGE, b == null ? null : b[0], "hits harder", "hits softer"),
+                new Ledger.Measure("Damage", 1, false, a == null ? null : a[0], Upgrades.temperAdds(here, levels), b == null ? null : b[0], "hits harder", "hits softer"),
                 new Ledger.Measure("Swings a second", .25, false, a == null ? null : a[1], 0, b == null ? null : b[1], "swings faster", "swings slower")),
                 "This one", same ? ItemStack.EMPTY : here, bare ? "Yours" : "In hand", held);
 

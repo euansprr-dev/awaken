@@ -21,13 +21,14 @@ tier adds a twist through its set bonus, and the late two change your silhouette
 | Tier | Set | Vanilla twin | Armour (H/C/L/B), toughness | Blade | Focus | Mattock mines like |
 |---|---|---|---|---|---|---|
 | E | **Wildhide** (Hood, Vest, Leggings, Boots, Fang, Charm, Mattock) | stone sword, copper armour | 2/4/3/1 = 10, 0 | 5 dmg, 1.8/s | +6% power dmg | stone pick, speed 4.5 |
-| D | **Beastbound** (Helm, Hauberk, Greaves, Boots, Cleaver, Totem, Mattock) | iron, a point more in the helm | 3/6/5/2 = 16, 0.5 | 6 dmg, 1.7/s | +9% | iron pick, 6.0 |
-| C | **Gatewrought** (Helm, Cuirass, Greaves, Sabatons, Sabre, Lens, Mattock) | diamond | 3/8/6/3 = 20, 2.0 | 7 dmg, 1.7/s | +12% | diamond pick, 7.5 |
-| B | **Veilwoven** (Cowl, Mantle, Leggings, Treads, Edge, Censer, Mattock) | netherite | 3/8/7/3 = 21, 2.5, kb 0.05 | 8 dmg, 1.7/s | +15% | netherite pick, 8.5 |
-| A | **Lordscale** (Greathelm, Warplate, Tassets, Talons, Warblade, Orb, Mattock) | past netherite | 3/9/7/3 = 22, 3.0, kb 0.1 | 9 dmg, 1.7/s | +18% | netherite pick, 9.5 |
-| S | **Sovereign Weave** (Crown, Regalia, Legwraps, Striders, Oathblade, Sceptre, Mattock) | past netherite | 4/9/7/4 = 24, 3.5, kb 0.15 | 10 dmg, 1.8/s | +22% | netherite pick, 11 |
+| D | **Beastbound** (Helm, Hauberk, Greaves, Boots, Cleaver, Totem, Mattock) | iron, a point more in the helm | 3/6/5/2 = 16, 0.5 | 7 dmg, 1.7/s | +15% | iron pick, 6.0 |
+| C | **Gatewrought** (Helm, Cuirass, Greaves, Sabatons, Sabre, Lens, Mattock) | diamond | 3/8/6/3 = 20, 2.0 | 10 dmg, 1.7/s | +25% | diamond pick, 7.5 |
+| B | **Veilwoven** (Cowl, Mantle, Leggings, Treads, Edge, Censer, Mattock) | netherite | 3/8/7/3 = 21, 2.5, kb 0.05 | 14 dmg, 1.7/s | +36% | netherite pick, 8.5 |
+| A | **Lordscale** (Greathelm, Warplate, Tassets, Talons, Warblade, Orb, Mattock) | past netherite | 3/9/7/3 = 22, 3.0, kb 0.1 | 19.5 dmg, 1.7/s | +48% | netherite pick, 9.5 |
+| S | **Sovereign Weave** (Crown, Regalia, Legwraps, Striders, Oathblade, Sceptre, Mattock) | past netherite | 4/9/7/4 = 24, 3.5, kb 0.15 | 27 dmg, 1.8/s | +62% | netherite pick, 11 |
 
-Blades hit exactly like the vanilla sword of their twin but swing a little faster (they're hunters' knives); armour
+Blades follow the gear curve (SPEC §74.1): E hits like a stone sword, D like a diamond one, C and up past netherite, and they
+swing a little faster (they're hunters' knives). From C up armour also adds health a piece, 1, 3, 5, 10 (§74.4); armour
 durability multipliers 24/28/33/35/40/48 (E and D were 13 and 18 until SPEC §68.1: their rank's fights wear more; Gatewrought's raised to diamond's with its armour, W2, so a diamond spent on
 it beats a diamond chestplate; Veilwoven and Lordscale a point of armour up to keep the ladder climbing); blades 900/1300/1400/1900/2300/2800 (E and D were 220 and 500, SPEC §68.1; no piece is ever destroyed by wear: `core.api.Lasting`); foci 180/400/1100/1600/2000/2500;
 mattocks 240/520/1450/1950/2350/2850; melee of foci 3/4/5/6/7/8 and mattocks 3/4/5/6/7/8 (with the base 1). A and S
@@ -62,8 +63,8 @@ primed strike.
 ### The Forge
 
 Every piece is temperable at the Hearth Forge and by Oren (armour is `Equippable`, everything else carries attack
-damage): tempering adds its own modifiers on top of the tier's stats, tempered pieces still count for set bonuses, and
-a tempered **focus** also gains +2% power damage per temper level (read from the `awaken:temper` component by id, so
+damage): tempering adds a share on top of the tier's stats (SPEC §74.5), tempered pieces still count for set bonuses, and
+a tempered **focus** also gains +1% power damage per temper level (SPEC §74.2; read from the `awaken:temper` component by id, so
 gear never depends on hearth classes).
 
 ## Crafting and unlocks
@@ -204,7 +205,7 @@ layer, so nothing ever renders with mismatched UVs.
    +2/+4 max health, Cornered below 50% at +15% + 1%/2 STR over 5 max 30%, kb +0.3; Force ward 15%/25%, primed strike
    +35% for 4 s, Charge +15%, Spirit leech 15%; Spirit ward 30%, meditation heal 1 HP / 2 s, Veil Flicker below 40%
    at 10% + 1%/SPI over 5 max 35%, 8 s cooldown).
-3. Focus: +6/9/12/15/18/22% power damage in either hand, +2% per temper level, boss cap kept; energy back 0.5 to 3.
+3. Focus: +6/15/25/36/48/62% power damage in either hand, +1% per temper level, boss cap kept; energy back 0.5 to 3.
 4. Recipes are crafting-table recipes with hook tags `#awaken:hunter_<hide|core|bind>_<e|d|c|b|a|s>`; new families join
    through their merge folders.
 5. Level road: `hunter_gear_e` 3, `hunter_gear_d` 13, `hunter_gear_c` 22, `hunter_gear_b` 42, `hunter_gear_a` 67,

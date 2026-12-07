@@ -29,7 +29,11 @@ public final class GearModule {
         bus.addListener(EventPriority.LOWEST, GearWear::onIncomingDamage);
         bus.addListener(EventPriority.LOWEST, GearWear::onShieldBlock);
         bus.addListener(GearWear::onArmourHurt);
+        // what a piece is worth now (SPEC §74.2), then half of it once it's worn out
+        bus.addListener(EventPriority.HIGH, dev.awaken.core.api.GearLive::onAttributes);
+        bus.addListener(dev.awaken.core.api.CurveSaved::onJoin);
         bus.addListener(GearWear::onAttributes);
+        GearHealth.init(bus);
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> GearState.forget(e.getEntity().getUUID()));
         bus.addListener((ServerStoppedEvent e) -> GearState.clear());
         // a focus's power damage moves with its Temper, and its attributes don't show it

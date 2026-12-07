@@ -49,13 +49,13 @@ public final class Curve {
         return gatePay(gateRank) * worldReward(gateRank, floor);
     }
 
-    /** Mob health multiplier at content level lv (SPEC section 2). */
+    /** Mob health multiplier at content level lv (SPEC §2, moved with the weapons by §74). */
     public static double mobHealth(int lv) {
-        return 1.0 + 0.075 * lv;
+        return dev.awaken.core.api.GearCurve.health(lv);
     }
 
     public static double mobDamage(int lv) {
-        return 1.0 + 0.04 * lv;
+        return dev.awaken.core.api.GearCurve.damage(lv);
     }
 
     public static double mobArmor(int lv) {
