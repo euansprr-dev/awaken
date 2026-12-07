@@ -22,7 +22,7 @@ import java.util.Set;
  * shelves of the fungus standing out of the walls in tiers, glowcaps as tall as the room lets them be, and clusters hanging
  * from the roof. Each is dark on top and alight underneath, and they are the room's light: a few pools with dark between.
  * Everything here stands in a room's own air, joined to its rock or its floor, off the way through it and over the head of
- * anyone who walks under. A lane of beats has its own: a shelf over it every ten or so, one side and then the other, clear of
+ * anyone who walks under. A lane of beats has its own: a shelf over it every nine or so, one side and then the other, clear of
  * every cell a move goes through, so each piece of the way is seen by one and the dark is between them.
  */
 final class SporewellGrowth {
@@ -161,7 +161,7 @@ final class SporewellGrowth {
 
     private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
     /** How far one shelf over a lane is from the next (a shelf's light is 12 and carries about eight to the floor). */
-    private static final double APART = 9.5, APART_SAME_SIDE = 15;
+    private static final double APART = 8.5, APART_SAME_SIDE = 13;
 
     /** Shelves over a lane, each out of the wall on one side, as low as its moves let it be and never under four from the floor. */
     private void lane(Sculpt lane, Random r) {
@@ -182,7 +182,13 @@ final class SporewellGrowth {
             if (near) continue;
             double size = 1.7 + r.nextDouble() * 1.1;
             List<int[]> cells = half(s[0] + SIDES[s[3]][0], s[1], s[2] + SIDES[s[3]][1], s[0], s[2], size, (x, y, z) -> overLane(lane, x, y, z));
-            if (cells != null && grow(cells)) made.add(s);
+            if (cells == null) continue;
+            // a light in the air under it, so its pool is as bright on the floor as it looks from along the lane
+            for (int[] c : cells) if (c[3] == GILLS) {
+                if (land.open(c[0], c[1] - 1, c[2])) cells.add(new int[]{c[0], c[1] - 1, c[2], LIGHT});
+                break;
+            }
+            if (grow(cells)) made.add(s);
         }
     }
 
@@ -249,7 +255,12 @@ final class SporewellGrowth {
                 int more = r.nextInt(4);
                 if (f == Sporewell.NONE) continue;
                 int roof = room.roof(hx, hz), air = Part.airFrom(f), clear = roof - air - 4;
-                if (clear < 2 || land.open(hx, roof, hz)) continue;
+                if (land.open(hx, roof, hz)) continue;
+                if (clear < 2) {
+                    // too low for a stalk: the cap lies against the roof itself, its gills just over people's heads
+                    if (k == 0 && clear >= 1) button(room, r, hx, roof, hz);
+                    continue;
+                }
                 int len = Math.min(clear, k == 0 ? 3 + more : 2 + more / 2), low = roof - len;
                 List<int[]> cells = new ArrayList<>();
                 boolean ok = true;
@@ -264,6 +275,22 @@ final class SporewellGrowth {
                 grow(cells);
             }
         }
+    }
+
+    /** A glowcap flat against a low roof: a round of cap, and gills under the middle of it. */
+    private void button(Cave room, Random r, int x, int roof, int z) {
+        double size = 1.5 + r.nextDouble() * 0.9;
+        List<int[]> cells = new ArrayList<>();
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            double far = Math.hypot(dx, dz);
+            // only where the roof is this one's: a step in it would leave the rim in the air
+            if (far > size || room.roof(x + dx, z + dz) != roof || land.open(x + dx, roof, z + dz) || !over(room, x + dx, roof - 1, z + dz)) continue;
+            cells.add(new int[]{x + dx, roof - 1, z + dz, CAP});
+            if (far <= size - 0.9 && over(room, x + dx, roof - 2, z + dz)) cells.add(new int[]{x + dx, roof - 2, z + dz, GILLS});
+        }
+        boolean lit = false;
+        for (int[] c : cells) lit |= c[3] == GILLS;
+        if (lit && cells.size() >= 5) grow(cells);
     }
 
     /** Whether every cell can be reached from the first by faces: no brim cut off by a lump of rock is left in the air. */
