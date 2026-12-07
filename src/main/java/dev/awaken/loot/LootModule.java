@@ -39,6 +39,8 @@ public final class LootModule {
         bus.addListener(WorldChests::onLoad);
         bus.addListener(WorldChests::tick);
         bus.addListener(Census::tick);
+        // vanilla's and the other mods' chest tables, graded (SPEC §73.8)
+        bus.addListener(PackTables::addReload);
         LootTests.register();
     }
 }

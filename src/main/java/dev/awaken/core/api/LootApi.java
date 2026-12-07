@@ -3,6 +3,7 @@ package dev.awaken.core.api;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -14,6 +15,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Worth Opening (SPEC §73): graded chests, each player's own contents, and the finds inside. The loot module installs
@@ -117,6 +119,22 @@ public final class LootApi {
     }
 
     /**
+     * The grade, 1 Worn to 5 Crowned, of a chest that holds this loot table: one of our own places', or one of vanilla's
+     * and the other mods' that the pack list grades (SPEC §73.8). 0 for a table nobody graded.
+     */
+    public static int gradeOf(Identifier table) {
+        return hooks == null ? 0 : hooks.gradeOf(table);
+    }
+
+    /**
+     * The other mods' and vanilla's tables whose unopened chests take our look when their land loads (Gilded and better,
+     * SPEC §73.8). Whoever else gives a chest to each player on its own must leave these alone, or the two race for it.
+     */
+    public static Set<Identifier> promotedTables() {
+        return hooks == null ? Set.of() : hooks.promotedTables();
+    }
+
+    /**
      * A War Anvil was used (SPEC §73.7). True when the player held a Fitting, so the use was the fitting and nothing
      * else: the Fitting's Mark went onto the forged weapon in their other hand, or they were told why not.
      */
@@ -161,6 +179,10 @@ public final class LootApi {
         boolean fitAt(ServerPlayer player, BlockPos anvil);
 
         boolean open(ServerPlayer player, BlockPos pos);
+
+        int gradeOf(Identifier table);
+
+        Set<Identifier> promotedTables();
     }
 
     private static @Nullable Hooks hooks;

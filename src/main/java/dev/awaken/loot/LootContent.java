@@ -1,6 +1,7 @@
 package dev.awaken.loot;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import dev.awaken.Awaken;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -31,6 +33,8 @@ public final class LootContent {
     static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Awaken.MODID);
     static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Awaken.MODID);
     static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Awaken.MODID);
+    static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Awaken.MODID);
 
     /** Stands until the world ends, like the chests people left: a chest broken before everyone opened it would lose their share. */
     public static final DeferredBlock<GradedChestBlock> CHEST = BLOCKS.registerBlock("graded_chest", GradedChestBlock::new,
@@ -54,6 +58,9 @@ public final class LootContent {
 
     public static final Supplier<AttachmentType<LootRecord>> RECORD = ATTACHMENTS.register("loot_record",
             () -> AttachmentType.builder(() -> LootRecord.EMPTY).serialize(LootRecord.MAP_CODEC).copyOnDeath().build());
+
+    /** The loot modifier that mends, tempers and stows away in other mods' chests (SPEC §73.8). */
+    public static final Supplier<MapCodec<PackLoot>> PACK_LOOT = LOOT_MODIFIERS.register("pack_tables", () -> PackLoot.CODEC);
 
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_OPEN = sound("loot.open");
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_SEALED = sound("loot.sealed");
@@ -84,5 +91,6 @@ public final class LootContent {
         ATTACHMENTS.register(modBus);
         SOUNDS.register(modBus);
         COMPONENTS.register(modBus);
+        LOOT_MODIFIERS.register(modBus);
     }
 }

@@ -8,6 +8,7 @@ import dev.awaken.living.region.RegionService;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.TrappedChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,14 +38,15 @@ import java.util.Map;
  * chest nobody has opened yet becomes a graded chest that keeps the table and gives each player their own share of it.
  * The grade follows the table, so the place decides it; a chest somebody already opened stays what it was. Nothing is
  * stamped on the chunk: a second look finds nothing left to change, and a stamp would write every chunk out again.
+ * From Stage 4 the same look takes the rich chests of vanilla and the other mods ({@link PackTables}, SPEC §73.8).
  */
 public final class WorldChests {
     private WorldChests() {}
 
     /** Chunks looked at per tick: a flight loads land in bursts, and this work can wait a moment. */
     static final int PER_TICK = 6;
-    /** The rank a place outside the mapped land counts as (the Halo): B. */
-    static final int FAR_RANK = 3;
+    /** The rank a place outside the mapped land counts as: the Nether C, the End A, anywhere else (the Halo) B. */
+    static final int FAR_RANK = 3, NETHER_RANK = 2, END_RANK = 4;
     public static final String CLIMB = "climb";
 
     /** What a table's chest becomes: the grade, a second grade it is this many times in a hundred, a rank the table itself names (-1: the land's), a deed. */
@@ -103,6 +106,8 @@ public final class WorldChests {
 
     /** The land's rank at a place, 0 E to 5 S: the region's own where the land is mapped. */
     static int rankAt(ServerLevel level, BlockPos pos) {
+        if (level.dimension() == Level.NETHER) return NETHER_RANK;
+        if (level.dimension() == Level.END) return END_RANK;
         if (level.dimension() != Level.OVERWORLD) return FAR_RANK;
         RegionMap map = RegionService.mapIfReady(level.getServer());
         return map == null ? 0 : Math.max(0, Math.min(5, RegionMap.rankOf(map.levelAt(pos.getX(), pos.getZ()))));
@@ -166,6 +171,10 @@ public final class WorldChests {
         BlockState old = rc.getBlockState();
         if (rule == null || old.hasProperty(BlockStateProperties.WATERLOGGED) && old.getValue(BlockStateProperties.WATERLOGGED)) return false;
         if (old.hasProperty(ChestBlock.TYPE) && old.getValue(ChestBlock.TYPE) != ChestType.SINGLE) return false;
+        // a chest Lootr already made its own keeps its table for good: nothing says whether anyone has opened it
+        if (BuiltInRegistries.BLOCK.getKey(old.getBlock()).getNamespace().equals("lootr")) return false;
+        // another mod's table: only a plain chest changes; a trapped one is somebody's trap, a barrel is part of a room
+        if (!key.identifier().getNamespace().equals(Awaken.MODID) && (!(old.getBlock() instanceof ChestBlock) || old.getBlock() instanceof TrappedChestBlock)) return false;
         Direction facing = Direction.NORTH;
         if (old.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) facing = old.getValue(BlockStateProperties.HORIZONTAL_FACING);
         else if (old.hasProperty(BlockStateProperties.FACING) && old.getValue(BlockStateProperties.FACING).getAxis().isHorizontal()) facing = old.getValue(BlockStateProperties.FACING);

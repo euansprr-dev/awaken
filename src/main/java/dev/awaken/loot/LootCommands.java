@@ -130,7 +130,9 @@ final class LootCommands {
         }
         List<String> lines = new ArrayList<>();
         total.forEach((k, v) -> lines.add(String.format(java.util.Locale.ROOT, "%s %.2f", k, v / (double) times)));
-        src.sendSuccess(() -> Component.literal(id + " over " + times + " rolls, per roll: " + (lines.isEmpty() ? "nothing" : String.join(", ", lines))), false);
+        PackTables.Entry e = PackTables.of(id);
+        String listed = e == null ? "" : " (" + Grade.of(e.grade()).id + (e.ours() ? ", " + e.treat() + ": pays " + PackTables.ours(e) : "") + ")";
+        src.sendSuccess(() -> Component.literal(id + listed + " over " + times + " rolls, per roll: " + (lines.isEmpty() ? "nothing" : String.join(", ", lines))), false);
         return lines.size();
     }
 

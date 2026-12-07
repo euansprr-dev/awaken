@@ -560,6 +560,129 @@ final class LootTests {
             h.assertTrue(ChestLayout.rows(18) == 2 && ChestLayout.rows(19) == 3 && Chests.PLACES - 1 <= 3 * ChestLayout.COLS, "a share always has a place for every stack");
             h.succeed();
         });
+
+        // vanilla's and the pack's chest tables, graded (SPEC §73.8): the list loads and every table in it is there when
+        // its mod is; a mended table pays ours of its grade and theme; a rich one's plain chest takes our look
+        AwakenTests.registerIsolated("loot_pack_tables", 40, h -> {
+            ServerLevel level = h.getLevel();
+            var loot = level.getServer().reloadableRegistries();
+            var all = PackTables.all();
+            h.assertTrue(all.size() > 200, "the pack list loads: " + all.size());
+            List<String> gone = new ArrayList<>();
+            int checked = 0, paidByOurs = 0;
+            for (var en : all.entrySet()) {
+                Identifier id = en.getKey();
+                PackTables.Entry e = en.getValue();
+                if (e.ours()) {
+                    paidByOurs++;
+                    if (loot.getLootTable(ResourceKey.create(Registries.LOOT_TABLE, PackTables.ours(e))) == LootTable.EMPTY && gone.size() < 12) gone.add(PackTables.ours(e) + " for " + id);
+                }
+                boolean there = id.getNamespace().equals("minecraft") ? !e.pack() : net.neoforged.fml.ModList.get().isLoaded(id.getNamespace());
+                if (!there) continue;
+                checked++;
+                if (loot.getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id)) == LootTable.EMPTY && gone.size() < 12) gone.add(id.toString());
+            }
+            h.assertTrue(checked >= 50 && gone.isEmpty(), "every listed table is there when its mod is, and every table of ours that pays for one: " + checked + " " + gone);
+            h.assertTrue(paidByOurs >= 60, "the broken and the too-rich tables are named: " + paidByOurs);
+            Identifier bastion = Identifier.withDefaultNamespace("chests/bastion_treasure"), endCity = Identifier.withDefaultNamespace("chests/end_city_treasure"),
+                    dungeon = Identifier.withDefaultNamespace("chests/simple_dungeon"), mason = Identifier.withDefaultNamespace("chests/village/village_mason");
+            h.assertTrue(LootApi.gradeOf(bastion) == 4 && LootApi.gradeOf(dungeon) == 2 && LootApi.gradeOf(dev.awaken.Awaken.id("chests/halo_cache")) == 4
+                    && LootApi.gradeOf(Identifier.withDefaultNamespace("entities/zombie")) == 0, "a table's grade can be asked");
+            h.assertTrue(LootApi.promotedTables().contains(endCity) && !LootApi.promotedTables().contains(dungeon), "the rich tables are named for whoever must leave them alone");
+
+            // our graded tables: every grade of every theme pays, and a better grade pays more
+            ServerPlayer p = player(h);
+            Vec3 here = Vec3.atCenterOf(h.absolutePos(new BlockPos(0, 1, 2)));
+            LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, here).withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST);
+            RandomSource r = RandomSource.create(0x9A4DEDL);
+            for (String theme : List.of("land", "nether", "sea")) {
+                int[] stacks = new int[6];
+                for (int g = 1; g <= 5; g++) {
+                    LootTable t = loot.getLootTable(ResourceKey.create(Registries.LOOT_TABLE, dev.awaken.Awaken.id("graded/" + g + "_" + theme)));
+                    int least = 99;
+                    for (int i = 0; i < 30; i++) {
+                        int n = t.getRandomItems(params, r).size();
+                        stacks[g] += n;
+                        least = Math.min(least, n);
+                    }
+                    h.assertTrue(least >= 2, "a " + theme + " table of grade " + g + " never pays under two stacks: " + least);
+                }
+                h.assertTrue(stacks[5] > stacks[3] && stacks[3] > stacks[1], theme + ": a better grade pays more stacks");
+            }
+
+            // mend: with a table named for mending, its roll is ours of that grade and theme, and whoever opens it finds the grade's prize
+            LootTable masons = loot.getLootTable(ResourceKey.create(Registries.LOOT_TABLE, mason));
+            PackTables.Entry was = PackTables.put(mason, new PackTables.Entry(3, PackTables.MEND, "sea", false, false));
+            try {
+                boolean theirs = false, sea = false, prize = false;
+                for (int i = 0; i < 30; i++) {
+                    for (ItemStack s : masons.getRandomItems(params, r)) {
+                        theirs |= s.is(net.minecraft.world.item.Items.CLAY_BALL) || s.is(net.minecraft.world.item.Items.FLOWER_POT)
+                                || s.is(net.minecraft.world.item.Items.SMOOTH_STONE) || s.is(net.minecraft.world.item.Items.STONE_BRICKS);
+                        sea |= s.is(net.minecraft.world.item.Items.PRISMARINE_SHARD) || s.is(net.minecraft.world.item.Items.PRISMARINE_CRYSTALS)
+                                || s.is(net.minecraft.world.item.Items.COOKED_COD) || s.is(net.minecraft.world.item.Items.DRIED_KELP);
+                        prize |= s.is(LootContent.FITTING.get());
+                    }
+                }
+                h.assertTrue(!theirs && sea, "a mended table pays ours of its grade and theme, nothing of its own");
+                h.assertTrue(prize, "and a Gilded one holds a prize for whoever opens it");
+            } finally {
+                PackTables.put(mason, was);
+            }
+
+            // a rich table's plain chest takes our look; a plain one's stays, and so does somebody's trap
+            BlockPos rich = h.absolutePos(new BlockPos(0, 1, 0)), poor = h.absolutePos(new BlockPos(2, 1, 0)), trap = h.absolutePos(new BlockPos(4, 1, 0));
+            AwakenTests.clearEntities(level, rich.offset(-14, -4, -14), rich.offset(14, 6, 14));
+            for (BlockPos pos : List.of(rich, poor, trap)) {
+                level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(pos, (pos == trap ? Blocks.TRAPPED_CHEST : Blocks.CHEST).defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            var richChest = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(rich);
+            var poorChest = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(poor);
+            var trapChest = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(trap);
+            richChest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, endCity), 41L);
+            poorChest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, dungeon), 42L);
+            trapChest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, endCity), 43L);
+            h.assertTrue(WorldChests.convert(level, richChest), "an end city's chest takes our look");
+            h.assertTrue(!WorldChests.convert(level, poorChest) && level.getBlockState(poor).is(Blocks.CHEST), "a dungeon's chest stays a chest");
+            h.assertTrue(!WorldChests.convert(level, trapChest) && level.getBlockState(trap).is(Blocks.TRAPPED_CHEST), "a trapped chest stays somebody's trap");
+            GradedChestBlockEntity c = Chests.at(level, rich);
+            h.assertTrue(c != null && c.grade() == Grade.GILDED && c.table.equals(endCity.toString()) && c.seed == 41L, "Gilded, with its own table and seed kept");
+            Chests.use(p, rich);
+            Stash share = c.stash(p.getUUID());
+            h.assertTrue(share != null && share.left() >= 2 && share.prize() >= 0, "it pays its own table to each player, with a prize of ours");
+            h.succeed();
+        });
+
+        // the stowaway (SPEC §73.8): a chest of vanilla's can carry one thing of ours on top of its own; a graded chest's own roll takes nothing on
+        AwakenTests.register("loot_stowaway", 40, h -> {
+            ServerLevel level = h.getLevel();
+            Identifier dungeon = Identifier.withDefaultNamespace("chests/simple_dungeon");
+            h.assertTrue(PackTables.gradeOf(dungeon) == 2, "a dungeon's chest is listed Banded");
+            LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, dungeon));
+            LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(h.absolutePos(BlockPos.ZERO))).create(LootContextParamSets.CHEST);
+            RandomSource r = RandomSource.create(0x570AAL);
+            Item essence = dev.awaken.core.api.CoreApi.ESSENCE_SHARD.get(), fitting = LootContent.FITTING.get();
+            int n = 600, withEssence = 0, withFitting = 0;
+            for (int i = 0; i < n; i++) {
+                boolean e = false, f = false;
+                for (ItemStack s : table.getRandomItems(params, r)) {
+                    e |= s.is(essence);
+                    f |= s.is(fitting);
+                }
+                if (e) withEssence++;
+                if (f) withFitting++;
+            }
+            h.assertTrue(withEssence > n * 38 / 100 && withEssence < n * 62 / 100, "essence stows away in about half of a Banded chest's rolls: " + withEssence + " of " + n);
+            h.assertTrue(withFitting >= 8 && withFitting <= 70, "a Fitting in about one of twenty: " + withFitting + " of " + n);
+            int quiet = PackTables.quietly(() -> {
+                int k = 0;
+                for (int i = 0; i < 200; i++) for (ItemStack s : table.getRandomItems(params, r)) if (s.is(essence) || s.is(fitting)) k++;
+                return k;
+            });
+            h.assertTrue(quiet == 0, "a graded chest's own roll of the table takes nothing on: " + quiet);
+            h.succeed();
+        });
     }
 
     /** Paints a floor into nothing and counts what stands where its caches are: graded chests, old caches. */

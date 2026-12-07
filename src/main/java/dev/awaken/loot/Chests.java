@@ -234,9 +234,11 @@ public final class Chests implements LootApi.Hooks {
         } else {
             Identifier tid = c.table.isEmpty() ? null : Identifier.tryParse(c.table);
             if (tid != null) {
-                LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, tid));
-                List<ItemStack> rolled = table.getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(c.getBlockPos()))
-                        .withParameter(LootContextParams.THIS_ENTITY, p).withLuck(p.getLuck()).create(LootContextParamSets.CHEST), r);
+                // another mod's table we mend or temper pays ours of its grade (SPEC §73.8); the chest adds its own essence and prize
+                LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, PackTables.paying(tid)));
+                LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(c.getBlockPos()))
+                        .withParameter(LootContextParams.THIS_ENTITY, p).withLuck(p.getLuck()).create(LootContextParamSets.CHEST);
+                List<ItemStack> rolled = PackTables.quietly(() -> table.getRandomItems(params, r));
                 for (ItemStack s : rolled) add(items, s);
             }
             for (ItemStack s : Prizes.worldStacks(g, c.rank, r)) add(items, s);
@@ -654,6 +656,17 @@ public final class Chests implements LootApi.Hooks {
     @Override
     public boolean worldChests() {
         return WorldChests.on();
+    }
+
+    @Override
+    public int gradeOf(Identifier table) {
+        WorldChests.Rule ours = table.getNamespace().equals(dev.awaken.Awaken.MODID) ? WorldChests.ruleOf(table) : null;
+        return ours != null ? ours.grade() : PackTables.gradeOf(table);
+    }
+
+    @Override
+    public java.util.Set<Identifier> promotedTables() {
+        return PackTables.promotedTables();
     }
 
     @Override

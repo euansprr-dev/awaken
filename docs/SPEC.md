@@ -28287,7 +28287,8 @@ into a graded chest when its land loads (`WorldChests`), so every place is cover
 
 - **What it holds**, each player their own: one roll of its table as a chest's, the grade's own essence and Core Shards
   (`Prizes.worldStacks`; a Worn chest is never empty), and the grade's prize (73.5) at the land's rank: the region's
-  where the land is mapped (`RegionMap`), B elsewhere (the Halo). Taken things go to your pockets; what you leave stays
+  where the land is mapped (`RegionMap`), C in the Nether, A in the End, B anywhere else (the Halo)
+  (`WorldChests.rankAt`). Taken things go to your pockets; what you leave stays
   in the chest and is yours there for good. Nothing fetches it, so it is not listed in `loot_record`.
 - **Deeds** (`LootApi.deed`, `LootApi.Deed`): the chest names one; the place that owns it says whether it is done, and
   the line the chest answers with. A place's deed, once done for anyone, is done (`deedDone` on the chest). A personal
@@ -28316,8 +28317,9 @@ into a graded chest when its land loads (`WorldChests`), so every place is cover
   (by key) are unchanged.
 - **The Veil.** Spirit Sight shows a graded chest hidden under the ground as it showed a hidden unopened chest.
 - **Lootr** must skip every table of mod id `awaken` and the gate dimensions, or it and this look both want the same
-  chest. Whichever comes first, the other finds nothing to do, since a Lootr chest is still a loot container with our
-  table and converts as well; skipping us only saves it the work.
+  chest (the variety mods' `LootrBridge` tells it so). Whichever comes first keeps the chest: Lootr leaves a graded
+  chest alone, and this look leaves a chest of Lootr's alone, because a Lootr chest keeps its table for good and
+  nothing says whether anyone has opened it. Either way each player has their own share.
 - **The census.** `/awaken loot census [chunks]` makes a square of land round you, two chunks a tick, and counts its
   chests by grade and by table, and the plain chests left by table, with a travel estimate (a strip 96 blocks wide at
   6 blocks a second). `AWAKEN_LOOT_CENSUS=<chunks>` on a dedicated dev server counts round the world's spawn into its
@@ -28350,3 +28352,73 @@ its Mark ("Ember's Bite Guard"), and its tooltip says what the Mark does and how
 - **Tasks**: holding your first Fitting shows "Fit your Fitting to a weapon you forged" until one is fitted.
 
 Test: `loot_fitting_fits`.
+
+### 73.8 The pack's chests (Stage 4; `lootPackTables`)
+
+Vanilla's chests and the other mods' are graded by a list, and three things follow from a grade: the broken and the
+too-rich ones pay a table of ours, any chest can carry one thing of ours, and the rich ones take our look.
+
+- **The list** is `data/awaken/loot/pack_tables.json` (`schemaVersion` 1), written by
+  `python3 -I tools/loot/pack_tables.py rolled.json` from the offline audit (`tools/loot/roll.py`: every table of
+  vanilla and the pack opened 4,000 times). It holds ids, grades and treatments only; nothing of another mod's files
+  is copied. It is read at every data load (`PackTables.load`), every pack's copy with the lowest first, so a data
+  pack on top can grade a table again or add its own. Run the two tools again when the pack's mods change.
+  An entry: `grade` 1 to 5, `treat` (`keep` when left out, `mend`, `temper`), `theme` (`land`, `nether`, `sea`: which
+  table of ours pays in its place), `loose` (rolled by something that is not a chest, a vault: never a stowaway, a
+  prize or our look), `pack` (a pack mod's table in Minecraft's own namespace, so only there when that mod is).
+- **A grade is what the table really pays**, counted in rough emeralds (the worth of each thing is in the tool; a
+  diamond 8, a diamond piece 36, a netherite ingot 80): Worn under 12, Banded 12 to 40, Gilded 40 to 140, Horned from
+  140. Nothing of another mod's is Crowned. Today's 311 tables: 194 Worn (village houses, most mod houses), 76 Banded
+  (dungeon, mineshaft, pyramid, shipwreck, jungle temple, stronghold), 36 Gilded (ancient city, the bastion's other
+  chests, woodland mansion, end city, buried treasure), 5 Horned (bastion treasure and Moog's Nether's four treasure
+  rooms).
+- **Keep** (237 tables): the table pays what its mod wrote.
+- **Mend** (61): a table still in 1.21's grammar, which 26.3 rolls as single plain items with every chance passing
+  (73.1): Formations Overworld's 34, Moog's Nether Structures' 20 chest tables and its 4 vault tables, BetterNether's
+  3. It pays our table of its grade and theme instead. Moog's Nether's eight trial spawner reward tables are left: a
+  key or one consumable is what they were written to pay. (The plan counted 69 with those.)
+- **Temper** (13): another mod's chest that hands out diamond or netherite gear, 0.45 pieces a chest or more with
+  netherite counted in: `mvs:rare`, `mvs:ocean_tower/treasure`, `mvs:red_tower/treasure`, `mbs:higher_quality_loot`,
+  `mbs:base_nether_tower`, `mos:ships/sunken_captain`, `mos:ships/travel_ship_captain`, `mos:houses/atlantis_rare`,
+  `mos:houses/atlantis_ultra_rare`, `mos:temple/ocean_temple_treasure`, `graveyard:chests/large_loot`,
+  `graveyard:chests/great_crypt_loot`, `betternether:chests/wither_tower`. Each is Gilded and pays our Gilded table,
+  so it holds a prize of ours and not a kit. Never Horned: how often such a place stands is not known offline, and a
+  Horned chest is an event (the plan said Gilded or Horned; decided while building). Vanilla's own chests, Alex's
+  Caves' and Dungeons and Taverns' are never tempered (plan 2.3).
+- **Our graded tables**: `awaken:graded/<grade>_<theme>`, fifteen, written in 26.3's grammar by
+  `tools/loot/graded_tables.py`. Materials of the land, the Nether or the sea, never gear: the forge makes power, and
+  a chest's named things are its prize. Stacks: Worn 2 to 3, Banded 3 to 4 (a rare one in ten), Gilded 4 to 6, Horned
+  6 to 7, Crowned 7 to 10. Diamonds from the rare pool only; netherite scrap from Gilded in the Nether, ancient debris
+  and a heart of the sea from Horned.
+- **How a table is changed**: one NeoForge loot modifier, `awaken:pack_tables` (`PackLoot`,
+  `data/awaken/loot_modifiers/pack_tables.json`). NeoForge hands it every table's loot once the table has rolled;
+  it looks the table's id up in the list and returns at once for our own tables and for anything that is not a
+  chest's. A table in the old grammar still loads under its own id, which is why it can be mended this way; a table
+  that fails to load at all rolls as `minecraft:empty` and cannot.
+- **The stowaway.** A chest's roll of any listed table that is not `loose`, and of any table nobody listed that is of
+  the chest type with "chest" in its path (it counts as Worn), can carry one thing of ours on top of its own:
+  essence shards in 40, 50, 60, 70 of a hundred chests by grade (Worn 1 to 2 shards, Banded 2 to 3, Gilded 3 to 4,
+  Horned 4 to 5), and a Fitting in 2, 5, 10, 15 of a hundred (never beside a prize, and none with `lootFittings` off).
+- **The rich ones take our look.** A plain single chest whose table is Gilded or better becomes a graded chest when
+  its land loads, by the same look as our own places' chests (73.6): same place and facing, its table and seed kept.
+  A trapped chest (somebody's trap), a barrel, a double chest, a chest under water and a chest Lootr already made its
+  own stay as they are. The graded chest pays each player one roll of the table (its own where we keep it, ours where
+  we mend or temper it; nothing stows away in it), then the grade's essence and Core Shards and the grade's prize
+  (73.5) at the land's rank: C in the Nether, A in the End. A Horned one is guarded (73.6).
+- **Where a mended or tempered chest could not take our look** and is Gilded or better, the modifier pays our table
+  and, when a player opens it, the grade's prize as well (in the left half only of a double chest).
+- **Lootr** stays for every other chest. It should be told to skip the tables whose chests take our look:
+  `LootApi.promotedTables()` names them (for the variety mods' `LootrBridge`, which already has it skip mod id
+  `awaken`). Until it is told, whichever comes first keeps the chest and each player has their own share either way.
+  Whether Lootr's own roll passes through loot modifiers was not checked; if it does not, its chests are not mended.
+- **Existing worlds.** An unopened chest in old land is mended or tempered when it is first opened and takes our look
+  when its chunk next loads. A chest somebody opened has no table left and stays as it was.
+- **With the switch off** nothing is mended, tempered, stowed or changed in look; a chest that already took our look
+  stays and pays its own table.
+- `LootApi.gradeOf(table)` answers for any table, ours (73.6) or the list's; 0 for one nobody graded.
+  `/awaken loot roll <table> [times]` says how a table is listed and what it pays with all of this applied.
+
+Tests: `loot_pack_tables` (the list loads; every listed table is there when its mod is, and every table of ours that
+pays for one; our graded tables pay more with the grade; a table named for mending pays ours with a prize for whoever
+opens it; an end city's chest takes our look, a dungeon's and a trapped one stay), `loot_stowaway` (essence in about
+half of a dungeon chest's rolls and a Fitting in about one of twenty; none in a graded chest's own roll).
