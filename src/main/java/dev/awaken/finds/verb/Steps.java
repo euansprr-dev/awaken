@@ -31,6 +31,12 @@ public final class Steps implements Script {
 
     @Override public int length() { return links.length; }
 
+    @Override public boolean bareHand(Ctx c, String part) {
+        if (c.stage() != links.length - 1) return false;
+        Script s = now(c);
+        return s != null && s.bareHand(c, part);
+    }
+
     @Override public void wake(Ctx c) {
         for (int i = 0; i < links.length; i++) {
             c.slot = i;

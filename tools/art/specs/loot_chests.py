@@ -425,6 +425,9 @@ def content():
         "item.awaken.loot_shard": "Seal Shard",
         "awaken.loot.sealed.vault": "Set its runes right first.",
         "awaken.loot.sealed.fight": "Win this room's fight first.",
+        "awaken.loot.sealed.guarded": "Something near still guards it.",
+        "awaken.loot.sealed.climb": "It opens to a climb.",
+        "awaken.loot.sealed.place": "It opens when this place is finished.",
         "awaken.loot.pockets_full": "Your pockets are full. The rest stays in the chest.",
         "awaken.loot.fitting.how": "Fit it to a weapon you forged, at the War Anvil.",
     }

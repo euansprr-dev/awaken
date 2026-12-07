@@ -88,7 +88,27 @@ public final class Chests implements LootApi.Hooks {
         if (!level.isLoaded(pos) || !(level.getBlockState(pos).getBlock() instanceof GradedChestBlock)) return null;
         // a chest set by section has no block entity until somebody asks
         BlockEntity be = level.getChunkAt(pos).getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
-        return be instanceof GradedChestBlockEntity c ? c : null;
+        if (!(be instanceof GradedChestBlockEntity c)) return null;
+        if (c.source.isEmpty()) resolve(level, c, false);
+        return c;
+    }
+
+    /**
+     * A chest built into the land carries nothing until somebody comes to it: the place that built it says what it
+     * holds (a monument's heart). While no place answers (its heart may not be loaded yet) it counts as a chest of the
+     * land's rank, guarded if it is a great one, and is asked again; once somebody uses it that is what it is for good
+     * (SPEC §73.6).
+     */
+    private static void resolve(ServerLevel level, GradedChestBlockEntity c, boolean forGood) {
+        if (LootApi.sideOf(level) != null) return;
+        LootApi.Setup s = LootApi.setupAt(level, c.getBlockPos());
+        if (s != null) {
+            c.setUp(WORLD, s.table(), 0, s.rank(), s.theme(), s.deed());
+            return;
+        }
+        c.rank = WorldChests.rankAt(level, c.getBlockPos());
+        c.deed = c.grade().level >= 4 ? Deeds.GUARDED : "";
+        if (forGood) c.setUp(WORLD, "", 0, c.rank, "", c.deed);
     }
 
     static LootRecord record(ServerPlayer p) {
@@ -111,6 +131,7 @@ public final class Chests implements LootApi.Hooks {
         ServerLevel level = p.level();
         GradedChestBlockEntity c = at(level, pos);
         if (c == null || p.isSpectator()) return;
+        if (c.source.isEmpty()) resolve(level, c, true);
         Opening o = OPENING.get(p.getUUID());
         if (o != null) {
             if (o.pos().equals(pos)) finish(p, pos); // use again: straight to the prize
@@ -149,6 +170,8 @@ public final class Chests implements LootApi.Hooks {
             commit(p, c, share);
             level.playSound(null, pos, (g.great() ? LootContent.SND_LID : LootContent.SND_OPEN).get(), SoundSource.BLOCKS, 0.8F, 1F);
             if (share.prize() >= 0) level.playSound(null, pos, LootContent.SND_PRIZE.get(), SoundSource.BLOCKS, 1F, 1F);
+        } else {
+            lateInner(p, c);
         }
         show(p, c);
     }
@@ -181,7 +204,7 @@ public final class Chests implements LootApi.Hooks {
     private static @Nullable Component sealed(ServerPlayer p, GradedChestBlockEntity c) {
         LootApi.Side side = LootApi.sideOf(p.level());
         if (side != null && !HOARD.equals(c.source)) return side.sealed(p, c.getBlockPos(), c.grade().level);
-        return c.deed.isEmpty() || c.deedDone ? null : Deeds.sealed(p, c);
+        return Deeds.sealed(p, c);
     }
 
     /** This player's share, from the chest's seed and their id alone: the same however often it is asked. */
@@ -219,6 +242,10 @@ public final class Chests implements LootApi.Hooks {
             for (ItemStack s : Prizes.worldStacks(g, c.rank, r)) add(items, s);
         }
         List<ItemStack> prizes = new ArrayList<>(Prizes.roll(p, g, rank, theme, r));
+        // an inner prize that opens to them now comes first: it is the better one, and the one shown
+        boolean hadInner = owed != null && owed.inner();
+        int inner = hadInner ? 0 : innerGrade(p, c);
+        if (inner > 0) prizes.addAll(0, Prizes.roll(p, Grade.of(inner), rank, theme, innerRandom(p, c)));
         prizes.removeIf(ItemStack::isEmpty);
         int room = PLACES - prizes.size();
         if (items.size() > room) items.subList(room, items.size()).clear();
@@ -226,7 +253,63 @@ public final class Chests implements LootApi.Hooks {
             if (prize < 0) prize = items.size();
             items.add(s);
         }
-        return new Stash(items, prize, true);
+        return new Stash(items, prize, true, hadInner || inner > 0);
+    }
+
+    /** The grade of the inner prize this chest's deed opens to this player now (0: none, or no such deed). */
+    private static int innerGrade(ServerPlayer p, GradedChestBlockEntity c) {
+        if (c.deed.isEmpty() || LootApi.sideOf(p.level()) != null) return 0;
+        LootApi.Deed d = LootApi.deedOf(c.deed);
+        return d == null ? 0 : Math.max(0, Math.min(5, d.inner(p, p.level(), c.getBlockPos())));
+    }
+
+    private static RandomSource innerRandom(ServerPlayer p, GradedChestBlockEntity c) {
+        UUID id = p.getUUID();
+        return RandomSource.create(c.seedOr() * 31 + 0x1AAE5 ^ id.getMostSignificantBits() ^ id.getLeastSignificantBits() * 31);
+    }
+
+    /**
+     * Coming back to a chest already opened, when its inner prize opens to them only now (they built their way up the
+     * first time and took the line the second): it is added to what is left, and it is the prize.
+     */
+    private static void lateInner(ServerPlayer p, GradedChestBlockEntity c) {
+        Stash s = c.stash(p.getUUID());
+        if (!opened(s) || s.inner()) return;
+        int inner = innerGrade(p, c);
+        if (inner <= 0) return;
+        List<ItemStack> prizes = new ArrayList<>(Prizes.roll(p, Grade.of(inner), Prizes.RANKS[Math.max(0, Math.min(5, c.rank))], c.theme, innerRandom(p, c)));
+        prizes.removeIf(ItemStack::isEmpty);
+        List<ItemStack> items = new ArrayList<>(s.items());
+        int prize = s.prize() >= 0 && s.prize() < items.size() && !items.get(s.prize()).isEmpty() ? s.prize() : -1, first = -1;
+        for (ItemStack st : prizes) {
+            int at = -1;
+            for (int i = 0; at < 0 && i < items.size(); i++) if (items.get(i).isEmpty()) at = i;
+            if (at < 0 && items.size() >= PLACES) break;
+            if (at < 0) {
+                at = items.size();
+                items.add(st);
+            } else {
+                items.set(at, st);
+            }
+            if (first < 0) first = at;
+        }
+        if (first < 0) return;
+        ServerLevel level = p.level();
+        c.put(p.getUUID(), new Stash(items, prize >= 0 ? prize : first, true, true));
+        remembered(p, level, c);
+        given(p, c);
+        level.playSound(null, c.getBlockPos(), LootContent.SND_PRIZE.get(), SoundSource.BLOCKS, 1F, 1F);
+        light(level, c.getBlockPos(), Grade.of(inner), FxKind.NOVA, 1.2, 0.7, 8);
+    }
+
+    private static void given(ServerPlayer p, GradedChestBlockEntity c) {
+        LootApi.Deed d = LootApi.deedOf(c.deed);
+        if (d != null) d.innerGiven(p, p.level(), c.getBlockPos());
+    }
+
+    /** In a place that carries things out (a gate), a chest holding something of theirs is remembered, to be fetched on the way out. */
+    private static void remembered(ServerPlayer p, ServerLevel level, GradedChestBlockEntity c) {
+        if (LootApi.sideOf(level) != null) remember(p, key(level, c.getBlockPos()));
     }
 
     /** Adds a stack to a share, topping up a matching one first, so a share reads as few full places as it can. */
@@ -245,13 +328,13 @@ public final class Chests implements LootApi.Hooks {
 
     private static void commit(ServerPlayer p, GradedChestBlockEntity c, Stash stash) {
         ServerLevel level = p.level();
+        Stash before = c.stash(p.getUUID());
         c.put(p.getUUID(), stash);
-        LootRecord rec = record(p).sawOne(c.grade(), HOARD.equals(c.source));
-        List<String> open = new ArrayList<>(rec.open());
-        String k = key(level, c.getBlockPos());
-        if (stash.left() > 0 && !open.contains(k)) open.add(k);
-        p.setData(LootContent.RECORD, rec.withOpen(open));
+        if (stash.inner() && (before == null || !before.inner())) given(p, c);
+        p.setData(LootContent.RECORD, record(p).sawOne(c.grade(), HOARD.equals(c.source)));
         LootApi.Side side = LootApi.sideOf(level);
+        // out in the world what you leave stays in the chest; nothing fetches it, so nothing is listed
+        if (side != null && stash.left() > 0) remember(p, key(level, c.getBlockPos()));
         if (side != null) side.opened(p, c.getBlockPos());
         for (ServerPlayer other : level.players()) {
             if (other.distanceToSqr(Vec3.atCenterOf(c.getBlockPos())) < 48 * 48) state(other, c);
@@ -561,6 +644,18 @@ public final class Chests implements LootApi.Hooks {
     public void gateCleared(ServerPlayer p, int hoardGrade) {
         LootRecord rec = record(p);
         p.setData(LootContent.RECORD, rec.gateCleared(Math.max(rec.runBest(), hoardGrade)));
+    }
+
+    @Override
+    public boolean worldChests() {
+        return WorldChests.on();
+    }
+
+    @Override
+    public boolean open(ServerPlayer p, BlockPos pos) {
+        if (at(p.level(), pos) == null) return false;
+        use(p, pos);
+        return true;
     }
 
     @Override

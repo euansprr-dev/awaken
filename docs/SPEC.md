@@ -28239,7 +28239,7 @@ Core 5 percent to Gilded, 15 Horned, 30 Crowned.
 - **Tasks** (`LootGoals`): "Open a gilded chest", "Open a Gate Lord's hoard", and from Stage 3 "Fit your Fitting to a
   weapon you forged". No lists of chests to tick off.
 - **Commands**: `/awaken loot chest <grade> [table]`, `hoard <grade>`, `give fitting [mark]`, `give prize <grade>`,
-  `roll <table> [times]`, `record [reset]`.
+  `roll <table> [times]`, `census [chunks]` (73.6), `record [reset]`.
 
 ### 73.5 Prizes
 
@@ -28263,3 +28263,65 @@ Found gives identity: a prize is something no forge makes. A prize never raises 
 Tests, one per mechanism: `loot_grammar`, `loot_chest_per_player`, `loot_take_one_and_all`, `loot_left_fetched_on_exit`,
 `loot_lost_on_death`, `loot_reopen_same_after_relog`, `loot_sealed_until_deed`, `loot_moment_breaks_on_hit`,
 `loot_pity_horned` (the quiet rules and the odds), `loot_gate_chest`, `loot_screen_fits`.
+
+### 73.6 The world's chests (Stage 2; `lootWorldChests`)
+
+Our places out in the world set plain chests with a loot table of ours. They keep doing so; the loot module turns each
+into a graded chest when its land loads (`WorldChests`), so every place is covered by one rule and old land changes too.
+
+- **The look.** A chunk that loads with block entities in it is queued; six queued chunks a tick are looked at. A chest
+  (any loot container) that still has its loot table, when that table has a rule, becomes a graded chest in the same
+  place, facing as it did, keeping the table and its seed. A chest somebody already opened has no table left and stays
+  what it was. Double chests and chests under water stay too. Nothing is stamped on the chunk: a second look finds
+  nothing left to change, and a stamp would write every chunk of the world out again. (The plan had a stamp.)
+- **Grade by table** (`WorldChests.OURS`; a table of ours under `chests/` that is not listed: Worn, one in four Banded):
+
+| Table | Grade | Sealed by |
+|---|---|---|
+| `chests/landmark_outer` | Worn, three in ten Banded | |
+| `chests/living/secret_0..5` | Worn, Worn, Banded, Banded, Gilded, Gilded (rank from the table) | |
+| `chests/precursor_spawn_antechamber` | Banded | |
+| `chests/delve/grotto_cache`, `chests/precursor_vault`, `precursor_spawn_vault`, `precursor_monolith`, `precursor_ocean` | Gilded | |
+| `chests/precursor_spire`, `chests/precursor_sky` (a Tether Spire's crown, a sky platform, a hero tree's crown) | Gilded | `climb` |
+| `chests/halo_cache` | Horned | `guarded` |
+
+- **What it holds**, each player their own: one roll of its table as a chest's, the grade's own essence and Core Shards
+  (`Prizes.worldStacks`; a Worn chest is never empty), and the grade's prize (73.5) at the land's rank: the region's
+  where the land is mapped (`RegionMap`), B elsewhere (the Halo). Taken things go to your pockets; what you leave stays
+  in the chest and is yours there for good. Nothing fetches it, so it is not listed in `loot_record`.
+- **Deeds** (`LootApi.deed`, `LootApi.Deed`): the chest names one; the place that owns it says whether it is done, and
+  the line the chest answers with. A place's deed, once done for anyone, is done (`deedDone` on the chest). A personal
+  deed is asked of each player every time.
+  - `guarded` (ours, personal): nothing hostile and alive within 12 blocks. "Sealed. Something near still guards it."
+    A Horned or Crowned chest with no deed of its own is guarded, so a great chest is always sealed by something.
+  - `climb` (the wilds', `Caches.registerDeed`, personal): the climb cache's inner seal, kept as it was (SPEC §17.29).
+    Shut to whoever built their way up ("Sealed. It opens to a climb."); open to whoever got there by moving. Its
+    **inner prize**, a Horned chest's, is for a climber the line carried (rope or wings): in their share at once when
+    the line carried them the first time, added to what is left when they come back by the line later, once per
+    climber (`Stash.inner`). It shows the wilds' unsealing, and keeps the climb's promise, as before.
+  - `find` (the finds', `Reward.registerHeart`): a monument's heart, below.
+- **A monument's heart.** In land made with the switch on, the seal on a monument's plinth (the part `prize`) is a
+  graded chest: Gilded for a family's tiers 1 to 3, Horned for 4 and 5, and one monument in twelve of those more than
+  3,000 blocks from the world's middle Crowned (`Mon.heartGrade`, from the site's seed). It is built as a bare block;
+  the first time somebody comes to it the finds answer for it (`LootApi.place`): its table is the monument's hoard
+  (`finds/hoard_<rank>`), its rank the monument's, its deed `find`. It is sealed ("Sealed. It opens when this place is
+  finished.") until the monument's work is done, or until all that is left is to reach out for the prize: then the
+  label says "Yours to open", and the hand that finishes the monument opens the chest in the same reach. The hoard is
+  no longer thrown at your feet there; the relic, the Journal and the level are given as before. A monument made
+  before keeps its seal and pays as it did. While no place answers for a bare chest (its heart is not loaded yet) it
+  counts as a chest of the land's rank, guarded if great, and is asked again until somebody uses it.
+- **Small finds keep their own caches** (a drawer, a nest, a bundle, a cap stone). They throw their things out as
+  they did, each player once, from tables that now pay what they were written to pay (73.1). They are scenes with
+  their own way of opening, not chests. (The plan listed them as Worn or Banded; decided while building.) Left chests
+  (by key) are unchanged.
+- **The Veil.** Spirit Sight shows a graded chest hidden under the ground as it showed a hidden unopened chest.
+- **Lootr** must skip every table of mod id `awaken` and the gate dimensions, or it and this look both want the same
+  chest. Whichever comes first, the other finds nothing to do, since a Lootr chest is still a loot container with our
+  table and converts as well; skipping us only saves it the work.
+- **The census.** `/awaken loot census [chunks]` makes a square of land round you, two chunks a tick, and counts its
+  chests by grade and by table, and the plain chests left by table, with a travel estimate (a strip 96 blocks wide at
+  6 blocks a second). `AWAKEN_LOOT_CENSUS=<chunks>` on a dedicated dev server counts round the world's spawn into its
+  log (`[loot] census`) and stops.
+
+Tests: `loot_world_chest_converts` (converts, keeps table and seed, leaves an opened chest, nothing spills, guarded,
+pockets), `loot_place_and_inner_prize`.

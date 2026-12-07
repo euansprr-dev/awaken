@@ -37,5 +37,8 @@
   "subtitles.awaken.loot.prize": "A prize rises",
   "subtitles.awaken.loot.take": "Loot stowed",
   "subtitles.awaken.loot.hoard": "A hoard rises",
-  "subtitles.awaken.loot.hum": "A chest hums"
+  "subtitles.awaken.loot.hum": "A chest hums",
+  "awaken.loot.sealed.guarded": "Something near still guards it.",
+  "awaken.loot.sealed.climb": "It opens to a climb.",
+  "awaken.loot.sealed.place": "It opens when this place is finished."
 }

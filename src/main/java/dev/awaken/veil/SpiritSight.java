@@ -221,6 +221,9 @@ public final class SpiritSight {
                 secret = p.getY() < surface - 3
                         && !level.structureManager().getStructureWithPieceAt(p, net.minecraft.tags.StructureTags.VILLAGE).isValid();
                 if (secret) VeilGates.considerRift(level, p);
+            } else if (dev.awaken.core.api.LootApi.isChest(be.getBlockState())) {
+                // a hidden chest of ours, graded (SPEC §73.6): whether it is opened is each player's own, so it stays a secret
+                secret = p.getY() < chunk.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX() & 15, p.getZ() & 15) - 3;
             }
             if (secret && filter.allowed(p)) out.add(p.asLong());
         }

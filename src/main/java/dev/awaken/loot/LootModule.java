@@ -20,6 +20,7 @@ public final class LootModule {
         LootContent.register(modBus);
         modBus.addListener(LootNet::register);
         LootApi.install(Chests.INSTANCE);
+        Deeds.register();
         LootGoals.register();
         LootCommands.register();
         var bus = NeoForge.EVENT_BUS;
@@ -28,7 +29,15 @@ public final class LootModule {
             if (e.getEntity() instanceof ServerPlayer p && e.getInflictedDamage() > 0) Chests.hit(p);
         });
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Chests.gone(e.getEntity()));
-        bus.addListener((ServerStoppedEvent e) -> Chests.resetAll());
+        bus.addListener((ServerStoppedEvent e) -> {
+            Chests.resetAll();
+            WorldChests.reset();
+            Census.reset();
+        });
+        // the world's chests: an unopened chest of ours becomes a graded one when its land loads (SPEC §73.6)
+        bus.addListener(WorldChests::onLoad);
+        bus.addListener(WorldChests::tick);
+        bus.addListener(Census::tick);
         LootTests.register();
     }
 }

@@ -56,6 +56,71 @@ public final class LootApi {
         default long seed(ServerPlayer player, BlockPos pos) { return 0; }
     }
 
+    /**
+     * What must be done before a chest out in the world opens (SPEC §73.6). The chest names its deed; whoever owns the
+     * place registers how it is checked and what the chest says while it is sealed.
+     */
+    public interface Deed {
+        /** Whether it is done for this player at this chest, asked when they look at it and when they try it. */
+        boolean done(ServerPlayer player, ServerLevel level, BlockPos pos);
+
+        /** The chest's line while it is sealed: "Sealed. Something near still guards it." */
+        Component line();
+
+        /** True: asked of each player every time (how they came here). False: once done for anyone, the chest stays open to all. */
+        default boolean personal() { return false; }
+
+        /**
+         * The grade of an inner prize this chest gives this player now, beside its own (0: none). Asked each time they
+         * open it until it has given them one: a climb cache's inner seal opens only to whoever the line carried.
+         */
+        default int inner(ServerPlayer player, ServerLevel level, BlockPos pos) { return 0; }
+
+        default void innerGiven(ServerPlayer player, ServerLevel level, BlockPos pos) {}
+    }
+
+    /** What a chest that was built into the land holds: its loot table ("" for none), the place's rank 0 E to 5 S, a theme hint, its deed ("" for none). */
+    public record Setup(String table, int rank, String theme, String deed) {}
+
+    /** A place that builds graded chests into its land (a monument's heart) and answers for one the first time somebody comes to it. */
+    public interface Place {
+        @Nullable Setup at(ServerLevel level, BlockPos pos);
+    }
+
+    private static final java.util.Map<String, Deed> DEEDS = new java.util.HashMap<>();
+    private static final List<Place> PLACES = new ArrayList<>();
+
+    public static void deed(String id, Deed deed) {
+        DEEDS.put(id, deed);
+    }
+
+    public static @Nullable Deed deedOf(String id) {
+        return DEEDS.get(id);
+    }
+
+    public static void place(Place place) {
+        PLACES.add(place);
+    }
+
+    /** What the place that built the chest at {@code pos} says it holds, or null when no place answers for it. */
+    public static @Nullable Setup setupAt(ServerLevel level, BlockPos pos) {
+        for (Place p : PLACES) {
+            Setup s = p.at(level, pos);
+            if (s != null) return s;
+        }
+        return null;
+    }
+
+    /** Whether new land gets graded chests built into it (the world chests' switch, SPEC §73.6). */
+    public static boolean worldChests() {
+        return hooks != null && hooks.worldChests();
+    }
+
+    /** The same as the player using the chest at {@code pos}: false when no graded chest stands there. */
+    public static boolean open(ServerPlayer player, BlockPos pos) {
+        return hooks != null && hooks.open(player, pos);
+    }
+
     public interface Hooks {
         BlockState chest(int grade, Direction facing);
 
@@ -82,6 +147,10 @@ public final class LootApi {
         void gateCleared(ServerPlayer player, int hoardGrade);
 
         ItemStack prize(ServerPlayer player, int grade, String rankLabel, String themeId, RandomSource random);
+
+        boolean worldChests();
+
+        boolean open(ServerPlayer player, BlockPos pos);
     }
 
     private static @Nullable Hooks hooks;

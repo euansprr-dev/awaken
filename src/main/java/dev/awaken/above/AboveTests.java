@@ -295,8 +295,9 @@ final class AboveTests {
             h.assertTrue(halo.getBlockState(HaloLayout.ARRIVAL.below()).isSolid(), "arrival floor generated");
             for (HaloLayout.Cache c : HaloLayout.CACHES) {
                 halo.getChunk(c.pos().getX() >> 4, c.pos().getZ() >> 4);
-                h.assertTrue(halo.getBlockEntity(c.pos()) instanceof net.minecraft.world.RandomizableContainer rc && rc.getLootTable() != null,
-                        "loot cache at " + c.pos());
+                // a plain chest with its table as it is made, or the graded chest it becomes once its land has loaded (SPEC §73.6)
+                h.assertTrue(halo.getBlockEntity(c.pos()) instanceof net.minecraft.world.RandomizableContainer rc && rc.getLootTable() != null
+                        || dev.awaken.core.api.LootApi.isChest(halo.getBlockState(c.pos())), "loot cache at " + c.pos());
             }
             BlockPos machine = new BlockPos(26, HaloLayout.FLOOR + 1, 26);
             halo.getChunk(machine.getX() >> 4, machine.getZ() >> 4);

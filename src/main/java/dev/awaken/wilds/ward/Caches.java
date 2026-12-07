@@ -40,6 +40,56 @@ public final class Caches {
     /** The best roll's table beside a cache's: "_best" on the end. */
     static final String BEST = "_best";
 
+    /** The inner prize a graded climb cache keeps behind its seal: a Horned chest's (SPEC §73.6). */
+    static final int INNER_GRADE = 4;
+
+    /**
+     * With the world's chests graded (SPEC §73.6) a climb cache is a Gilded chest that names this deed, and the same
+     * seal holds: it stays shut to whoever built their way up, and its inner prize opens once to each climber the line
+     * carried, on the visit the line carried them.
+     */
+    static void registerDeed() {
+        dev.awaken.core.api.LootApi.deed("climb", new dev.awaken.core.api.LootApi.Deed() {
+            private boolean sealedPlace(ServerPlayer p, ServerLevel level, BlockPos pos) {
+                if (!Wards.on() || !Wards.binds(p)) return false;
+                var ward = WardHooks.at(level, pos);
+                return ward.isPresent() && Wards.climb(ward.get());
+            }
+
+            @Override
+            public boolean done(ServerPlayer p, ServerLevel level, BlockPos pos) {
+                return !sealedPlace(p, level, pos) || ArrivalHooks.byMovement(p);
+            }
+
+            @Override
+            public Component line() {
+                return Component.translatable("awaken.loot.sealed.climb");
+            }
+
+            @Override
+            public boolean personal() {
+                return true;
+            }
+
+            @Override
+            public int inner(ServerPlayer p, ServerLevel level, BlockPos pos) {
+                if (!sealedPlace(p, level, pos)) return 0;
+                if (ArrivalHooks.byLine(p)) return INNER_GRADE;
+                if (Throttle.allow(p, "inner_seal", TELL_EVERY)) p.sendOverlayMessage(Component.translatable("awaken.wilds.cache.sealed"));
+                return 0;
+            }
+
+            @Override
+            public void innerGiven(ServerPlayer p, ServerLevel level, BlockPos pos) {
+                WardFx.play(level, WardFx.Kind.UNSEAL, pos, level.getBlockState(pos));
+                Signal.toast(p, Component.translatable("awaken.wilds.cache.unsealed"));
+                // the climb this site waited for is made: its promise is kept
+                WardHooks.at(level, pos).ifPresent(w -> Promises.kept(p, ClimbWard.promiseKey(w)));
+                DirectorLog.log(p, "wilds", "a graded climb cache's inner seal opens to the line at " + pos.toShortString());
+            }
+        });
+    }
+
     static void onUse(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getLevel() instanceof ServerLevel level)) return;
         // sneaking with something in hand never opens a chest: vanilla uses the item instead

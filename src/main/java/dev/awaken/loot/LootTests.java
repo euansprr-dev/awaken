@@ -59,6 +59,59 @@ final class LootTests {
         return c;
     }
 
+    /** While set, the test's level is a place that carries things out, like a gate: leftovers are listed and fetched. */
+    private static boolean carrying;
+
+    private static void carrying(Runnable body) {
+        carrying = true;
+        try {
+            body.run();
+        } finally {
+            carrying = false;
+        }
+    }
+
+    private static final LootApi.Side TEST_SIDE = new LootApi.Side() {
+        @Override
+        public boolean owns(ServerLevel level) {
+            return carrying;
+        }
+
+        @Override
+        public Component sealed(ServerPlayer player, BlockPos pos, int grade) {
+            return null;
+        }
+
+        @Override
+        public List<ItemStack> roll(ServerPlayer player, BlockPos pos, int grade, RandomSource random) {
+            List<ItemStack> out = new ArrayList<>();
+            out.add(new ItemStack(Blocks.COBBLESTONE, 3 + random.nextInt(5)));
+            out.add(new ItemStack(Blocks.OAK_PLANKS, 2 + random.nextInt(5)));
+            if (grade >= 3) out.add(new ItemStack(Blocks.IRON_BLOCK, 1 + random.nextInt(3)));
+            return out;
+        }
+
+        @Override
+        public String rankLabel(ServerPlayer player, BlockPos pos) {
+            return "E";
+        }
+
+        @Override
+        public String themeId(ServerPlayer player, BlockPos pos) {
+            return "";
+        }
+
+        @Override
+        public boolean give(ServerPlayer player, ItemStack stack) {
+            return player.getInventory().add(stack);
+        }
+
+        @Override
+        public LootApi.Carried carried(ServerPlayer player) {
+            return LootApi.Carried.NONE;
+        }
+    };
+
     /** A player beside the test's chests who wants no opening moment: a use opens at once. */
     private static ServerPlayer player(GameTestHelper h) {
         ServerPlayer p = h.makeMockServerPlayerInLevel();
@@ -88,6 +141,7 @@ final class LootTests {
     }
 
     static void register() {
+        LootApi.side(TEST_SIDE);
         // Stage 0 (SPEC §73.1): every loot table of ours is read by the game. One written in the old grammar is dropped
         // whole at load, so the chest it fills is empty: each file must be there as a table, and our chests must pay.
         AwakenTests.register("loot_grammar", 40, h -> {
@@ -136,20 +190,22 @@ final class LootTests {
 
         // each player's share of a chest is their own: one prize each, and one emptying it leaves the other's whole
         AwakenTests.register("loot_chest_per_player", 40, h -> {
-            GradedChestBlockEntity c = chest(h, 3, 0, "");
-            ServerPlayer a = player(h), b = player(h);
-            Chests.use(a, c.getBlockPos());
-            Chests.use(b, c.getBlockPos());
-            Stash sa = c.stash(a.getUUID()), sb = c.stash(b.getUUID());
-            h.assertTrue(sa != null && sb != null && sa.opened() && sb.opened(), "both have opened it");
-            h.assertTrue(sa.prize() >= 0 && !sa.items().get(sa.prize()).isEmpty() && sb.prize() >= 0 && !sb.items().get(sb.prize()).isEmpty(),
-                    "a Gilded chest holds a prize for each");
-            int left = sb.left();
-            take(a, c, LootNet.Ask.ALL, false);
-            h.assertTrue(c.stash(a.getUUID()).left() == 0, "one took everything of theirs");
-            h.assertTrue(c.stash(b.getUUID()).left() == left, "the other's share is untouched: " + c.stash(b.getUUID()).left() + " of " + left);
-            h.assertTrue(Chests.record(a).seen(Grade.GILDED) == 1 && Chests.record(a).open().isEmpty(), "the record counts the opening and lists nothing left");
-            h.assertTrue(Chests.record(b).open().size() == 1, "the other's leftovers are listed for the fetch");
+            carrying(() -> {
+                GradedChestBlockEntity c = chest(h, 3, 0, "");
+                ServerPlayer a = player(h), b = player(h);
+                Chests.use(a, c.getBlockPos());
+                Chests.use(b, c.getBlockPos());
+                Stash sa = c.stash(a.getUUID()), sb = c.stash(b.getUUID());
+                h.assertTrue(sa != null && sb != null && sa.opened() && sb.opened(), "both have opened it");
+                h.assertTrue(sa.prize() >= 0 && !sa.items().get(sa.prize()).isEmpty() && sb.prize() >= 0 && !sb.items().get(sb.prize()).isEmpty(),
+                        "a Gilded chest holds a prize for each");
+                int left = sb.left();
+                take(a, c, LootNet.Ask.ALL, false);
+                h.assertTrue(c.stash(a.getUUID()).left() == 0, "one took everything of theirs");
+                h.assertTrue(c.stash(b.getUUID()).left() == left, "the other's share is untouched: " + c.stash(b.getUUID()).left() + " of " + left);
+                h.assertTrue(Chests.record(a).seen(Grade.GILDED) == 1 && Chests.record(a).open().isEmpty(), "the record counts the opening and lists nothing left");
+                h.assertTrue(Chests.record(b).open().size() == 1, "the other's leftovers are listed for the fetch");
+            });
             h.succeed();
         });
 
@@ -180,45 +236,49 @@ final class LootTests {
 
         // what you leave in chests you opened comes with you when you walk out alive
         AwakenTests.register("loot_left_fetched_on_exit", 40, h -> {
-            GradedChestBlockEntity c = chest(h, 3, 0, ""), d = chest(h, 2, 2, "");
-            ServerPlayer p = player(h);
-            Chests.use(p, c.getBlockPos());
-            Chests.use(p, d.getBlockPos());
-            int inside = total(c.stash(p.getUUID()).items()) + total(d.stash(p.getUUID()).items());
-            h.assertTrue(Chests.record(p).open().size() == 2, "both chests are listed while they hold something");
-            List<ItemStack> fetched = LootApi.sweep(p, false);
-            h.assertTrue(total(fetched) == inside && inside > 0, "everything left is fetched: " + total(fetched) + " of " + inside);
-            h.assertTrue(c.stash(p.getUUID()).left() == 0 && d.stash(p.getUUID()).left() == 0 && Chests.record(p).open().isEmpty(), "and the chests are empty for them");
-            h.assertTrue(LootApi.sweep(p, false).isEmpty(), "nothing is fetched twice");
+            carrying(() -> {
+                GradedChestBlockEntity c = chest(h, 3, 0, ""), d = chest(h, 2, 2, "");
+                ServerPlayer p = player(h);
+                Chests.use(p, c.getBlockPos());
+                Chests.use(p, d.getBlockPos());
+                int inside = total(c.stash(p.getUUID()).items()) + total(d.stash(p.getUUID()).items());
+                h.assertTrue(Chests.record(p).open().size() == 2, "both chests are listed while they hold something");
+                List<ItemStack> fetched = LootApi.sweep(p, false);
+                h.assertTrue(total(fetched) == inside && inside > 0, "everything left is fetched: " + total(fetched) + " of " + inside);
+                h.assertTrue(c.stash(p.getUUID()).left() == 0 && d.stash(p.getUUID()).left() == 0 && Chests.record(p).open().isEmpty(), "and the chests are empty for them");
+                h.assertTrue(LootApi.sweep(p, false).isEmpty(), "nothing is fetched twice");
+            });
             h.succeed();
         });
 
         // dying loses what ordinary chests still held (Story keeps half); a Lord's hoard was won when the Lord fell
         AwakenTests.register("loot_lost_on_death", 40, h -> {
-            ServerLevel level = h.getLevel();
-            GradedChestBlockEntity c = chest(h, 2, 0, "");
-            ServerPlayer p = player(h);
-            BlockPos floor = h.absolutePos(new BlockPos(3, 0, 0));
-            level.setBlock(floor, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-            BlockPos hoardAt = LootApi.placeHoard(level, floor.above(), 3, 0, "");
-            h.assertTrue(hoardAt != null, "a hoard rises where there is room");
-            LootApi.owe(p, hoardAt, List.of(new ItemStack(Blocks.GOLD_BLOCK, 5)));
-            GradedChestBlockEntity hoard = Chests.at(level, hoardAt);
-            h.assertTrue(hoard.stash(p.getUUID()) != null && !hoard.stash(p.getUUID()).opened(), "its share is owed before it is opened");
-            Chests.use(p, c.getBlockPos());
-            h.assertTrue(c.stash(p.getUUID()).left() > 0, "the ordinary chest holds something");
-            List<ItemStack> kept = LootApi.forfeit(p);
-            int gold = 0;
-            for (ItemStack s : kept) if (s.is(Blocks.GOLD_BLOCK.asItem())) gold += s.getCount();
-            h.assertTrue(gold == 5, "the hoard's share comes back: " + kept);
-            h.assertTrue(kept.stream().anyMatch(s -> !s.is(Blocks.GOLD_BLOCK.asItem())), "with the prize it never showed");
-            h.assertTrue(c.stash(p.getUUID()).left() == 0 && hoard.stash(p.getUUID()).left() == 0, "the ordinary chest's leftovers are gone");
-            // Story: half of an ordinary chest's stacks
-            GradedChestBlockEntity e = chest(h, 4, 5, "");
-            Chests.use(p, e.getBlockPos());
-            int stacks = e.stash(p.getUUID()).left();
-            List<ItemStack> half = LootApi.sweep(p, true);
-            h.assertTrue(stacks >= 2 && half.size() == (stacks + 1) / 2, "Story keeps half the stacks: " + half.size() + " of " + stacks);
+            carrying(() -> {
+                ServerLevel level = h.getLevel();
+                GradedChestBlockEntity c = chest(h, 2, 0, "");
+                ServerPlayer p = player(h);
+                BlockPos floor = h.absolutePos(new BlockPos(3, 0, 0));
+                level.setBlock(floor, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                BlockPos hoardAt = LootApi.placeHoard(level, floor.above(), 3, 0, "");
+                h.assertTrue(hoardAt != null, "a hoard rises where there is room");
+                LootApi.owe(p, hoardAt, List.of(new ItemStack(Blocks.GOLD_BLOCK, 5)));
+                GradedChestBlockEntity hoard = Chests.at(level, hoardAt);
+                h.assertTrue(hoard.stash(p.getUUID()) != null && !hoard.stash(p.getUUID()).opened(), "its share is owed before it is opened");
+                Chests.use(p, c.getBlockPos());
+                h.assertTrue(c.stash(p.getUUID()).left() > 0, "the ordinary chest holds something");
+                List<ItemStack> kept = LootApi.forfeit(p);
+                int gold = 0;
+                for (ItemStack s : kept) if (s.is(Blocks.GOLD_BLOCK.asItem())) gold += s.getCount();
+                h.assertTrue(gold == 5, "the hoard's share comes back: " + kept);
+                h.assertTrue(kept.stream().anyMatch(s -> !s.is(Blocks.GOLD_BLOCK.asItem())), "with the prize it never showed");
+                h.assertTrue(c.stash(p.getUUID()).left() == 0 && hoard.stash(p.getUUID()).left() == 0, "the ordinary chest's leftovers are gone");
+                // Story: half of an ordinary chest's stacks
+                GradedChestBlockEntity e = chest(h, 4, 5, "");
+                Chests.use(p, e.getBlockPos());
+                int stacks = e.stash(p.getUUID()).left();
+                List<ItemStack> half = LootApi.sweep(p, true);
+                h.assertTrue(stacks >= 2 && half.size() == (stacks + 1) / 2, "Story keeps half the stacks: " + half.size() + " of " + stacks);
+            });
             h.succeed();
         });
 
@@ -247,9 +307,9 @@ final class LootTests {
         // a great chest out in the world stays shut until its place's deed is done; then it is done for everyone
         AwakenTests.register("loot_sealed_until_deed", 40, h -> {
             AtomicBoolean done = new AtomicBoolean();
-            Deeds.register("test_deed", new Deeds.Deed() {
+            LootApi.deed("test_deed", new LootApi.Deed() {
                 @Override
-                public boolean done(ServerPlayer player, GradedChestBlockEntity chest) {
+                public boolean done(ServerPlayer player, ServerLevel level, BlockPos pos) {
                     return done.get();
                 }
 
@@ -268,6 +328,100 @@ final class LootTests {
             done.set(false);
             Chests.use(q, c.getBlockPos());
             h.assertTrue(c.stash(q.getUUID()) != null, "and stays open for whoever comes after");
+            h.succeed();
+        });
+
+        // Stage 2 (SPEC §73.6): an unopened chest of ours becomes a graded chest that keeps its table; an opened one stays
+        AwakenTests.registerIsolated("loot_world_chest_converts", 40, h -> {
+            ServerLevel level = h.getLevel();
+            BlockPos at = h.absolutePos(new BlockPos(0, 1, 0)), used = h.absolutePos(new BlockPos(2, 1, 0));
+            AwakenTests.clearEntities(level, at.offset(-14, -4, -14), at.offset(14, 6, 14));
+            var table = ResourceKey.create(Registries.LOOT_TABLE, dev.awaken.Awaken.id("chests/halo_cache"));
+            for (BlockPos pos : List.of(at, used)) {
+                level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(pos, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS);
+            }
+            var fresh = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(at);
+            var opened = (net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity) level.getBlockEntity(used);
+            fresh.setLootTable(table, 77L);
+            opened.setItem(0, new ItemStack(Blocks.DIRT, 3)); // somebody has been here: no table left, their things inside
+            h.assertTrue(WorldChests.convert(level, fresh), "the unopened chest converts");
+            h.assertTrue(!WorldChests.convert(level, opened) && level.getBlockState(used).is(Blocks.CHEST) && opened.getItem(0).getCount() == 3,
+                    "a chest somebody opened stays as it is");
+            GradedChestBlockEntity c = Chests.at(level, at);
+            h.assertTrue(c != null && c.grade() == Grade.HORNED && level.getBlockState(at).getValue(GradedChestBlock.FACING) == Direction.EAST,
+                    "a halo cache becomes a Horned chest facing as it did");
+            h.assertTrue(c.table.equals("awaken:chests/halo_cache") && c.seed == 77L && Deeds.GUARDED.equals(c.deed), "it keeps its table and seed, and a great chest is guarded");
+            h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3)).isEmpty(), "nothing spills in the change");
+            // guarded: it stays shut while something hostile stands near, and opens when nothing does
+            ServerPlayer p = player(h), q = player(h);
+            var guard = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
+            Chests.use(p, at);
+            h.assertTrue(c.stash(p.getUUID()) == null, "guarded: sealed while a zombie stands near");
+            guard.discard();
+            Chests.use(p, at);
+            Chests.use(q, at);
+            Stash sp = c.stash(p.getUUID()), sq = c.stash(q.getUUID());
+            h.assertTrue(sp != null && sq != null && sp.left() >= 3 && sq.left() >= 3, "each player has a share of the table: " + (sp == null ? -1 : sp.left()));
+            h.assertTrue(sp.prize() >= 0 && sq.prize() >= 0, "and a Horned prize of their own");
+            h.assertTrue(Chests.record(p).open().isEmpty(), "out in the world what is left stays in the chest: nothing is listed for a fetch");
+            take(p, c, LootNet.Ask.ALL, false);
+            h.assertTrue(c.stash(p.getUUID()).left() == 0 && !p.getInventory().isEmpty(), "taken things go to the player's own pockets");
+            h.assertTrue(c.stash(q.getUUID()).left() == sq.left(), "and the other's share waits");
+            h.succeed();
+        });
+
+        // a place answers for a chest it built into its land; an inner prize opens only when its deed says so, once
+        AwakenTests.register("loot_place_and_inner_prize", 40, h -> {
+            ServerLevel level = h.getLevel();
+            BlockPos at = h.absolutePos(new BlockPos(0, 1, 0));
+            AtomicBoolean byLine = new AtomicBoolean();
+            int[] given = {0};
+            LootApi.deed("test_inner", new LootApi.Deed() {
+                @Override
+                public boolean done(ServerPlayer player, ServerLevel l, BlockPos pos) {
+                    return true;
+                }
+
+                @Override
+                public Component line() {
+                    return Component.literal("It opens to a climb.");
+                }
+
+                @Override
+                public boolean personal() {
+                    return true;
+                }
+
+                @Override
+                public int inner(ServerPlayer player, ServerLevel l, BlockPos pos) {
+                    return byLine.get() ? 4 : 0;
+                }
+
+                @Override
+                public void innerGiven(ServerPlayer player, ServerLevel l, BlockPos pos) {
+                    given[0]++;
+                }
+            });
+            LootApi.place((l, pos) -> l == level && pos.equals(at) ? new LootApi.Setup("", 2, "", "test_inner") : null);
+            level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(at, LootApi.chest(3, Direction.NORTH), Block.UPDATE_CLIENTS);
+            GradedChestBlockEntity c = Chests.at(level, at);
+            h.assertTrue(c != null && Chests.WORLD.equals(c.source) && c.rank == 2 && "test_inner".equals(c.deed), "the place that built it says what it is");
+            ServerPlayer p = player(h), q = player(h);
+            Chests.use(p, at);
+            Stash first = c.stash(p.getUUID());
+            int had = first.left();
+            h.assertTrue(first.opened() && !first.inner() && given[0] == 0, "built their way up: the chest opens, the inner prize does not");
+            byLine.set(true);
+            Chests.use(p, at);
+            Stash second = c.stash(p.getUUID());
+            h.assertTrue(second.inner() && second.left() > had && given[0] == 1, "back by the line: the inner prize joins what was left");
+            Chests.use(p, at);
+            h.assertTrue(c.stash(p.getUUID()).left() == second.left() && given[0] == 1, "and never twice");
+            Chests.use(q, at);
+            Stash other = c.stash(q.getUUID());
+            h.assertTrue(other.inner() && given[0] == 2 && other.prize() >= 0, "a climber the line carried the first time finds it in their share at once");
             h.succeed();
         });
 

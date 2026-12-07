@@ -118,6 +118,8 @@ final class FindsEvents {
         Scene.PartRef ref = c.scene.partAt(c.site.rel(e.getPos()));
         if (ref == null) return;
         boolean handled = c.done() ? Reward.late(c, p) : s.use(c, p, ref.name(), ref.index(), e.getItemStack());
+        // a monument's heart is a graded chest (SPEC §73.6): the hand that finishes the place opens it in the same reach
+        if (handled && c.done() && dev.awaken.core.api.LootApi.isChest(level.getBlockState(e.getPos()))) dev.awaken.core.api.LootApi.open(p, e.getPos());
         if (handled) {
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS_SERVER);

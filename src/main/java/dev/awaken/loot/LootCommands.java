@@ -34,8 +34,8 @@ import java.util.TreeMap;
 /**
  * {@code /awaken loot ...} for tests, tours and the audit (game masters): {@code chest <grade> [table]} stands a chest
  * in front of you, {@code hoard <grade>} a Lord's hoard with a share owed to you, {@code give fitting [mark]} and
- * {@code give prize <grade>} hand things over, {@code roll <table> [times]} says what a table really pays, and
- * {@code record [reset]} shows or clears your luck.
+ * {@code give prize <grade>} hand things over, {@code roll <table> [times]} says what a table really pays,
+ * {@code census [chunks]} counts the chests of the land round you, and {@code record [reset]} shows or clears your luck.
  */
 final class LootCommands {
     private LootCommands() {}
@@ -58,6 +58,8 @@ final class LootCommands {
                         .executes(c -> roll(c.getSource(), IdentifierArgument.getId(c, "table"), 100))
                         .then(Commands.argument("times", IntegerArgumentType.integer(1, 10000))
                                 .executes(c -> roll(c.getSource(), IdentifierArgument.getId(c, "table"), IntegerArgumentType.getInteger(c, "times"))))))
+                .then(Commands.literal("census").executes(c -> census(c.getSource(), 8))
+                        .then(Commands.argument("chunks", IntegerArgumentType.integer(1, 32)).executes(c -> census(c.getSource(), IntegerArgumentType.getInteger(c, "chunks")))))
                 .then(Commands.literal("record").executes(c -> record(c.getSource(), false))
                         .then(Commands.literal("reset").executes(c -> record(c.getSource(), true))))));
     }
@@ -130,6 +132,18 @@ final class LootCommands {
         total.forEach((k, v) -> lines.add(String.format(java.util.Locale.ROOT, "%s %.2f", k, v / (double) times)));
         src.sendSuccess(() -> Component.literal(id + " over " + times + " rolls, per roll: " + (lines.isEmpty() ? "nothing" : String.join(", ", lines))), false);
         return lines.size();
+    }
+
+    /** Makes the land {@code chunks} out in every direction and counts its chests; the answer comes when the last chunk is made. */
+    private static int census(CommandSourceStack src, int chunks) {
+        boolean started = Census.start(src.getLevel(), BlockPos.containing(src.getPosition()), chunks, line -> src.sendSuccess(() -> Component.literal(line), false));
+        if (!started) {
+            src.sendFailure(Component.literal("A count is already running"));
+            return 0;
+        }
+        int side = chunks * 2 + 1;
+        src.sendSuccess(() -> Component.literal("Counting the chests of " + side * side + " chunks. The answer comes when the land is made."), false);
+        return 1;
     }
 
     private static int record(CommandSourceStack src, boolean reset) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

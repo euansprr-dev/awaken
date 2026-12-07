@@ -48,10 +48,21 @@ final class Mon {
         s.part("carving", x, y, z);
     }
 
-    /** The prize on its plinth: a dressed block with a step up to it from the front, the seal on top. */
+    /** One monument in this many, of those past {@link #FAR} blocks from the world's middle, keeps a Crowned chest. */
+    static final int CROWNED_ONE_IN = 12, FAR = 3000;
+
+    /** A monument's chest: Gilded for a family's first three, Horned for its two great ones; far out, now and then, Crowned. */
+    static int heartGrade(Scene s) {
+        var site = s.site;
+        if (Math.hypot(site.x(), site.z()) > FAR && Math.floorMod(site.seed() * 0x9E3779B97F4A7C15L >>> 33, CROWNED_ONE_IN) == 0) return 5;
+        return site.kind().tier() >= 4 ? 4 : 3;
+    }
+
+    /** The prize on its plinth: a dressed block with a step up to it from the front, the seal (or the monument's chest) on top. */
     static void prize(Scene s, int x, int y, int z, Direction front) {
         s.put(x, y, z, M.block());
-        s.put(x, y + 1, z, M.seal());
+        // in land made since the world's chests were graded the prize is a chest of the monument's grade, facing the step (SPEC §73.6)
+        s.put(x, y + 1, z, dev.awaken.core.api.LootApi.worldChests() ? dev.awaken.core.api.LootApi.chest(heartGrade(s), front) : M.seal());
         s.part("prize", x, y + 1, z);
         Direction l = front.getClockWise(), r = front.getCounterClockWise();
         s.put(x + l.getStepX(), y, z + l.getStepZ(), stair(M.blockStairs(), r));

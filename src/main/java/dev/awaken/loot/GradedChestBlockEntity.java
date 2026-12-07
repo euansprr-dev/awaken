@@ -26,12 +26,18 @@ public final class GradedChestBlockEntity extends BlockEntity {
     /**
      * One player's share: the stacks (a taken one is empty), which of them is the prize, and whether they have opened
      * the chest. A share that is not opened yet is owed: a Lord's hoard holds it for them from the moment the Lord falls.
+     * {@code inner}: the chest's inner prize has been given to them (a climb cache's, SPEC §73.6).
      */
-    public record Stash(List<ItemStack> items, int prize, boolean opened) {
+    public record Stash(List<ItemStack> items, int prize, boolean opened, boolean inner) {
         static final Codec<Stash> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ItemStack.OPTIONAL_CODEC.listOf().fieldOf("items").forGetter(Stash::items),
                 Codec.INT.optionalFieldOf("prize", -1).forGetter(Stash::prize),
-                Codec.BOOL.optionalFieldOf("opened", true).forGetter(Stash::opened)).apply(i, Stash::new));
+                Codec.BOOL.optionalFieldOf("opened", true).forGetter(Stash::opened),
+                Codec.BOOL.optionalFieldOf("inner", false).forGetter(Stash::inner)).apply(i, Stash::new));
+
+        public Stash(List<ItemStack> items, int prize, boolean opened) {
+            this(items, prize, opened, false);
+        }
 
         public int left() {
             int n = 0;
@@ -109,7 +115,7 @@ public final class GradedChestBlockEntity extends BlockEntity {
     protected void saveAdditional(ValueOutput out) {
         super.saveAdditional(out);
         Map<String, Stash> m = new HashMap<>();
-        stashes.forEach((k, v) -> m.put(k.toString(), new Stash(new ArrayList<>(v.items()), v.prize(), v.opened())));
+        stashes.forEach((k, v) -> m.put(k.toString(), new Stash(new ArrayList<>(v.items()), v.prize(), v.opened(), v.inner())));
         out.store("loot", Saved.CODEC, new Saved(SCHEMA, source, table, seed, rank, theme, deed, deedDone, m));
     }
 
@@ -127,7 +133,7 @@ public final class GradedChestBlockEntity extends BlockEntity {
             deedDone = s.deedDone();
             s.stashes().forEach((k, v) -> {
                 try {
-                    stashes.put(UUID.fromString(k), new Stash(new ArrayList<>(v.items()), v.prize(), v.opened()));
+                    stashes.put(UUID.fromString(k), new Stash(new ArrayList<>(v.items()), v.prize(), v.opened(), v.inner()));
                 } catch (IllegalArgumentException ignored) {
                     // a key that is no player's id: dropped
                 }
