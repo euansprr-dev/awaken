@@ -24126,11 +24126,13 @@ within 60 blocks of the Mouth; no walk between two legs over 90; at least two st
 Warden; each Warden's light in view from the Mouth over the land's ground (a line from head height to somewhere 40 to 140 up
 the pillar). Saltcomb has to pass it (`realm_open_way`, which also checks every line of stones of every open land on today's
 plan, and logs the other lands' answers); the ten came back on 7 Dec (`gateOpenRealms`, §50.7). Four seeds a land had missed
-the odd layout where the planner finds no room: on 24 gate seeds a land (7 Dec) 236 of 240 passed; Amber Reach once and the
-Vine Seat twice had no way laid at all, and the High Caps once had one stretch of stones, not two. So a new gate on an open
+the odd layout where the planner finds no room: on 60 gate seeds a land (7 Dec, run 47761493761) 582 of 600 passed on their
+own (Vine Seat 53 of 60, High Caps 56, Amber Reach and the Quiet Barrow 57, Fallwater Vale 59, the other five all 60).
+So a new gate on an open
 land that fails the check at its own seed takes the first of the next eleven that passes (`Realms.leading`, at `attach`; the
 seed is saved in its `RealmRef`; with none, it keeps its own and the log says so). `realm_open_realms_lead` holds it: every
-ready open blueprint, at each of its ranks, has to lead on what a new gate there gets, and on four in five of its own seeds.
+ready open blueprint, at each of its ranks, has to lead on what a new gate there gets, and on two in three of its own seeds. The check
+takes no time; a land costs its drawing again (Quiet Barrow 0.3 s on the runner, Amber Reach and the High Caps 0.06, the rest under 0.01).
 
 **Plan version 2** (`RealmPlan.CURRENT_VERSION`). All of the above but the lights is drawn only for a gate on plan 2; a gate's
 version is saved with it, so one rolled before keeps its land exactly. The open lands' walk and float checks run on plan 2

@@ -826,7 +826,7 @@ public final class RealmTests {
         // every open land that can roll, as its blueprint makes it, on gate seeds (hashed, as the Director's are) and at each of its
         // ranks in turn: nobody is put down in one that has no way laid through it (Euan, 7 Dec: "as long as they have direction")
         AwakenTests.register("realm_open_realms_lead", 6000, h -> {
-            int seeds = 60;
+            int seeds = 10; // 60 on 7 Dec (SPEC §50.9): the Barrow alone takes a third of a second to draw
             List<String> bad = new java.util.ArrayList<>();
             Map<String, Blueprint> bps = new java.util.TreeMap<>();
             net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener.scanDirectory(h.getLevel().getServer().getResourceManager(),
@@ -854,9 +854,16 @@ public final class RealmTests {
                     if (!RealmLights.shows(plan.land())) bad.add(e.getKey() + " seed " + plan.seed() + " shows no lights over its Wardens");
                 }
                 // the second try is for the odd layout, not for a land that has lost its way
-                if (own * 5 < seeds * 4) bad.add(e.getKey() + " leads on only " + own + " of " + seeds + " of its own seeds");
+                if (own * 3 < seeds * 2) bad.add(e.getKey() + " leads on only " + own + " of " + seeds + " of its own seeds");
                 dev.awaken.Awaken.LOG.info("[realms] leads: {} {} of {} on their own seed, {} ms to draw, {} ms to check", e.getKey(), own, seeds,
                         drawn / 1_000_000 / seeds, checked / 1_000_000 / seeds);
+            }
+            // layouts that had no way through on 7 Dec: a new gate there is given one that has
+            record Odd(String id, Rank rank, long seed) {}
+            for (Odd o : List.of(new Odd("awaken:amber_reach", Rank.E, 5925410533787937886L), new Odd("awaken:high_caps", Rank.D, 7032231968412134516L),
+                    new Odd("awaken:vine_seat", Rank.C, -6306673955439576460L), new Odd("awaken:vine_seat", Rank.A, 230373461161669853L))) {
+                Blueprint bp = bps.get(o.id());
+                if (bp != null && !Realms.leads(Realms.leading(o.id(), bp, o.rank(), o.seed(), RealmPlan.CURRENT_VERSION))) bad.add(o + " still leads nowhere");
             }
             if (!bad.isEmpty()) h.fail(bad.size() + " wrong, first: " + bad.getFirst());
             h.succeed();

@@ -73,7 +73,7 @@ public final class Realms {
         return !AwakenConfig.GATE_OPEN_REALMS.get() || r.version() < RealmPlan.OPEN_LANDS_FIXED;
     }
 
-    /** How many layouts a new open land tries for one that leads: about one in sixty doesn't (SPEC §50.9). */
+    /** How many layouts a new open land tries for one that leads: about three in a hundred don't (SPEC §50.9). */
     static final int LEAD_TRIES = 12;
 
     /** Puts a new gate's Realm in place: a cell, and the plan where worldgen threads can read it. */
