@@ -250,8 +250,11 @@ final class AirTests {
         float full = target.getHealth();
         AscentServer.diveLand(p, 99F);
         float lost = full - target.getHealth();
-        h.assertTrue(lost > 0 && lost <= 3F + 3F * (float) AscentRules.DIVE_SPEED + 1e-3F,
-                "the dive's landing hurts a creature beside it on the slam's rule at the dive's speed at most: " + lost);
+        // a landing is a fixed blow, so the gear curve moves it with its victim (SPEC §74.3), and a creature takes its level
+        // from the land it joins: the most a landing gives is the slam's rule times that creature's step, not the bare rule
+        float most = (3F + 3F * (float) AscentRules.DIVE_SPEED) * dev.awaken.core.api.GearCurve.step(target);
+        h.assertTrue(lost > 0 && lost <= most + 1e-3F,
+                "the dive's landing hurts a creature beside it on the slam's rule at the dive's speed at most: " + lost + " of " + most);
         target.setInvulnerableTime(0);
         float after = target.getHealth();
         AscentServer.diveLand(p, 1.6F);
