@@ -123,16 +123,18 @@ def tex_cap(P):
 
 
 def tex_gills(P):
-    rp = P.ramp("fgill")
+    """Gills: fine folds side by side, close in tone. They are always alight and always big (a shelf's underside), so the light
+    is the whole face's and soft; as bright lines on dark ones it was a bar code wherever it showed."""
     c = P.Canvas(16, 16)
     g = P.Canvas(16, 16)
-    for y in range(16):
-        for x in range(16):
-            k = (x + int(math.sin(y * 0.5) * 1.5)) % 4
-            v = (5, 3, 1, 3)[k] - (1 if (y * 3 + x) % 11 == 0 else 0)
-            c.set(x, y, rp[v])
-            if k == 0:
-                g.set(x, y, K.rgba(TEAL[1]) if y % 5 else K.rgba(TEAL[2]))
+    rng = P.rng_for("gw", "gills")
+    folds = ("#46a39f", "#5cbcb4", "#74d2c7", "#5cbcb4")
+    for x in range(16):
+        bend = rng.randrange(2)
+        for y in range(16):
+            col = K.rgba(folds[(x + (1 if (y + 5 * bend) % 16 > 9 and x % 4 == 3 else 0)) % 4])
+            c.set(x, y, col)
+            g.set(x, y, col)
     return c, g
 
 

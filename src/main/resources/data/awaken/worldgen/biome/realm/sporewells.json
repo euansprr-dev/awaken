@@ -6,10 +6,10 @@
     "water_color": "#5a7a4a"
   },
   "attributes": {
-    "minecraft:visual/fog_color": "#123038",
+    "minecraft:visual/fog_color": "#173f46",
     "minecraft:visual/sky_color": "#081418",
-    "minecraft:visual/fog_start_distance": 6.0,
-    "minecraft:visual/fog_end_distance": 60.0,
+    "minecraft:visual/fog_start_distance": 4.0,
+    "minecraft:visual/fog_end_distance": 48.0,
     "minecraft:visual/water_fog_color": "#050f1a",
     "minecraft:gameplay/natural_mob_spawns": {
       "modifier": "overlay",
@@ -64,8 +64,8 @@
         "max_delay": 14000
       }
     },
-    "minecraft:visual/block_light_tint": "#a8f0e0",
-    "minecraft:visual/ambient_light_color": "#363e4c"
+    "minecraft:visual/block_light_tint": "#7ee6d6",
+    "minecraft:visual/ambient_light_color": "#303e4a"
   },
   "carvers": [],
   "features": []

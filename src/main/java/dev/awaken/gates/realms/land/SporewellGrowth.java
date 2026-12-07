@@ -152,7 +152,7 @@ final class SporewellGrowth {
         if (caps.size() < 3 || !held) return null;
         for (int[] c : caps) {
             cells.add(new int[]{c[0], y, c[1], CAP});
-            if (Math.hypot(c[0] - wx, c[1] - wz) <= size - 0.8 && where.ok(c[0], y - 1, c[1])) cells.add(new int[]{c[0], y - 1, c[1], GILLS});
+            if (Math.hypot(c[0] - wx, c[1] - wz) <= size - 0.9 && where.ok(c[0], y - 1, c[1])) cells.add(new int[]{c[0], y - 1, c[1], GILLS});
         }
         return cells;
     }
