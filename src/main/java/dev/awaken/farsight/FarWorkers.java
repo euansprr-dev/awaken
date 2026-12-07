@@ -25,6 +25,8 @@ public final class FarWorkers {
         /** The patch's trees ({@link FarTrees}), rings 1-4. */
         public final int[] trees = new int[FarTrees.MAX * FarTrees.INTS];
         public int treeCount;
+        /** The cells the real chunks' layer knows whole ({@link FarTrees#known}; a bit each, by row), where it is one. */
+        public final short[] known = new short[Rings.PATCH];
     }
 
     /** Whether a patch is still in its window for that epoch. Called on the workers, so it must be cheap and thread-safe. */
@@ -187,6 +189,11 @@ public final class FarWorkers {
                             p.crown[k] = p.crown[k] & 0xFFFFFF | shape << 24;
                         }
                         p.treeCount = FarTrees.plant(job.ring(), job.px(), job.pz(), p.height, p.colour, p.info, p.crown, columns.seaLevel(), p.trees);
+                        for (int j = 0; j < Rings.PATCH; j++) {
+                            int row = 0;
+                            for (int i = 0; i < Rings.PATCH; i++) if (FarTrees.known(p.height, i, j)) row |= 1 << i;
+                            p.known[j] = (short) row;
+                        }
                     }
                 } else {
                     long t0 = System.nanoTime(), p0 = columns.probes;

@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.LightLayer;
@@ -660,7 +661,7 @@ final class FarSightTests {
                 h.assertTrue(planted > 20, "a dense forest plants: " + planted);
                 for (int t = 0; t < planted; t++) {
                     float tall = (out[t * FarTrees.INTS + 1] >> 16 & 255) / 4f, width = (out[t * FarTrees.INTS + 2] >>> 24) / 8f;
-                    float deep = tall - out[t * FarTrees.INTS + 3] / 4f;
+                    float deep = tall - (out[t * FarTrees.INTS + 3] & 255) / 4f;
                     if (tallTrees > 12) {
                         h.assertTrue(width > deep && width >= 0.45f * tall, "a tall tree's crown is a wide cap: " + width + " wide, "
                                 + deep + " deep on a tree " + tall + " tall");
@@ -672,6 +673,9 @@ final class FarSightTests {
             }
             h.succeed();
         });
+
+        AwakenTests.registerIsolated("farsight_trees_same", 20, FarSightTests::treesSame);
+        AwakenTests.registerIsolated("farsight_trees_change_once", 20, FarSightTests::treesChangeOnce);
 
         AwakenTests.registerIsolated("farsight_trees_basin", 20, h -> {
             // a dense far forest over a ring 3 patch that holds a city basin: no tree in the reserve, every other one on
@@ -707,6 +711,92 @@ final class FarSightTests {
             }
             h.succeed();
         });
+    }
+
+    /** A flat, dry, dense oak wood over a ring's patch, planted; the trees' count, their ints in {@code out}. */
+    private static int wood(int ring, int px, int pz, int canopy, int[] out) {
+        int n = Rings.PATCH * Rings.PATCH;
+        int[] height = new int[n], colour = new int[n], info = new int[n], crown = new int[n];
+        java.util.Arrays.fill(height, FarColumns.packHeight(80f));
+        java.util.Arrays.fill(info, FarColumns.abgr(0, canopy * 4, 255, 128));
+        java.util.Arrays.fill(crown, FarColumns.abgr(0x2E5A2E, FarPalette.BROADLEAF));
+        return FarTrees.plant(ring, px, pz, height, colour, info, crown, 63, out);
+    }
+
+    /**
+     * A place grows the same trees whichever ring asks (SPEC §20 "Far forests"): every tree a ring stands, the finer ring
+     * stands at the same spot and marks as shared, and it marks no other; and a wood has no bare line along a patch's edge.
+     */
+    private static void treesSame(GameTestHelper h) {
+        int[] out = new int[FarTrees.MAX * FarTrees.INTS], fine = new int[FarTrees.MAX * FarTrees.INTS];
+        for (int ring = FarTrees.FIRST_RING + 1; ring <= FarTrees.LAST_RING; ring++) {
+            for (int[] at : new int[][] {{3, 5}, {-7, 2}, {-41, -18}}) {
+                int planted = wood(ring, at[0], at[1], 6, out), pb = Rings.patchBlocks(ring), fb = Rings.patchBlocks(ring - 1);
+                h.assertTrue(planted > 100 && planted < FarTrees.MAX, "a dense wood plants, with room to spare: " + planted + " in ring " + ring);
+                java.util.Map<Long, int[]> coarse = new java.util.HashMap<>();
+                boolean edge = false;
+                for (int t = 0; t < planted; t++) {
+                    int lx = out[t * FarTrees.INTS] & 0xFFFF, lz = out[t * FarTrees.INTS] >>> 16;
+                    edge |= lx >= (pb - Rings.cellSize(ring)) * 16;
+                    coarse.put(Rings.key(at[0] * pb * 16 + lx, at[1] * pb * 16 + lz), java.util.Arrays.copyOfRange(out, t * FarTrees.INTS, (t + 1) * FarTrees.INTS));
+                }
+                h.assertTrue(coarse.size() == planted && edge, "each spot once, and the cells along the patch's edge stand trees too");
+                int shared = 0;
+                for (int q = 0; q < 4; q++) {
+                    int px = at[0] * 2 + (q & 1), pz = at[1] * 2 + (q >> 1), n = wood(ring - 1, px, pz, 6, fine);
+                    for (int t = 0; t < n; t++) {
+                        int i = t * FarTrees.INTS;
+                        int[] same = coarse.get(Rings.key(px * fb * 16 + (fine[i] & 0xFFFF), pz * fb * 16 + (fine[i] >>> 16)));
+                        h.assertTrue((same != null) == ((fine[i + 3] & FarTrees.SHARED) != 0), "ring " + (ring - 1) + " marks the trees ring " + ring + " has, and no others");
+                        if (same == null) continue;
+                        shared++;
+                        h.assertTrue(same[1] == fine[i + 1] && same[2] == fine[i + 2] && (same[3] & 255) == (fine[i + 3] & 255), "and they are the same trees");
+                    }
+                }
+                h.assertTrue(shared == planted, "every tree of ring " + ring + " stands in ring " + (ring - 1) + ": " + shared + " of " + planted);
+            }
+        }
+        h.succeed();
+    }
+
+    /**
+     * A far patch's trees change once and gently (SPEC §20 "Far forests"): nothing stands before both layers are in; taking
+     * over from the coarser ring the shared trees stand at once and the rest grow; real chunks learned one by one are one
+     * change, later; a spot that still has its tree keeps it untouched; and the same land again changes nothing.
+     */
+    private static void treesChangeOnce(GameTestHelper h) {
+        int ring = 1, ints = FarTrees.INTS;
+        int[] guess = new int[FarTrees.MAX * ints], real = new int[FarTrees.MAX * ints], tall = new int[FarTrees.MAX * ints];
+        int n = wood(ring, 3, 5, 6, guess), shared = 0;
+        for (int t = 0; t < n; t++) if ((guess[t * ints + 3] & FarTrees.SHARED) != 0) shared++;
+        short[] none = new short[Rings.PATCH], half = new short[Rings.PATCH];
+        java.util.Arrays.fill(half, 0, 8, (short) -1); // the real chunks know the patch's first eight rows of cells
+        FarGrove g = new FarGrove();
+        g.reset(3, 5, true);
+        g.awaitReal();
+        g.predicted(guess, n, 1000);
+        h.assertFalse(g.tend(ring, 1000, true) || g.shown, "nothing stands while the real chunks' layer is on its way");
+        g.real(real, 0, none, 1010);
+        h.assertTrue(g.tend(ring, 1010, true) && g.shown && g.standing.length == n * ints && g.grownFrom == shared, "the shared trees stand at once: " + g.grownFrom + " of " + n + ", shared " + shared);
+        h.assertTrue(g.share(1010) == 0f && g.share(1010 + FarGrove.GROW_MS) == 1f, "and the rest grow");
+        h.assertFalse(g.tend(ring, 1010 + FarGrove.GROW_MS, true), "the growing ends with nothing to upload");
+        h.assertTrue(g.grownFrom == n && g.began == 0, "and all of them stand");
+        // the real chunks: the same wood in their half, told twice; then taller trees there
+        int m = 0, cell = Rings.cellSize(ring) * 16;
+        for (int t = 0; t < n; t++) if ((guess[t * ints] >>> 16) / cell < 8) System.arraycopy(guess, t * ints, real, m++ * ints, ints);
+        h.assertTrue(m > 20 && m < n, "half the patch: " + m + " of " + n);
+        g.real(real, m, half, 10_000);
+        h.assertFalse(g.tend(ring, 20_000, false), "the same trees learned from the real chunks change nothing");
+        int all = wood(ring, 3, 5, 12, tall), k = 0;
+        for (int t = 0; t < all; t++) if ((tall[t * ints] >>> 16) / cell < 8) System.arraycopy(tall, t * ints, real, k++ * ints, ints);
+        g.real(real, 0, half, 30_000);
+        g.real(real, k, half, 30_500);
+        h.assertFalse(g.tend(ring, 30_000 + FarGrove.WAIT_MS - 1, false), "a change waits for the chunks after it");
+        h.assertTrue(g.tend(ring, 30_000 + FarGrove.WAIT_MS, false) && g.changes == 2, "and takes them together");
+        h.assertTrue(g.grownFrom == n - m && g.grew == k && g.sank == m, "the other half stands untouched, the new trees grow and the old ones sink: " + g.grownFrom + ", " + g.grew + ", " + g.sank);
+        g.real(real, m, none, 32_600);
+        h.assertFalse(g.tend(ring, 33_000, false), "the next change waits for this one");
+        h.succeed();
     }
 
     /** Plain looks for the mesher: a face is its block's id, untinted; {@code plants} are drawn as crossed quads. */

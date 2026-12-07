@@ -2532,7 +2532,7 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
 - **Setting** (client `farSight`: FULL 16 km, NEAR 4 km, OFF; default FULL). Singleplayer only (it predicts from the
   integrated server's generator; a guest on someone's server draws nothing until server tiles, decision 6), never
   while Distant Horizons is installed, only in dimensions with the overworld sky that aren't Instanced (`compat.FarView`).
-  Autopilot `farsight on|off|setting|status|debug <n>|part <detail|trees|mist|bake> on|off`.
+  Autopilot `farsight on|off|setting|status|look|debug <n>|part <detail|trees|mist|bake> on|off`.
 - **Rings**: geometry clipmaps, 7 square windows of 256×256 cells centred on the camera, ring k's cells `2 << k` blocks
   (2 to 128; ring 6 reaches about 16 km). Windows snap to patches of 16×16 cells and move once the camera is three
   quarters of a patch past their centre. A texel is a ring **corner** `(i·cell, j·cell)`, so a coarse ring's corners are
@@ -2660,7 +2660,8 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   network form, light), in regions of 32×32 chunks at `<world>/awaken/farsight/voxels/overworld/r.<x>.<z>.bin`, written
   on its own thread at each level save and, waited for (at most 10 s), when the server stops. A start, and every 10 s
   after, reads back what lies within 1.7 km of the player and isn't tracked (the world's own copy wins), handed over
-  as the client takes them.
+  as the client takes them. Nearer where the client had to let chunks go because its quads were full (`VoxelLayer.room`):
+  the farthest would be let go, read back, shown and let go again every ten seconds.
 - **Real land ahead** (`VoxelAhead`, Far Sight 3's shadow generator as built): where trees will stand can't be
   replayed without growing them (the game's placement and a tree's growth draw from one random stream in turn), so
   the exact way is the real chunks. While City Sight draws and the server's smoothed tick stays under 30 ms, every 10
@@ -2945,13 +2946,38 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   edge stepping corner to corner drew a saw). Valley shade only where the ground rises on both sides (the lower side
   of four directions, one and two corners out): a cliff's foot or a face under a summit isn't a hollow. Changed rings at once, one more every other frame
   (the chunk mask refreshes on the frames between).
-- **Far forests** (`FarTrees`): rings 1-4 (half a kilometre to four) plant jittered candidate spots per cell (1, 2, 3,
-  1 by ring; ring 4's trees are dots, the canopy shading carries the forest there) taking a tree as often as the forest is dense (densest: about two in three), its crown and height from the cell's densest corner (a forest's edge on open ground took that ground's blank crown: flat black trees, 2026-10-26), never on water, on slopes over
-  1.1, or above the treeline (14 under the alpine snow line); each a little taller or wider than the mean. Up to 512 a
-  patch, 16 bytes each, in a persistent texel buffer (two runs per slot: predicted, real), stood as opaque voxel trees
+- **Far forests** (`FarTrees`): rings 1-4 (from where the real chunks end to four kilometres) stand trees on spots, 1, 2, 3
+  and 1 per cell by ring (ring 4's trees are dots, the canopy shading carries the forest there), each taking a tree as often as the forest is dense (densest: about two in three), its crown and height from the cell's densest corner (a forest's edge on open ground took that ground's blank crown: flat black trees, 2026-10-26), never on water, on slopes over
+  1.1, or above the treeline (14 under the alpine snow line); each a little taller or wider than the mean. Up to 640 a
+  patch (and 384 more sinking), 16 bytes each, in a persistent texel buffer, stood as opaque voxel trees
   (crown top, two camera-facing crown sides narrowing by shape, two trunk sides): broadleaf, conifer, jungle, acacia.
   One `drawIndexedIndirect` of a command per visible run on Vulkan (multi-draw indirect, public API); a draw per run on
-  OpenGL 4.1, which has no multi-draw indirect. A predicted tree steps aside where the real chunks' trees are known.
+  OpenGL 4.1, which has no multi-draw indirect.
+  **A far tree stays the same tree** (7 Dec; Euan at render distance 8: "sometimes as I move, things are kind of glitching
+  in and out very quickly. Like trees are glitching in and out with Farsight"):
+  - *Ring 1's trees stand in ring 0's window too* (ring 0 has none). The plan left out ring 1's patches that lay wholly
+    inside it, by its edges against theirs in floats: equal on paper, rounded apart, so along that edge, 230 to 280 blocks
+    out, whole 64-block patches of trees came and went from frame to frame (the same sum run over a walk at 60 fps: in 26
+    to 50 of 100 frames, nothing having loaded). From a render distance of about 17 the real chunks hid it. What a finer
+    ring's trees cover is now told by patch, in whole numbers (`FarForest.shown`). Ring 1's patches there are asked for,
+    after the rest of the view.
+  - *One set of spots*: the land is a grid of 4-block cells with a spot each, and every ring stands some of them, each a
+    spot of the finer ring too (`FarTrees.spot`; ring 2 half of ring 1's, and so on), with the same place and seed (height and
+    crown from each ring's own corners, so at a wood's edge they can differ a little). Each ring planted its own before, so a
+    wood became another wood at every handover.
+  - *Handovers*: a ring's trees that the next one hasn't got shrink to nothing 92 to 114 of its cells from the camera (ring
+    1: 368 to 456 blocks), before its window can end; the others stand as the coarser ring's until the finer patch's own
+    trees are in and take over in the same frame (they hid as soon as the window moved, a bare strip until the workers got
+    to it).
+  - *A patch's trees change once* (`FarGrove`): nothing of a patch shows before both its layers are in; then real chunks
+    learned there wait 2.5 s from the first of them and come as one change, the new trees growing and the gone ones sinking
+    over 1.2 s, while a spot that still has its tree keeps the tree that stands. City Sight mostly has those chunks by then,
+    and its dissolve takes the far trees one by one. A predicted tree stands until the real chunks know all four corners of
+    its cell, as the ones planted from them need. The cells along a patch's far edges stand trees too (a bare line a cell
+    wide ran round every patch), and a patch is culled by its own heights, the real chunks' included, never the last one's.
+  - Tests `farsight_trees_same`, `farsight_trees_change_once`. `/awaken farsight look` says what stands where the camera
+    looks, and when and why its trees last changed; `tree_patches` in `farsight status` counts the changes since the last.
+
   Every tree stands on the far mesh exactly as drawn under it (the tree shader rebuilds the cell's vertices as the
   terrain's do: real corners where known, eased into the coarser ring, split on the index buffer's diagonals), never at
   its planting height, and none is planted inside `CityBasin.reserved` (2026-10-26, Euan's play: trees hung over the

@@ -375,7 +375,7 @@ final class FarHorizon implements AutoCloseable {
     void patch(FarField field, int r, int px, int pz, double camX, double camZ) {
         if (!held || r < ring) return;
         int slot = Rings.slot(px, pz), pb = Rings.patchBlocks(r);
-        float lo = (field.lo[r][slot] & 0xFFFF) - dev.awaken.farsight.FarColumns.HEIGHT_BASE - 32 - (float) eyeY;
+        float lo = field.bottom(r, slot) - dev.awaken.farsight.FarColumns.HEIGHT_BASE - 32 - (float) eyeY;
         float hi = field.top(r, slot) - dev.awaken.farsight.FarColumns.HEIGHT_BASE + 32 + 72 - (float) eyeY;
         float ax = (float) ((double) px * pb - camX), az = (float) ((double) pz * pb - camZ), bx = ax + pb, bz = az + pb;
         float nx = Math.max(0, Math.max(ax, -bx)), nz = Math.max(0, Math.max(az, -bz)), d = Math.max(1f, (float) Math.sqrt(nx * nx + nz * nz));
