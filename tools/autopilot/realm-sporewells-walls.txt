@@ -1,0 +1,66 @@
+# The Sporewells' walls (SPEC 50.9 "Walls"): the first six ways between its fights, from inside them, where the walls are closest.
+# Each camera stands in the middle of the way, whatever beats this seed rolled there, and then a few steps back from it.
+world autopilot_realm_sporewells_walls creative 20261207
+waitworld
+gui 0
+cmd weather clear 1000000
+cmd time set 18000
+cmd time pause
+cmd awaken admin awaken
+wait 200
+cmd awaken powers starter 1
+wait 20
+screen close
+cmd difficulty normal
+cmd gamerule send_command_feedback false
+cmd awaken gate realm_enter E awaken:sporewells 347
+need realm
+hud off
+wait 30
+wait 300
+cmd awaken gate realm_leg MOVEMENT 0 4 0
+wait 160
+shot way1
+cmd awaken gate realm_leg MOVEMENT 0 9 0
+wait 160
+shot way1_back
+cmd awaken gate realm_leg MOVEMENT 1 4 0
+wait 160
+shot way2
+cmd awaken gate realm_leg MOVEMENT 1 9 0
+wait 160
+shot way2_back
+cmd awaken gate realm_leg MOVEMENT 2 4 0
+wait 160
+shot way3
+cmd awaken gate realm_leg MOVEMENT 2 9 0
+wait 160
+shot way3_back
+cmd awaken gate realm_leg MOVEMENT 3 4 0
+wait 160
+shot way4
+cmd awaken gate realm_leg MOVEMENT 3 9 0
+wait 160
+shot way4_back
+cmd awaken gate realm_leg MOVEMENT 4 4 0
+wait 160
+shot way5
+cmd awaken gate realm_leg MOVEMENT 4 9 0
+wait 160
+shot way5_back
+cmd awaken gate realm_leg MOVEMENT 5 4 0
+wait 160
+shot way6
+cmd awaken gate realm_leg MOVEMENT 5 9 0
+wait 160
+shot way6_back
+cmd awaken gate realm_leg FIGHT 0 4 1
+wait 160
+shot den1
+cmd awaken gate realm_leg WARDEN 0 7 2
+wait 160
+shot warden
+cmd awaken gate realm_leg LORD 0 9 3
+wait 160
+shot lord
+quit
