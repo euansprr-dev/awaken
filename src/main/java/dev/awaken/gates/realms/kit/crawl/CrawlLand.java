@@ -1203,7 +1203,9 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
     private boolean kept(V v, M m, Part p, int x, int y, int z, BlockState was, boolean roof, int up, int along) {
         BlockState put = v.get(x, y, z);
         if (put == was) return false;
-        BlockState to = inWall(m, p, put, was, x, y, z, roof, up, along);
+        // a half step is floor, though from the step below it stands like the foot of a wall: a whole block in its place is a lump in a chute
+        boolean half = was != null && was.hasProperty(net.minecraft.world.level.block.SlabBlock.TYPE);
+        BlockState to = half ? was : inWall(m, p, put, was, x, y, z, roof, up, along);
         v.set(x, y, z, to);
         return to == was;
     }

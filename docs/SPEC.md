@@ -24616,7 +24616,9 @@ first, then asked for "all the others in that one change": they hold for every r
 2. **Nothing bright lies flat in a wall.** A lit block, a pale one or a strong pattern is a thing that stands out of the rock (a
    shelf, a cap, something hanging), or it is one deliberate line that tells you something (The Sporewells' run walls have one row
    of lit vein at running height). `adorn` adds to the air beside a wall; what it would set into the rock is kept out, with the
-   unseen light that came with it, unless the kind's `inWall` lets it in (the list below).
+   unseen light that came with it, unless the kind's `inWall` lets it in (the list below). A half step is never changed, whatever
+   the kind: from the step under it, it stands like the foot of a wall, and The Silvered Halls' skirting had made the middle of
+   every second step of a chute a whole block, so there was nothing there to slide down.
 3. **The depth is in the shape.** `Relief` cuts a line of beats back once the whole run stands: hollows one or two deep with
    buttresses between them, leaning in at the top; a roof that goes up to three higher in clefts; water running in under the foot
    of a pit's walls. It only takes rock away. It never touches what a move needs (`Sculpt.needed`: a wall asked for with
