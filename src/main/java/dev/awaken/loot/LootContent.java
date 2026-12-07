@@ -3,6 +3,8 @@ package dev.awaken.loot;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import dev.awaken.Awaken;
+import dev.awaken.core.api.ArmsApi;
+import dev.awaken.core.api.Tabs;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -21,6 +23,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /** What the loot module registers (SPEC §73). */
@@ -103,5 +106,30 @@ public final class LootContent {
         SOUNDS.register(modBus);
         COMPONENTS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
+        shelve();
+    }
+
+    /** The creative menu (SPEC §1 "Creative tabs"): a Fitting of every Mark, the six Heirlooms, the chest and the parts it is drawn from. */
+    private static void shelve() {
+        Tabs.fill(Tabs.Shelf.FITTINGS, (p, out) -> {
+            List<String> marks = ArmsApi.markIds();
+            for (String mark : marks) out.accept(FittingItem.of(mark));
+            if (marks.isEmpty()) out.accept(FITTING.get()); // Arms off: the bare part still has its place
+        });
+        Tabs.variants(FITTING, FITTING_MARK);
+        // taken from the menu it does what one in a pocket does: it becomes its taker's and is gone (HeirloomItem)
+        Tabs.fill(Tabs.Shelf.KEEPSAKES, (p, out) -> {
+            for (Heirloom h : Heirloom.values()) out.accept(HeirloomItem.of(h));
+        });
+        Tabs.variants(HEIRLOOM, HEIRLOOM_ID);
+        // beside the gates' own pieces, where the cache it took the place of stands; a chest set by hand is a Worn one
+        Tabs.fill(Tabs.Shelf.GATE_PIECES, (p, out) -> {
+            out.accept(CHEST_ITEM.get());
+            for (DeferredItem<Item> lid : LIDS) out.accept(lid.get());
+            for (DeferredItem<Item> seam : SEAMS) out.accept(seam.get());
+            out.accept(HORN.get());
+            out.accept(TINE.get());
+            out.accept(SHARD.get());
+        });
     }
 }

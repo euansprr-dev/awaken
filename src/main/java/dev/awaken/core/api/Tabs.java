@@ -86,6 +86,8 @@ public final class Tabs {
         HUNTER_WEAPONS(Tab.WEAPONS),
         /** The weapon Blueprints, one a style. */
         WEAPON_BLUEPRINTS(Tab.WEAPONS),
+        /** Fittings, one of every Mark: the pommels, guards and wraps a chest holds, fitted to a forged weapon at the War Anvil. */
+        FITTINGS(Tab.WEAPONS),
 
         // Armour
         /** The forged armour sets, a set at a time (helmet to boots), each with its pattern. */

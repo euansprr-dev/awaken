@@ -1,6 +1,7 @@
 package dev.awaken.loot;
 
 import dev.awaken.core.api.LootApi;
+import dev.awaken.core.api.Sources;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -25,6 +26,7 @@ public final class LootModule {
         LootGoals.register();
         LootCommands.register();
         Heirlooms.registerUnlocks();
+        ways();
         var bus = NeoForge.EVENT_BUS;
         // a blow closes the chest, or breaks the moment off with the chest still shut (SPEC §73.2)
         bus.addListener((LivingDamageEvent.Post e) -> {
@@ -55,5 +57,19 @@ public final class LootModule {
         // vanilla's and the other mods' chest tables, graded (SPEC §73.8)
         bus.addListener(PackTables::addReload);
         LootTests.register();
+    }
+
+    /** The ledger (SPEC §43.11): how each thing of ours comes into the game, and the pieces that are only ever drawn. */
+    private static void ways() {
+        Sources.declare("the prize of a Gilded chest most often, two in a Horned one, now and then in a Banded one or stowed in another mod's chest; "
+                + "the Fitter's Awl lifts one back off a weapon (loot.Prizes, loot.PackTables, loot.Fittings, SPEC §73.7)", "fitting");
+        Sources.declare("rises out of a Crowned chest, and one Horned chest in ten, once for each player, who keeps it for good; "
+                + "the item is how it looks rising and in the Journal, and in a pocket it becomes its holder's and is gone (loot.Heirlooms, SPEC §73.9)", "heirloom");
+        Sources.declare("stands in every gate, at our own places and, once its land loads, wherever a structure of the land had a chest; "
+                + "opened where it stands and never picked up, so the item is creative's (loot.Chests, loot.WorldChests, SPEC §73.2, §73.10)", "graded_chest");
+        Sources.neverHeld("a graded chest's moving parts, as its renderer draws them (a lid for each grade, the lit seam of the great three, "
+                + "a horn, a tine, the seal's shard): no chest, drop or recipe gives one (loot.client)",
+                "loot_lid_1", "loot_lid_2", "loot_lid_3", "loot_lid_4", "loot_lid_5", "loot_seam_3", "loot_seam_4", "loot_seam_5",
+                "loot_horn", "loot_tine", "loot_shard");
     }
 }
