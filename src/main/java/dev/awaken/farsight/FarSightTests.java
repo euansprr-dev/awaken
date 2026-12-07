@@ -676,6 +676,7 @@ final class FarSightTests {
 
         AwakenTests.registerIsolated("farsight_trees_same", 20, FarSightTests::treesSame);
         AwakenTests.registerIsolated("farsight_trees_change_once", 20, FarSightTests::treesChangeOnce);
+        AwakenTests.registerIsolated("farsight_trees_give_way", 20, FarSightTests::treesGiveWay);
 
         AwakenTests.registerIsolated("farsight_trees_basin", 20, h -> {
             // a dense far forest over a ring 3 patch that holds a city basin: no tree in the reserve, every other one on
@@ -796,6 +797,61 @@ final class FarSightTests {
         h.assertTrue(g.grownFrom == n - m && g.grew == k && g.sank == m, "the other half stands untouched, the new trees grow and the old ones sink: " + g.grownFrom + ", " + g.grew + ", " + g.sank);
         g.real(real, m, none, 32_600);
         h.assertFalse(g.tend(ring, 33_000, false), "the next change waits for this one");
+        h.succeed();
+    }
+
+    /**
+     * The camera comes up on a chunk at a walk, a run and two flights, render distance 8: the far trees on it go once, as the
+     * real ones are drawn, and never stand again while they are, through City Sight's dissolve and as it hands the chunk over.
+     */
+    private static void treesGiveWay(GameTestHelper h) {
+        int reach = 128, cx = 20, frame = 16;
+        for (double speed : new double[] {4.3, 12, 30, 60}) {
+            // City Sight's copy: up long ago, dissolving in as the chunk is reached, or none at all
+            for (int city = 0; city < 3; city++) {
+                FarClearing c = new FarClearing();
+                String how = speed + " blocks a second, " + (city == 0 ? "City Sight has it" : city == 1 ? "City Sight gets it late" : "no City Sight");
+                long inside = -1, real = -1;
+                int was = 0;
+                double x = 0;
+                for (long t = 0; x < cx * 16 - 8; t += frame) {
+                    x = 100 + speed * t / 1000.0;
+                    boolean in = FarClearing.reaches(x, 80, 8, cx, 0, 64, 80, reach);
+                    if (in && inside < 0) inside = t;
+                    // the game's own chunks: built a tenth of a second after they reach it; City Sight waits a quarter more, then
+                    // leaves the chunk to them once all of it is in reach
+                    boolean built = in && t >= inside + 100, left = built && t >= inside + 350 && cx * 16 + 16 - x < reach - 2;
+                    int fade = city == 0 ? 255 : city == 1 && inside >= 0 ? (int) Math.min(255, (t - inside) * 255 / 1000) : 0;
+                    c.begin();
+                    if (built || left) c.real(cx, 0);
+                    if (!left && fade > 0) c.dissolving(cx, 0, fade);
+                    c.step(t, (int) Math.floor(x) >> 4, 0, reach / 16 + 2);
+                    int gone = c.gone(cx, 0);
+                    h.assertTrue(gone >= was, how + ": the far trees stand again at " + t + " ms, " + gone + " after " + was);
+                    was = gone;
+                    if ((built || fade == 255) && real < 0) real = t;
+                    if (real >= 0 && t >= real + FarClearing.SINK_MS + frame) h.assertTrue(gone == 255, how + ": still there " + (t - real) + " ms on");
+                    if (!in && fade == 0) h.assertTrue(gone == 0, how + ": gone before anything real is drawn");
+                    h.assertTrue(c.gone(cx + 1, 0) == 0 && c.gone(cx, 1) == 0, how + ": the next chunks' trees stand");
+                }
+                h.assertTrue(was == 255, how + ": gone by the time the camera is there");
+            }
+        }
+        // out of the game's reach with no copy of it: they grow back over a while; a chunk far off, and a jump, at once
+        FarClearing c = new FarClearing();
+        c.begin();
+        c.real(3, 0);
+        c.step(1000, 0, 0, 10);
+        c.begin();
+        c.dissolving(40, 0, 255);
+        c.step(1000 + FarClearing.GROW_MS / 2, 0, 0, 10);
+        h.assertTrue(Math.abs(c.gone(3, 0) - 127) <= 2, "half grown back half way: " + c.gone(3, 0));
+        h.assertTrue(c.gone(40, 0) == 255, "a chunk past the near ones goes by City Sight's dissolve alone");
+        c.begin();
+        c.step(1000 + FarClearing.GROW_MS / 2 + 16, 500, 0, 10);
+        h.assertTrue(c.gone(3, 0) == 0, "a jump eases nothing");
+        // from too high over it, the game draws none of its surface
+        h.assertTrue(FarClearing.reaches(0, 200, 0, 2, 0, 64, 80, reach) && !FarClearing.reaches(0, 220, 0, 2, 0, 64, 80, reach), "by height too");
         h.succeed();
     }
 

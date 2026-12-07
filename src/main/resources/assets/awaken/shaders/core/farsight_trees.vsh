@@ -25,8 +25,7 @@ uniform isamplerBuffer TreeSlots;  // per patch slot: origin x, z (world blocks)
 uniform sampler2D ShadeSampler;
 uniform sampler2D GenHeightSampler;
 uniform sampler2D HeightSampler;
-uniform sampler2D ChunkSampler;     // which real chunks the client has (64x64, chunk coordinate masked to 63)
-uniform sampler2D VoxelSampler;     // where City Sight draws the real blocks (256x256 world chunks, toroidal)
+uniform sampler2D ClearingSampler;  // how far each chunk's trees have given way to the real ones (256x256 world chunks, toroidal)
 
 layout(location = 0) out vec3 vRel;
 layout(location = 1) out vec3 vColor;
@@ -39,6 +38,11 @@ const int SHOWN = 1 << 18, SHARED = 1 << 8;           // FarForest.SHOWN, FarTre
 // where a ring's trees that the next one hasn't got grow from nothing, in its cells from the camera: its window ends 116
 // to 140 cells out, stepping as the camera moves, and they never reach it
 const float THIN_FROM = 92.0, THIN_TO = 114.0;
+
+// how far the trees of chunk c have given way (FarClearing)
+float goneAt(ivec2 c) {
+    return texelFetch(ClearingSampler, c & 255, 0).r;
+}
 
 void hideTree() {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -149,6 +153,19 @@ void main() {
         ivec4 finer = texelFetch(TreeSlots, (ring - 2) * 256 + ((at.y & 15) << 4 | (at.x & 15)));
         if ((finer.w & SHOWN) != 0 && finer.xy == at << (4 + ring)) { hideTree(); return; }
     }
+    // a tree stands or steps aside whole, for the real trees of every chunk its crown reaches into, as drawn by the game's own
+    // chunks or by City Sight. Face by face (as the far land steps aside), a crown reaching over a chunk's edge lost its
+    // trunk and its near faces where the real trees were drawn, and the rest floated over the next chunk as an open sheet
+    // (Euan, 2026-10-29: through the binoculars, sheets in an L over the sea where the generated chunks ended); and by its
+    // trunk's chunk alone its crown stood over the real trees next to it. It goes fast and then slow, under the size of the
+    // real one within a few frames
+    if (length(p) < 2000.0) {
+        ivec2 c0 = (FarCamInt.xz >> 4) + ivec2(floor((p + FarCam.xz - width * 0.5) / 16.0));
+        ivec2 c1 = (FarCamInt.xz >> 4) + ivec2(floor((p + FarCam.xz + width * 0.5) / 16.0));
+        float left = 1.0 - max(max(goneAt(c0), goneAt(c1)), max(goneAt(ivec2(c0.x, c1.y)), goneAt(ivec2(c1.x, c0.y))));
+        stands *= left * left;
+        if (stands <= 0.0) { hideTree(); return; }
+    }
     // how much of the tree the fog leaves standing, before any of the work on its ground (so by the height it was planted
     // at, and by one point: a tree goes whole)
     float hides = farHides(length(p));
@@ -164,16 +181,6 @@ void main() {
     int on = ring;
     while (on > 0 && FarRing[on - 1].w > 0.5 && all(greaterThan(p, FarRing[on - 1].xy)) && all(lessThan(p, FarRing[on - 1].xy + 256.0 * FarRing[on - 1].z))) on--;
     if (!meshGround(on, p, ground)) { hideTree(); return; }
-    // a tree stands or steps aside whole, by the chunk its trunk stands in, where the real trees are drawn. Face by face
-    // (as the far land steps aside), a crown reaching over a chunk's edge lost its trunk and its near faces where the
-    // real trees were drawn, and the rest floated over the next chunk as an open sheet (Euan, 2026-10-29: through the
-    // binoculars, sheets in an L over the sea where the generated chunks ended)
-    ivec2 chunk = (FarCamInt.xz >> 4) + ivec2(floor((p + FarCam.xz) / 16.0));
-    // City Sight draws the real blocks there (a chunk dissolving in takes its share of the trees, tree by tree)
-    if ((int(FarCam.y + 0.5) & 256) == 0 && length(p) < 2000.0
-            && texelFetch(VoxelSampler, chunk & 255, 0).r > farHash(spot)) { hideTree(); return; }
-    // Sodium draws them there: loaded, and the section at the trunk's foot drawn
-    if (farRealSection(vec3(p.x, ground + 1.0 - FarFog.z, p.y)) && texelFetch(ChunkSampler, chunk & 63, 0).r > 0.5) { hideTree(); return; }
     vec4 shade = texelFetch(ShadeSampler, texel, 0);
     float sun = shade.a;
     vValley = smoothstep(0.96, 0.78, shade.b);
