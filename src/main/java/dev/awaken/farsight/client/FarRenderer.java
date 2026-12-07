@@ -20,6 +20,7 @@ import dev.awaken.farsight.FarLandmarks;
 import dev.awaken.farsight.FarGrove;
 import dev.awaken.farsight.FarTrees;
 import dev.awaken.farsight.Rings;
+import dev.awaken.lens.LensAir;
 import dev.awaken.lens.LensFarFog;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -107,6 +108,8 @@ final class FarRenderer implements AutoCloseable {
     private int planMinY, planMaxY, planReal;
     // the fog made for Far Sight as this frame's plans see it (air): its share 0 while the land wears Far Sight's own air
     private float fogShare, fogStep, fogScale, fogEnd, fogEye;
+    /** How much of it hides the land's blocks, from and to, and its trees (LensFarFog#detail). */
+    private final float[] fogHides = new float[4];
     /**
      * Beside the real chunks the far land keeps its detail and its trees whatever the fog: of the fog on a thing, none counts
      * within 64 blocks past where they start to give way (48 inside the render distance), all of it from this far past
@@ -373,6 +376,12 @@ final class FarRenderer implements AutoCloseable {
         fogScale = lens[FarTerrain.AIR_CURVE + 1];
         fogEnd = end;
         fogEye = eye;
+        LensFarFog.detail(blue(lens), fogHides);
+    }
+
+    /** How blue Lens's air is now (FarTerrain#air): by clear day, under the overworld's sky. */
+    static float blue(float[] lens) {
+        return LensAir.blue(lens[FarTerrain.AIR_SUN + 1], lens[FarTerrain.AIR_RAIN]) * (1f - lens[FarTerrain.AIR_OWN]);
     }
 
     /**
@@ -471,7 +480,7 @@ final class FarRenderer implements AutoCloseable {
                     if (fx * fx + fz * fz + down * down < hiddenWithin * (double) hiddenWithin) continue;
                     if (!v.frustum.testAab(ax, (float) (lo - camY), az, bx, (float) (hi - camY), bz)) continue;
                     // every tree on it gone behind the fog (its own ground's height, as the shader takes it: no higher than the top)
-                    if (hidden(ax, az, bx, bz, (float) (hi - camY), LensFarFog.TREES_TO)) continue;
+                    if (hidden(ax, az, bx, bz, (float) (hi - camY), fogHides[3])) continue;
                     for (int layer = 0; layer < 2; layer++) {
                         int n = layer == 0 ? stand : sink;
                         if (n == 0) continue;
@@ -579,7 +588,7 @@ final class FarRenderer implements AutoCloseable {
                 v.lo[k] = (float) (lo - camY);
                 v.hi[k] = (float) (hi - camY);
                 // (past City Sight's coverage, whose mask its shader leaves out)
-                v.veiled[k] = Math.max(Math.max(ax, -bx), Math.max(az, -bz)) >= VoxelLayer.COVER && hidden(ax, az, bx, bz, v.hi[k], LensFarFog.DETAIL_TO)
+                v.veiled[k] = Math.max(Math.max(ax, -bx), Math.max(az, -bz)) >= VoxelLayer.COVER && hidden(ax, az, bx, bz, v.hi[k], fogHides[1])
                         && FarPipelines.veiledOk();
                 if (v.veiled[k]) v.veiledPieces++;
                 v.cells += w * h;
@@ -711,7 +720,7 @@ final class FarRenderer implements AutoCloseable {
                 .putVec4(lens[FarTerrain.AIR_SKY], lens[FarTerrain.AIR_SKY + 1], lens[FarTerrain.AIR_SKY + 2], lens[FarTerrain.AIR_RAIN])
                 .putVec4(lens[FarTerrain.AIR_LAND], lens[FarTerrain.AIR_LAND + 1], lens[FarTerrain.AIR_LAND + 2], lens[FarTerrain.AIR_OWN])
                 .putVec4(fogStep, fogScale, fogEye, lens[FarTerrain.AIR_DESATURATE])
-                .putVec4(LensFarFog.DETAIL_FROM, LensFarFog.DETAIL_TO, LensFarFog.TREES_FROM, LensFarFog.TREES_TO)
+                .putVec4(fogHides[0], fogHides[1], fogHides[2], fogHides[3])
                 // (FarView stays the last: FarHorizon writes it over for each slice)
                 .putVec4(1f, 0f, 0f, 0f);
         GpuBuffer frame = frameUbo.currentBuffer();

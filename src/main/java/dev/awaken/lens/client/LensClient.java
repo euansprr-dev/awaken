@@ -1146,7 +1146,7 @@ public final class LensClient {
         a[FarTerrain.AIR_LAND + 1] = landColour(1, fogG);
         a[FarTerrain.AIR_LAND + 2] = landColour(2, fogB);
         a[FarTerrain.AIR_OWN] = ownSky() ? 1f : 0f;
-        dev.awaken.lens.LensFarFog.curve(sunDir.y, rain, LensGrades.shader()[8], farFogThick, a, FarTerrain.AIR_CURVE);
+        dev.awaken.lens.LensFarFog.curve(sunDir.y, rain, ownSky(), LensGrades.shader()[8], farFogThick, a, FarTerrain.AIR_CURVE);
         a[FarTerrain.AIR_DESATURATE] = graded[Look.HAZE_DESATURATE];
         a[FarTerrain.AIR_SHARE] = Math.clamp((envEnd - 8f) / Math.max(rdEnd, 16f), 0f, 1f) * (lit ? 1f : 1f - under);
     }
