@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.awaken.Awaken;
 import dev.awaken.delve.HeldLight;
 import dev.awaken.delve.HeldLightFlood;
+import dev.awaken.lens.client.LensClient;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -112,6 +113,10 @@ public final class TorchGlow {
         byte[] face = new byte[MAX_OWN], steps = new byte[MAX_OWN], lit = new byte[MAX_OWN];
         /** Each surface's quads as last drawn (the faces the terrain shows): what {@link #plan} shares the budget by. */
         final byte[] quads = new byte[MAX_OWN];
+        /** The open cells its last flood reached and their steps, for Lens ({@link #carried}); grown as needed. */
+        int cells;
+        long[] cell = new long[0];
+        byte[] cellSteps = new byte[0];
     }
 
     private static final Light[] LIGHTS = new Light[SLOTS];
@@ -245,6 +250,7 @@ public final class TorchGlow {
             if (building == l) building = null;
             l.id = -1;
             l.n = 0;
+            l.cells = 0;
             l.origin = Long.MIN_VALUE;
         }
         return any;
@@ -259,6 +265,7 @@ public final class TorchGlow {
         if (free != null) {
             free.id = id;
             free.n = 0;
+            free.cells = 0;
             free.origin = Long.MIN_VALUE;
         }
         return free;
@@ -367,7 +374,7 @@ public final class TorchGlow {
         FLOOD.start(level, BlockPos.asLong(ox, oy, oz), l.kind.reach(), l.own ? MAX_OWN : MAX_OTHER);
     }
 
-    /** The flood is done: its surfaces become the light's (the buffers swap, nothing is copied or allocated). */
+    /** The flood is done: its surfaces become the light's (the buffers swap), and its open cells are copied for Lens. */
     private static void finish() {
         Light l = building;
         building = null;
@@ -388,6 +395,12 @@ public final class TorchGlow {
         FLOOD.lit = lt;
         l.origin = buildFrom;
         l.builtTick = level.getGameTime();
+        l.cells = FLOOD.cells();
+        if (l.cell.length < l.cells) {
+            l.cell = new long[l.cells + 512];
+            l.cellSteps = new byte[l.cells + 512];
+        }
+        FLOOD.copyCells(l.cell, l.cellSteps);
         // a new one, until drawn once: a face is a quad, a whole block (a tuft, a leaf block) a few
         for (int i = 0; i < l.n; i++) {
             byte q = KEPT.get(l.pos[i] << 3 | l.face[i]);
@@ -424,6 +437,33 @@ public final class TorchGlow {
         }
         int b = Math.min(15, (int) (best + 0.5F));
         if (b > LightCoordsUtil.block(s.lightCoords)) s.lightCoords = LightCoordsUtil.withBlock(s.lightCoords, b);
+    }
+
+    // ---- Lens's shade --------------------------------------------------------------------------------------------------
+
+    /**
+     * The held lights as Lens takes them (SPEC §22 "Torches in the shade"): the level each gives every open cell it
+     * reaches, by the same distances and fades as the surfaces drawn. Lens's day shade is laid over the whole picture,
+     * this light with it, and it only spares light it knows of: a placed torch is in the game's light data, a held one
+     * isn't, so a block in the shade stayed dark in the light of the torch held at it.
+     */
+    static void carried(ClientLevel in, LensClient.CarriedLight out) {
+        if (!live || in != level) return;
+        for (Light l : LIGHTS) {
+            if (l.id < 0 || !l.seen || l.dim) continue;
+            float from = l.kind.emission(), r = l.kind.reach();
+            for (int i = 0; i < l.cells; i++) {
+                long c = l.cell[i];
+                int x = BlockPos.getX(c), y = BlockPos.getY(c), z = BlockPos.getZ(c), steps = l.cellSteps[i] + 1;
+                double dx = x + 0.5 - l.x, dy = y + 0.5 - l.y, dz = z + 0.5 - l.z;
+                float d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (d >= r) continue;
+                float fade = Math.min(1F, (r - d) / (r * FADE));
+                fade = fade * fade * (3 - 2 * fade);
+                if (l.edge < HeldLightFlood.NO_EDGE) fade *= Mth.clamp((l.edge - steps) / EDGE_STEPS, 0F, 1F);
+                out.at(x, y, z, (from - Math.max(d, steps * STEP - 1.2F)) * fade);
+            }
+        }
     }
 
     // ---- drawing -------------------------------------------------------------------------------------------------------
@@ -653,6 +693,7 @@ public final class TorchGlow {
         for (Light l : LIGHTS) {
             l.id = -1;
             l.n = 0;
+            l.cells = 0;
             l.origin = Long.MIN_VALUE;
         }
     }
