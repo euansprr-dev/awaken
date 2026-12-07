@@ -80,6 +80,10 @@ public final class Quarry {
             new Part("tail", "tail", Zone.REAR, 0.1F, "minecraft:string", 2)), Zone.HEAD, "the neck");
     static final Plan PACK = new Plan(List.of(new Part("fangs", "fangs", Zone.HEAD, 0.15F, "minecraft:bone", 3),
             new Part("pelt", "pelt", Zone.BODY, 0.3F, "hide", 1), new Part("tail", "tail", Zone.REAR, 0.12F, "minecraft:string", 2)), Zone.HEAD, "the head");
+    static final Plan GREAT = new Plan(List.of(new Part("tusks", "tusks", Zone.HEAD, 0.15F, "core", 1), new Part("hide", "thick hide", Zone.BODY, 0.3F, "hide", 2),
+            new Part("tail", "tail", Zone.REAR, 0.1F, "minecraft:string", 2)), Zone.LEGS, "the legs");
+    static final Plan PLUMED = new Plan(List.of(new Part("plumes", "tail plumes", Zone.REAR, 0.12F, "minecraft:feather", 4), HIDE), Zone.HEAD, "the neck");
+    static final Plan SMALL = new Plan(List.of(HIDE), Zone.HEAD, "the head");
     static final Plan BEAST = new Plan(List.of(new Part("head", "head", Zone.HEAD, 0.15F, "core", 1),
             new Part("back", "back plates", Zone.BODY, 0.3F, "hide", 1), new Part("tail", "tail", Zone.REAR, 0.12F, "core", 1),
             new Part("claws", "claws", Zone.LEGS, 0.12F, "minecraft:bone", 3)), Zone.LEGS, "the legs");
@@ -89,7 +93,11 @@ public final class Quarry {
             Map.entry("awaken:mossback", HORNED), Map.entry("awaken:crag_ram", HORNED), Map.entry("awaken:frost_stag", ANTLERED),
             Map.entry("minecraft:pig", TUSKED), Map.entry("minecraft:horse", MANED), Map.entry("minecraft:donkey", MANED),
             Map.entry("minecraft:wolf", PACK), Map.entry("awaken:gloomstalker", PACK), Map.entry("awaken:wisp_hound", PACK),
-            Map.entry("awaken:canopy_prowler", PACK), Map.entry("awaken:thornling", PACK));
+            Map.entry("awaken:canopy_prowler", PACK), Map.entry("awaken:thornling", PACK),
+            // another mod's animals that run in the wild's herds and packs (SPEC §14.2)
+            Map.entry("naturalist:elephant", GREAT), Map.entry("naturalist:mammoth", GREAT), Map.entry("naturalist:rhino", HORNED),
+            Map.entry("naturalist:zebra", MANED), Map.entry("naturalist:giraffe", MANED), Map.entry("naturalist:ostrich", PLUMED),
+            Map.entry("naturalist:capybara", SMALL), Map.entry("naturalist:lion", PACK), Map.entry("naturalist:tiger", PACK));
 
     /** A blow on the weak spot from a hunter who knows the kind (research 2+) deals this much more. */
     static final float WEAK = 1.25F;

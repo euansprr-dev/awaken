@@ -3,7 +3,9 @@ package dev.awaken.shaping;
 import dev.awaken.Awaken;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
@@ -21,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Looks (SPEC §52.4): ordinary building stone and wood is always on offer, free and instant; anything else is learned by
@@ -79,13 +82,58 @@ public final class Looks {
         return all;
     }
 
+    /** The family a block belongs to: an ordinary one, or its own mod's. */
     public static @Nullable Family familyOf(Block b) {
         families();
-        return byBlock.get(b);
+        Family f = byBlock.get(b);
+        return f != null ? f : others().get(b);
     }
 
+    /** Whether a look is always on offer. Another mod's isn't: it's learned, by middle-clicking it or by picking it from its own family. */
     public static boolean ordinary(Block b) {
-        return familyOf(b) != null;
+        families();
+        return byBlock.containsKey(b);
+    }
+
+    // ---- other mods' woods and stones (SPEC §14.2) --------------------------------------------------------------------------
+
+    private static final List<String> BEFORE = List.of("cobbled_", "smooth_", "polished_", "chiseled_", "cut_", "cracked_", "mossy_"),
+            AFTER = List.of("_bricks", "_tiles", "_chiseled", "_pillar");
+    private static volatile @Nullable Map<Block, Family> others;
+
+    /**
+     * Another mod's blocks in families, told by their names: all its planks, all its logs, all its stripped logs, and each of
+     * its stones with the ways it's cut. Built once, when a Mallet first asks.
+     */
+    private static Map<Block, Family> others() {
+        Map<Block, Family> m = others;
+        if (m != null) return m;
+        Map<String, List<Block>> groups = new TreeMap<>();
+        for (Block b : BuiltInRegistries.BLOCK) {
+            Identifier id = BuiltInRegistries.BLOCK.getKey(b);
+            if (id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) || id.getNamespace().equals(Awaken.MODID)) continue;
+            String kind = kind(id.getPath());
+            if (kind != null) groups.computeIfAbsent(id.getNamespace() + ":" + kind, k -> new ArrayList<>()).add(b);
+        }
+        Map<Block, Family> built = new HashMap<>();
+        for (List<Block> g : groups.values()) {
+            List<Block> whole = g.stream().filter(b -> offerable(b.defaultBlockState())).toList();
+            if (whole.size() < 2) continue;
+            Family f = new Family(whole);
+            for (Block b : whole) built.put(b, f);
+        }
+        others = built;
+        return built;
+    }
+
+    /** What a block of this name goes with: "planks", "log", "stripped" or a stone's plain name; null for a cut piece (a slab, a door). */
+    static @Nullable String kind(String path) {
+        if (path.endsWith("_planks")) return "planks";
+        if (path.endsWith("_log") || path.endsWith("_stem") || path.endsWith("_log_stripped")) return path.contains("stripped") ? "stripped" : "log";
+        String stem = path;
+        for (String s : AFTER) if (stem.endsWith(s)) stem = stem.substring(0, stem.length() - s.length());
+        for (String s : BEFORE) if (stem.startsWith(s)) stem = stem.substring(s.length());
+        return stem.isEmpty() || stem.endsWith("_slab") || stem.endsWith("_stairs") || stem.endsWith("_wall") ? null : "stone/" + stem;
     }
 
     public static boolean sameFamily(Block a, Block b) {

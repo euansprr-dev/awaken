@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "dawnoftimebuilder:persian_carpet_delicate_red",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:persian_carpet_red",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:small_tatami_mat",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:tatami_mat",
+      "required": false
+    }
+  ]
+}

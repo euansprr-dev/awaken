@@ -1,0 +1,68 @@
+{
+  "values": [
+    {
+      "id": "dawnoftimebuilder:feathered_serpent_sculpture",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:limestone_gargoyle",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:marble_statue_mars",
+      "required": false
+    },
+    {
+      "id": "dawnoftimebuilder:paper_folding_screen",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:chicken_fossil",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:creeper_fossil",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:growth_totem",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:guardian_fossil",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:ocelot_fossil",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:radiance_totem",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:sheep_fossil",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:vase",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:vase_creeper",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:vase_green",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:villager_fossil",
+      "required": false
+    },
+    {
+      "id": "betterarcheology:wolf_fossil",
+      "required": false
+    }
+  ]
+}

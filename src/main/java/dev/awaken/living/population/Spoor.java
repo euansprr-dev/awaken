@@ -44,7 +44,7 @@ public final class Spoor {
 
     /** Animals that leave a cloven or round hoof; everything else a paw. */
     static final Set<String> HOOFED = Set.of("minecraft:cow", "minecraft:pig", "minecraft:sheep", "minecraft:horse", "minecraft:donkey",
-            "minecraft:goat", "mossback", "frost_stag", "crag_ram");
+            "minecraft:goat", "mossback", "frost_stag", "crag_ram", "naturalist:zebra", "naturalist:giraffe");
 
     private static final Map<ServerLevel, Spoor> BY_LEVEL = new WeakHashMap<>();
 

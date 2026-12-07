@@ -1,0 +1,559 @@
+{
+  "plain": [
+    "mbs:*_patch*",
+    "mbs:log_pile_*",
+    "mbs:*_lamp*",
+    "mbs:dead_wood_logs",
+    "mbs:dead_tree*",
+    "mbs:*stumps",
+    "mbs:pine_tree",
+    "mbs:rock_pile",
+    "mbs:leafy_*",
+    "mbs:fallen_dead_tree",
+    "mbs:stone_pillar",
+    "mbs:big_pool",
+    "mvs:*_lantern",
+    "mvs:*_log_pile",
+    "mvs:dead_tree_*",
+    "mvs:oak_tree",
+    "mvs:birch_tree",
+    "mvs:spruce_tree",
+    "mvs:acacia_tree",
+    "mvs:cherry_tree",
+    "mvs:dark_oak_tree",
+    "mvs:jungle_tree",
+    "mvs:jungle_palm_tree",
+    "mvs:boulder",
+    "mvs:stone_rock",
+    "mvs:bench",
+    "mvs:pile",
+    "mvs:paths",
+    "mvs:haystack",
+    "mvs:small_oak_pond",
+    "mvs:mushroom_pond",
+    "mvs:flower_hole",
+    "mvs:duck",
+    "mvs:floating_islands",
+    "mvs:large_floating_island",
+    "mvs:lamp_chest",
+    "mvs:out_house",
+    "mos:ocean_decor",
+    "mos:magma_block_ravine",
+    "formationsoverworld:cobble_hole",
+    "formationsoverworld:log_spikes",
+    "formationsoverworld:stone_ore_spikes",
+    "formationsoverworld:ice_spire",
+    "graveyard:dead_tree",
+    "explorify:guide_post_*",
+    "mns:lava_pool",
+    "mns:warped_pool",
+    "mns:leafy_rubble",
+    "mns:very_small_*",
+    "mns:soul_fire",
+    "betternether:mega_lava_lake",
+    "betternether:pillars",
+    "alexscaves:acid_pit",
+    "alexscaves:cake_cave",
+    "alexscaves:dino_bowl",
+    "alexscaves:ferrocave",
+    "alexscaves:ocean_trench",
+    "alexscaves:forlorn_canyon",
+    "alexscaves:volcano",
+    "alexscaves:donut_arch",
+    "alexscaves:soda_bottle",
+    "hopo:underwater/underwater_fossils"
+  ],
+  "kinds": [
+    {
+      "id": "nether_fortress",
+      "name": "A fortress in the Nether",
+      "found": "Whoever held it is long gone. What they were guarding may not be",
+      "icon": "minecraft:nether_brick_fence",
+      "places": [
+        "mns:mega_fortress",
+        "mns:*_arena",
+        "mns:nether_tower",
+        "mns:copper_tower",
+        "betternether:nether_city",
+        "betternether:pyramid",
+        "betternether:jungle_temples",
+        "mns:warped_dome"
+      ]
+    },
+    {
+      "id": "nether_house",
+      "name": "A house in the Nether",
+      "found": "Someone tried to live down here",
+      "icon": "minecraft:warped_door",
+      "places": [
+        "mns:*house*",
+        "mvs:warped_house",
+        "mvs:large_warped_tower",
+        "mns:crimson_forge",
+        "mns:nether_wart_farm",
+        "mns:train",
+        "mns:grave_yard",
+        "betternether:gardens"
+      ]
+    },
+    {
+      "id": "nether_ruin",
+      "name": "A ruin in the Nether",
+      "found": "Old brick and blackstone. Look for what's left in the corners",
+      "icon": "minecraft:gilded_blackstone",
+      "places": [
+        "mns:*",
+        "betternether:*",
+        "hopo:portal/nether/*",
+        "mvs:nether_devil",
+        "mvs:nether_well",
+        "mvs:crimson_enchanting_table",
+        "notenoughtrials:trial_safehouse_nether"
+      ]
+    },
+    {
+      "id": "end_ship",
+      "name": "A ship in the End",
+      "found": "It sailed a long way past the edge of the map",
+      "icon": "minecraft:end_rod",
+      "places": [
+        "explorify:end_shipwreck"
+      ]
+    },
+    {
+      "id": "sunken_ship",
+      "name": "A sunken ship",
+      "found": "Her hold may still be shut. Bring a way to breathe",
+      "icon": "minecraft:oak_boat",
+      "places": [
+        "mos:ship_wreck_*",
+        "mos:sunken_ship"
+      ]
+    },
+    {
+      "id": "drowned_city",
+      "name": "A drowned city",
+      "found": "Whole streets of it, under the water",
+      "icon": "minecraft:conduit",
+      "places": [
+        "mos:ruins_atlantis",
+        "mos:atlantis_tribune",
+        "hopo:underwater/underwater_city",
+        "mos:ruined_castle"
+      ]
+    },
+    {
+      "id": "sea_bones",
+      "name": "Bones on the sea floor",
+      "found": "Whatever it was, it was bigger than a ship",
+      "icon": "minecraft:nautilus_shell",
+      "places": [
+        "mos:*skeleton"
+      ]
+    },
+    {
+      "id": "drowned_ruin",
+      "name": "A drowned ruin",
+      "found": "The sea came up, or the land went down",
+      "icon": "minecraft:prismarine_bricks",
+      "places": [
+        "mos:ruined_*",
+        "mos:*temple",
+        "mos:*archway",
+        "mos:conduit_arch",
+        "mos:underwater_*",
+        "mos:prismarine_dog_statue",
+        "hopo:underwater/*",
+        "betterarcheology:underwater_*",
+        "alexscaves:abyssal_ruins",
+        "mvs:prismarine_house_*"
+      ]
+    },
+    {
+      "id": "drifting_ship",
+      "name": "A ship with nobody aboard",
+      "found": "The sails are up and nobody's at the wheel",
+      "icon": "minecraft:spruce_boat",
+      "places": [
+        "mos:long_ship",
+        "mos:*_ship",
+        "mos:hauling_ship_1",
+        "mos:ship_small",
+        "mvs:small_ship"
+      ]
+    },
+    {
+      "id": "raft",
+      "name": "An empty raft",
+      "found": "Somebody got this far and no further",
+      "icon": "minecraft:bamboo_raft",
+      "places": [
+        "mos:wanderer_raft",
+        "formationsoverworld:raft"
+      ]
+    },
+    {
+      "id": "tomb",
+      "name": "A sealed tomb",
+      "found": "The door was meant to stay shut",
+      "icon": "minecraft:chiseled_sandstone",
+      "places": [
+        "decubed_dungeons:*_tomb",
+        "betterarcheology:catacombs",
+        "graveyard:crypt",
+        "graveyard:lich_prison",
+        "betterarcheology:tumulus_grassy"
+      ]
+    },
+    {
+      "id": "dungeon",
+      "name": "A buried dungeon",
+      "found": "Somebody built this down here and filled it",
+      "icon": "minecraft:mossy_cobblestone",
+      "places": [
+        "decubed_dungeons:*",
+        "explorify:black_spiral",
+        "notenoughtrials:vertical_trial_chambers"
+      ]
+    },
+    {
+      "id": "safehouse",
+      "name": "A safehouse under the ground",
+      "found": "A door, a bed and a chest. Somebody meant to come back",
+      "icon": "minecraft:iron_door",
+      "places": [
+        "notenoughtrials:trial_safehouse",
+        "alexscaves:underground_cabin"
+      ]
+    },
+    {
+      "id": "sweet_town",
+      "name": "A gingerbread town",
+      "found": "It's all real gingerbread. Somebody baked the houses",
+      "icon": "minecraft:cookie",
+      "places": [
+        "alexscaves:gingerbread_town",
+        "alexscaves:licowitch_tower"
+      ]
+    },
+    {
+      "id": "forlorn_bridge",
+      "name": "A bridge in the dark",
+      "found": "It's a long way across, and a longer way down",
+      "icon": "minecraft:iron_chain",
+      "places": [
+        "alexscaves:forlorn_bridge"
+      ]
+    },
+    {
+      "id": "dead_village",
+      "name": "An overrun village",
+      "found": "The people who lived here died, and then got up again",
+      "icon": "minecraft:rotten_flesh",
+      "places": [
+        "graveyard:overrun_*",
+        "mbs:dead_house_*",
+        "mbs:dead_wood_church",
+        "mbs:dead_wood_smiths",
+        "mbs:dead_big_house_1"
+      ]
+    },
+    {
+      "id": "haunted_house",
+      "name": "A haunted house",
+      "found": "The lamps are lit and nobody lives here",
+      "icon": "minecraft:cobweb",
+      "places": [
+        "graveyard:haunted_house",
+        "mbs:cobweb_stilt_house"
+      ]
+    },
+    {
+      "id": "graveyard",
+      "name": "A graveyard",
+      "found": "Somebody looked after these once",
+      "icon": "minecraft:wither_rose",
+      "places": [
+        "graveyard:*graveyard*",
+        "graveyard:*_grave",
+        "graveyard:ruins",
+        "graveyard:altar",
+        "graveyard:memorial_tree",
+        "mbs:grave_yard",
+        "mbs:sacrafice_grounds",
+        "formationsoverworld:graveyard",
+        "explorify:mausoleum",
+        "betterarcheology:villager_grave",
+        "graveyard:giant_mushroom",
+        "mvs:gallows"
+      ]
+    },
+    {
+      "id": "railway",
+      "name": "A railway going nowhere",
+      "found": "The rails just stop",
+      "icon": "minecraft:rail",
+      "places": [
+        "mvs:railway",
+        "mvs:mine_with_campsite",
+        "mbs:dead_wood_train_tracks",
+        "mbs:dead_wood_ghost_train"
+      ]
+    },
+    {
+      "id": "well",
+      "name": "An old well",
+      "found": "The water's still good. Look down before you lean on it",
+      "icon": "minecraft:water_bucket",
+      "places": [
+        "mvs:*well*",
+        "mbs:*well*",
+        "formationsoverworld:well",
+        "mvs:desert_pump"
+      ]
+    },
+    {
+      "id": "fountain",
+      "name": "A dry fountain",
+      "found": "Water ran here once",
+      "icon": "minecraft:stone_brick_wall",
+      "places": [
+        "mvs:stone_fountain",
+        "formationsoverworld:fountain"
+      ]
+    },
+    {
+      "id": "cache",
+      "name": "A hidden stash",
+      "found": "Somebody meant to come back for it",
+      "icon": "minecraft:chest",
+      "places": [
+        "explorify:supply_cache/*",
+        "mbs:*gold_pile*",
+        "mbs:pirate_stash_1",
+        "mos:buried_treasure"
+      ]
+    },
+    {
+      "id": "camp",
+      "name": "An empty camp",
+      "found": "The ashes are cold, but they left in a hurry",
+      "icon": "minecraft:campfire",
+      "places": [
+        "*:*camp*",
+        "*:*archeologist_camp*"
+      ]
+    },
+    {
+      "id": "cart",
+      "name": "A cart left on the road",
+      "found": "One wheel's off. Check the back",
+      "icon": "minecraft:chest_minecart",
+      "places": [
+        "mvs:cart",
+        "mvs:*_cart",
+        "mvs:large_cart_*",
+        "mbs:*cart*",
+        "formationsoverworld:wagon"
+      ]
+    },
+    {
+      "id": "stall",
+      "name": "An empty market stall",
+      "found": "The awning's still up",
+      "icon": "minecraft:emerald",
+      "places": [
+        "mvs:*_stall",
+        "mvs:beach_bar",
+        "explorify:tavern"
+      ]
+    },
+    {
+      "id": "farm",
+      "name": "A farm gone wild",
+      "found": "The fields are still growing on their own",
+      "icon": "minecraft:wheat",
+      "places": [
+        "explorify:farmstead",
+        "mvs:barn",
+        "mvs:windmill",
+        "mvs:wooden_wheat_farm",
+        "mvs:wheat_grain_bin",
+        "mvs:horse_pen",
+        "mvs:shed",
+        "mvs:fox_hut",
+        "mvs:bee_dome",
+        "mbs:stable",
+        "mbs:*wheat*",
+        "formationsoverworld:farmland_field"
+      ]
+    },
+    {
+      "id": "fizz_hut",
+      "name": "Fizz's hut",
+      "found": "Fizz is a frog in a fez, and he'll trade with you",
+      "icon": "minecraft:lily_pad",
+      "places": [
+        "cnk:fizz_hut_*"
+      ]
+    },
+    {
+      "id": "witch_hut",
+      "name": "A witch's hut",
+      "found": "Something in the pot is still warm",
+      "icon": "minecraft:cauldron",
+      "places": [
+        "formationsoverworld:witch_tower",
+        "formationsoverworld:mushroom_hut",
+        "explorify:mangrove_hut",
+        "mvs:small_swamp_house",
+        "mvs:mushroom_*",
+        "mvs:large_mushroom",
+        "nyctophobia:mushroom_structure"
+      ]
+    },
+    {
+      "id": "igloo",
+      "name": "An igloo",
+      "found": "It's warmer inside than you'd think",
+      "icon": "minecraft:snow_block",
+      "places": [
+        "mvs:*igloo*",
+        "formationsoverworld:igloo",
+        "mvs:snowy_dog_hut"
+      ]
+    },
+    {
+      "id": "ice_castle",
+      "name": "A castle made of ice",
+      "found": "Somebody cut every block of it by hand",
+      "icon": "minecraft:packed_ice",
+      "places": [
+        "formationsoverworld:ice_castle"
+      ]
+    },
+    {
+      "id": "castle",
+      "name": "A ruined castle",
+      "found": "The walls came down a long time ago",
+      "icon": "minecraft:cracked_stone_bricks",
+      "places": [
+        "mvs:castle_ruins",
+        "mvs:cathedral",
+        "betterarcheology:mott",
+        "mvs:sunzi_gate"
+      ]
+    },
+    {
+      "id": "tower",
+      "name": "A lonely tower",
+      "found": "You can see a long way from the top",
+      "icon": "minecraft:ladder",
+      "places": [
+        "mvs:*tower*",
+        "mbs:*tower*",
+        "explorify:watchtower/*",
+        "formationsoverworld:stone_tower",
+        "formationsoverworld:tower_remnant"
+      ]
+    },
+    {
+      "id": "temple",
+      "name": "A forgotten temple",
+      "found": "Mind the floor. They didn't like visitors",
+      "icon": "minecraft:decorated_pot",
+      "places": [
+        "*:*temple*",
+        "explorify:badlands_pyramid",
+        "explorify:desert_shrine",
+        "betterarcheology:desert_obelisk"
+      ]
+    },
+    {
+      "id": "stone_circle",
+      "name": "A ring of standing stones",
+      "found": "Nobody remembers who put them up",
+      "icon": "minecraft:lodestone",
+      "places": [
+        "betterarcheology:stonehenge_grassy",
+        "mbs:lodestone_circle",
+        "mvs:stone_pillars",
+        "mbs:gateway_to_somewhere"
+      ]
+    },
+    {
+      "id": "shrine",
+      "name": "A small shrine",
+      "found": "Somebody still leaves things here",
+      "icon": "minecraft:candle",
+      "places": [
+        "cnk:shrine",
+        "formationsoverworld:offering",
+        "formationsoverworld:small_statue",
+        "mvs:*statue*",
+        "mvs:tree_monument",
+        "mvs:lecturn_garden",
+        "mvs:ruined_beacon"
+      ]
+    },
+    {
+      "id": "bones",
+      "name": "Old bones",
+      "found": "Dig carefully and you might get the whole animal out",
+      "icon": "minecraft:bone_block",
+      "places": [
+        "betterarcheology:fossil_*",
+        "mbs:bone_remains",
+        "mvs:snowy_fossil",
+        "cnk:skull"
+      ]
+    },
+    {
+      "id": "sky_stone",
+      "name": "A stone from the sky",
+      "found": "It came down hard enough to leave a hole",
+      "icon": "minecraft:amethyst_shard",
+      "places": [
+        "formationsoverworld:meteor",
+        "mvs:crystal",
+        "formationsoverworld:copper_spire"
+      ]
+    },
+    {
+      "id": "portal",
+      "name": "A broken portal",
+      "found": "It went somewhere once",
+      "icon": "minecraft:crying_obsidian",
+      "places": [
+        "hopo:portal/*"
+      ]
+    },
+    {
+      "id": "house",
+      "name": "An empty house",
+      "found": "The door's open and nobody's home",
+      "icon": "minecraft:oak_door",
+      "places": [
+        "*:*house*",
+        "*:*hut*",
+        "mbs:libraray",
+        "mbs:building_remains",
+        "formationsoverworld:hobbit_hole",
+        "formationsoverworld:log_shelter",
+        "explorify:dark_forest_settlement",
+        "mvs:big_oak_tree"
+      ]
+    },
+    {
+      "id": "ruin",
+      "name": "An old ruin",
+      "found": "There's not much standing, but somebody lived here",
+      "icon": "minecraft:mossy_stone_bricks",
+      "places": [
+        "*:*ruin*",
+        "mbs:*arch*",
+        "mvs:log_ruin"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package dev.awaken.delve.client;
 
+import dev.awaken.variety.api.Variety;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -103,8 +104,9 @@ final class SenseState {
     }
 
     private static int kind(Holder<Biome> b) {
-        if (b.is(Biomes.LUSH_CAVES)) return LUSH;
-        if (b.is(Biomes.DRIPSTONE_CAVES)) return DRIPSTONE;
+        if (Variety.ownWorld(b)) return PLAIN;
+        if (Variety.like(b, Biomes.LUSH_CAVES)) return LUSH;
+        if (Variety.like(b, Biomes.DRIPSTONE_CAVES)) return DRIPSTONE;
         if (b.is(Biomes.DEEP_DARK)) return DEEP_DARK;
         if (b.is(Biomes.SULFUR_CAVES)) return SULFUR;
         if (b.is(REGIONS)) return REGION;

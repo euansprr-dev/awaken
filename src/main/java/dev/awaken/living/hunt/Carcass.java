@@ -238,8 +238,16 @@ public final class Carcass {
             case "minecraft:pig" -> Items.PORKCHOP;
             case "minecraft:sheep" -> Items.MUTTON;
             case "minecraft:goat", "minecraft:horse", "minecraft:donkey" -> Items.LEATHER;
+            case "naturalist:mammoth" -> other("naturalist:mammoth_meat");
+            case "naturalist:ostrich" -> other("naturalist:drumstick");
+            case "naturalist:elephant", "naturalist:giraffe", "naturalist:rhino", "naturalist:zebra", "naturalist:capybara" -> other("naturalist:bushmeat");
             default -> Items.BONE;
         };
+    }
+
+    /** Another mod's item, or a bone if a version of it no longer has it. */
+    private static net.minecraft.world.item.Item other(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.parse(id)).orElse(Items.BONE);
     }
 
     private static boolean allCarved(Body b, ServerLevel level) {

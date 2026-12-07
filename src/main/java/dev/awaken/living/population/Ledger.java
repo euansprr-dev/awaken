@@ -220,7 +220,7 @@ public final class Ledger extends SavedData {
     /**
      * A cell's populations, made once from the seed (SPEC §41.2): up to four herds at sites whose wildness lets them stand
      * there (none in tamed land), each our fauna of the land or one of the biome's own vanilla animals, sized by the site's
-     * band; a pack by the wildest herd (our hunters of the land, else wolves in the wild); a roost at most.
+     * band; a pack by the wildest herd (our hunters of the land, else the land's own, else wolves in the wild); a roost at most.
      */
     Cell generate(ServerLevel level, int cx, int cz) {
         long seed = level.getSeed() ^ (cx * 341873128712L) ^ (cz * 132897987541L) ^ 0x4C69766EL;
@@ -250,7 +250,7 @@ public final class Ledger extends SavedData {
                 pastures.add(hx + r.nextInt(241) - 120);
                 pastures.add(hz + r.nextInt(241) - 120);
             }
-            int n = Herds.herdSize(band, r);
+            int n = Herds.herdSize(species, band, r);
             Pop p = new Pop(nextId++, "herd", species, hx, hz, pastures, n, n, day, r.nextLong(), -1, w,
                     band == dev.awaken.living.api.Wildness.Band.DEEP);
             cell.pops().add(p);
@@ -260,6 +260,7 @@ public final class Ledger extends SavedData {
             var band = wildest.band();
             int dx = wildest.hx + r.nextInt(161) - 80, dz = wildest.hz + r.nextInt(161) - 80;
             String species = PACKS.get(land(level, dx, dz));
+            if (species == null) species = Herds.modPack(level, dx, dz, r);
             if (species == null && band.ordinal() >= dev.awaken.living.api.Wildness.Band.WILD.ordinal()) species = Herds.WOLF;
             int n = Herds.packSize(band, r);
             if (species != null && n > 0) cell.pops().add(new Pop(nextId++, "pack", species, dx, dz, List.of(), n, n, day, r.nextLong(),

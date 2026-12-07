@@ -1,0 +1,132 @@
+{
+  "values": [
+    {
+      "id": "awaken:aurora_spire",
+      "required": false
+    },
+    {
+      "id": "awaken:delve/chute",
+      "required": false
+    },
+    {
+      "id": "awaken:delve/first_sinkhole",
+      "required": false
+    },
+    {
+      "id": "awaken:delve/grotto",
+      "required": false
+    },
+    {
+      "id": "awaken:delve/mine",
+      "required": false
+    },
+    {
+      "id": "awaken:delve/mouth",
+      "required": false
+    },
+    {
+      "id": "awaken:delve/seep",
+      "required": false
+    },
+    {
+      "id": "awaken:delve/sinkhole",
+      "required": false
+    },
+    {
+      "id": "awaken:elder_colossus",
+      "required": false
+    },
+    {
+      "id": "awaken:gate_scar",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/briar_sow",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/dune_wyrm",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/empress_moth",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/lantern_maw",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/mire_mother",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/mycelord",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/old_antler",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/plumed_coil",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/stonehorn",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/thousandfoot",
+      "required": false
+    },
+    {
+      "id": "awaken:lair/weaver_queen",
+      "required": false
+    },
+    {
+      "id": "awaken:lumen_spire",
+      "required": false
+    },
+    {
+      "id": "awaken:precursor_monolith",
+      "required": false
+    },
+    {
+      "id": "awaken:precursor_ocean_lab",
+      "required": false
+    },
+    {
+      "id": "awaken:precursor_sky_platform",
+      "required": false
+    },
+    {
+      "id": "awaken:precursor_spawn_vault",
+      "required": false
+    },
+    {
+      "id": "awaken:precursor_tether_spire",
+      "required": false
+    },
+    {
+      "id": "awaken:precursor_vault",
+      "required": false
+    },
+    {
+      "id": "awaken:road",
+      "required": false
+    },
+    {
+      "id": "awaken:settlement",
+      "required": false
+    },
+    {
+      "id": "awaken:shard_drift",
+      "required": false
+    },
+    {
+      "id": "awaken:weeping_matriarch",
+      "required": false
+    }
+  ]
+}

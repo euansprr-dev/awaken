@@ -23447,7 +23447,8 @@ on a surface a cut made carries on with that cut, so knocking the same place ste
 tool and blast resistance, drops its base, and sounds like its look. Whole blocks can't be waterlogged; cut ones can.
 
 **52.3 Real blocks wherever they exist.** A real slab or stair reads as its cut, and a cut writes back as the real block if one exists:
-NOTCH or UNDER facing f is a stair facing the opposite way (bottom or top), a half is a slab. A whole block wearing its own look
+NOTCH or UNDER facing f is a stair facing the opposite way (bottom or top), a half is a slab. Another mod's slab and stair are found by name beside their whole block
+("fir_slab" from "fir_planks", "galena_brick_stairs" from "galena_bricks"). A whole block wearing its own look
 is the real block again. A real stair counts as its notch or under for the cuts' corners, so cuts join stairs; but a stair can't
 see a cut, so a notch or under is a real stair only where the stair would turn the same corner by itself. Where its corner needs a
 cut (or a cut alongside stops one), it stands as a cut of itself (base the stair: same drop, same look), and it's the real stair
@@ -23459,7 +23460,9 @@ line: block entities, unbreakable blocks, ores, anything not a whole solid block
 
 **52.4 Looks.** Ordinary building stone, brick, terracotta, concrete and wood (`Looks.families`) are always on offer, free and instant.
 Anything else whole and solid is learned by middle-clicking it, or by right-clicking a kept block (kept in a `LookBook` attachment,
-through death, schema 1). Never offered: block entities, ores, storage blocks, `#awaken:never_a_look`. Within a family on a whole
+through death, schema 1). Another mod's blocks have families too, told by their names (`Looks.kind`: all its planks, its logs, its
+stripped logs, each stone with the ways it's cut): aimed at one, the ring shows its family first, and picking a look there learns it
+(§14.2). Never offered: block entities, ores, storage blocks, `#awaken:never_a_look`. Within a family on a whole
 real block the look makes the real block; otherwise it's worn and the base stays. The ring opens while Sneak is held, world not paused
 or dimmed: its own family first, then learned, then the rest, eight a page, scroll for more. Moving over a look shows it on every
 block it would change, only on your screen. Left click: this block. Right click: every touching block of the same look, up to 64,

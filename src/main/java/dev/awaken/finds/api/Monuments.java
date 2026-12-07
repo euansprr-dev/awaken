@@ -19,4 +19,14 @@ public final class Monuments {
     public static boolean near(ServerLevel level, int x, int z, int margin) {
         return Sites.monumentNear(level, x, z, margin);
     }
+
+    /**
+     * Whether something that stands on the land may start near (x, z): one of Minecraft's or our own sparse places within
+     * {@code chunks} chunks, or a settlement, village, outpost or mansion within {@code settlementChunks}. The question a
+     * monument's own spot is tried with; other mods' places aren't counted (SPEC §14.2: they keep clear of these).
+     */
+    public static boolean placeNear(ServerLevel level, int x, int z, int chunks, int settlementChunks) {
+        dev.awaken.finds.Terrain t = dev.awaken.finds.Terrain.of(level);
+        return t.structureNear(x, z, chunks) || t.settlementNear(x, z, settlementChunks);
+    }
 }

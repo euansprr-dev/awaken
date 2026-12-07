@@ -81,6 +81,7 @@ public final class Awaken {
         dev.awaken.together.TogetherModule.init(modBus);
         dev.awaken.frontier.FrontierModule.init(modBus);
         dev.awaken.finds.FindsModule.init(modBus);
+        dev.awaken.variety.VarietyModule.init(modBus);
     }
 
     public static Identifier id(String path) {
