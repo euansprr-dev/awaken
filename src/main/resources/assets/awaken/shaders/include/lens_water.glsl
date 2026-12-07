@@ -92,7 +92,11 @@ vec3 airWater(vec3 c, vec3 raw, vec3 p, float foot, float sunVis, float rdEnd, f
                     vec3 over = airSky(vec3(0.0, 1.0, 0.0), f22.xyz, rain);
                     vec3 under = (mix(mix(over, refl, 0.55), vec3(1.0), 0.52 * hr.x) * (0.80 + 0.14 * hr.x + 0.25 * hr.y) + vec3(0.020, 0.028, 0.050) * hr.z) * 0.88;
                     float far = smoothstep(260.0, 1500.0, tt + d), gone = max(smoothstep(520.0, 1500.0, tt + d) * 0.6, smoothstep(CLOUD_NEAR + 320.0, CLOUD_NEAR + 580.0, tt));
-                    refl = mix(refl, mix(under, airFog(Rs, f22.xyz, rain), far * 0.9), 1.0 - gone);
+                    // (while Far Sight draws, in the land's own fog as the cloud over it is)
+                    vec4 curve = cloudCurve();
+                    vec4 c = curve.z > 0.0 ? cloudAir(under, 0.0, vec3(at.x, p.y + up, at.y), 1.0e9, curve, 1.0 - P(21).r, f22.xyz, rain, P(7).a)
+                            : vec4(mix(under, airFog(Rs, f22.xyz, rain), far * 0.9), 0.0);
+                    refl = refl * mix(c.a, 1.0, gone) + c.rgb * (1.0 - gone);
                 }
             }
         } else {

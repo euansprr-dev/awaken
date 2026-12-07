@@ -3132,10 +3132,20 @@ terrain half is Awakened Alpine (§15). The bar is Euan's five reference shots (
   perspective isn't laid under it and the horizon's melt is inside its curve. The valley cloud is drawn before either.
 - **Lens**: Far Sight reports its depth through `compat.client.FarTerrain.report` and `FarTerrain.selfHazed`; Lens then
   hazes far terrain only as much as the end of the real chunks (flag 8 in params texel 0) and leaves the kilometres past
-  them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds composite over far terrain past their layer.
+  them to Far Sight. Lens's light pass doesn't touch far pixels; its clouds stand among far terrain by its depth (§22,
+  "Clouds among the mountains").
   With the Air on, the two agree on one fog through `FarTerrain` (7 Dec): Lens leaves the frame's Air there before the sky
   is drawn (`air()`), Far Sight fogs its land by it and says so (`airTaken`: where its land ends, the eye's
   height over the fog's floor), and Lens fogs the real chunks by the same curve in the same frame.
+- **The game's own clouds** (7 Dec; `FarClouds`, `core/farsight_clouds`): with Lens off, on Swift or with the Air off the
+  game draws its clouds, and tests them against its own depth, where there is no far land: one behind a far mountain stood
+  in front of it, and none had any haze. On a frame Far Sight has drawn, and only then, they are drawn by a pipeline of
+  ours from the game's own mesh and buffers: far land hides what is behind it, a cloud thins where it meets the land (as
+  Lens's do), and it wears Far Sight's own air. No mixin: NeoForge's place for a custom cloud renderer, taken for the
+  frame when nothing else has it, and a pipeline modifier round the game's own draw. With Improved Transparency on, they go
+  in right after the solid things instead of in the game's sorted passes, so glass or water behind a cloud is hidden by it.
+  Left to the game as ever: Far Sight off, a shader pack, or our shader failing to load (one line in the log). Not seen in
+  game.
 - **The city** (`FarCity`, 2026-10-26, Euan's play: the ring wall vanished past the render distance): the far store
   learns real chunks as they load or save while far terrain collects, and `FarCollector` keeps track of every loaded
   chunk all along, so those loaded before (Carillon's pregeneration holds ~1,700 through the join, never saving them)
@@ -7337,7 +7347,27 @@ RD 16): ImmersiveVFX needs 16.7 ms of GPU time flying, most of it a shadow pass 
     little by the face the ray came in by (0.75 to 1; a joined block keeps the first face), the sky's light 86% on an
     underside, 91 to 98% on a side, whole on a top. Their shade is the sky overhead and at the horizon mixed, 52% toward
     white by day (the sky's own blue read as the sky seen through); the sun's share 0.40 (to 0.70 at dusk), the moon's
-    a tenth. They take the fog's colour from 260 blocks and thin from 520. Drawn whatever the Clouds video setting says.
+    a tenth. They take the fog's colour from 260 blocks and thin from 520 (while Far Sight draws: "Clouds
+    among the mountains", below). Drawn whatever the Clouds video setting says.
+    - **Clouds among the mountains** (7 Dec; `lens_air.glsl` `cloudAir`, `cloudMeets`; while the fog made for Far Sight is
+      on, on Lite, Cinematic and Ultra). Euan: "clouds don't seem to have that same effect ... sometimes clouds go inside the
+      Farsight mountains, so it creates this weird effect where like the clouds just look glitched compared to the mountains
+      and the fog". A cloud 580 blocks off had 15% of a near-white haze beside a mountain with over half of a blue one.
+      - *The same air.* A cloud takes the land's own fog at its own place (`airBetween`, so its distance, its height, the
+        hour and the rain all count), 90% of it, coming in from 80 to 560 blocks of ground so those overhead stay white, and
+        65% of the land's blue tint (all of it read as grey stone on something white). They thin from 520 as above, and are
+        gone by 4,600 (from 1,800) and wherever the far land has melted into the sky. The storm's blocks take 70% of it; the clouds in the water's
+        mirror on Lite take it too.
+      - *Hidden by what is in front.* The far clouds' pass had never read Far Sight's depth, and the composite only asked
+        whether the land was past where the ray enters the clouds' layer, so clouds behind or inside a far mountain were drawn
+        over it. Both now end at the land, measured along the line of sight (its distance straight ahead is up to 1.7 times
+        shorter in a corner of the screen), and so does the bloom, where a hidden cloud glowed through.
+      - *Meeting it softly.* A cloud fades out over the last stretch before the land behind it: a fifth of its distance past
+        120 blocks (92 blocks at 580), so a peak goes into a cloud instead of being cut by a white edge. The far land and the
+        real chunks alike, so nothing changes at the seam; within 120 blocks an edge is as sharp as ever.
+      - With Far Sight off, nothing is changed. With its fog off, or Distant Horizons in its place, the haze is the old one and
+        only the hiding is new. Not seen in game: read, compiled and drawn offline over a made-up range by day, dusk, night
+        and rain.
     - **Near and far**: the clouds within 640 blocks (`CLOUD_NEAR`) are walked at the frame's own size (at first in
       a pass of their own, since "The trim" inside the composite): every pixel walks its ray every frame against its own
       depth, so an edge is true to the pixel and a tree in front keeps its own; ground is out after one depth read,

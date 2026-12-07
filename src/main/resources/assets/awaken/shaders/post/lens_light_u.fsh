@@ -29,6 +29,7 @@ uniform sampler2D HandSampler;      // the hand's own depth (LensHand): 0 where 
 
 #include <awaken:lens_frame.glsl>
 #include <awaken:lens_height.glsl>
+#include <awaken:lens_plant.glsl>
 #include <awaken:lens_normal.glsl>
 #include <awaken:lens_clouds.glsl>
 #include <awaken:lens_storm_frame.glsl>
@@ -129,6 +130,35 @@ float blockRay(vec3 o, vec3 l, out int status, out float tOut) {
         return 0.0;
     }
     return 1.0;
+}
+
+// Eaves (SPEC §22 "Eaves"; frame texel 61 x, LensClient.eaves): what the block map says of a point w (in the world's
+// ring): 1 inside a block whose shadow the Sun Pass already casts (a solid block, a stair, a slab's lower half), 0 where
+// the map has nothing that casts there (air, a creature, a fence, a lantern, a door, glass, a plant; leaves too, whose
+// contact shade is kept as it was), -1 where it can't say (no map, the rule off, out of the map's box, not read yet).
+// The contact shadows and the ambient shade march the depth buffer, which has no thickness: open air hidden behind a
+// block's face counts as solid for half a block (the ambient shade's two). Under an eave seen from below, that is the
+// air behind the eave's lip, and the closer and lower the eye, the more of it there is: a band across the wall's top
+// that grew as the camera came near, speckled texel by texel where the march just caught it (Euan, playing, 6 Dec:
+// "some weird shadows going on here too where they get thicker the closer I am"). A block the map holds is answered by
+// the map: its shadow by the walk, its ambient shade by whether the sample lies in it.
+int mapHolds(vec3 w) {
+    vec4 f17 = F(17);
+    if (f17.z <= 0.0 || F(61).x < 0.5) return -1;
+    vec3 cam = F(12).xyz;
+    ivec3 c = ivec3(floor(w));
+    if (abs(float(c.x) + 0.5 - cam.x) > f17.z || abs(float(c.z) + 0.5 - cam.z) > f17.z || float(c.y) < f17.w || float(c.y) >= f17.w + 128.0) return -1;
+    vec4 raw = texelFetch(BlocksSampler, ivec2(c.x & 127, (c.z & 127) * 8 + ((c.y >> 4) & 7)), 0);
+    uint bits = uint(raw.r * 255.0 + 0.5) | (uint(raw.g * 255.0 + 0.5) << 8) | (uint(raw.b * 255.0 + 0.5) << 16) | (uint(raw.a * 255.0 + 0.5) << 24);
+    if (bits == 0xFFFFFFFFu) return -1;
+    uint k = (bits >> uint(2 * (c.y & 15))) & 3u;
+    // (a lower half holds only under half height, as the walk has it)
+    return k == 1u || (k == 3u && fract(w.y) < 0.52) ? 1 : 0;
+}
+
+// the block a depth texel shows (q: its surface point, camera-relative), a little behind its face from the eye
+int shownHolds(vec3 q, vec3 ring) {
+    return mapHolds(q + ring + normalize(q) * 0.05);
 }
 
 // the lit air (LensLit; SPEC §22 "Steady Light"): the camera's place in its volume, in blocks from the volume's corner,
@@ -306,41 +336,79 @@ float heightRay(vec3 o, vec3 l, float noise, bool ultra, bool roof, out bool lea
     return vis;
 }
 
-// the depth buffer, a short way toward the light: what the heightfield can't hold (mobs, grass, slabs, block edges)
-float contactShadow(vec3 p, vec3 n, vec3 l, float dist, float noise, mat4 vp, bool z01, float zFar, bool ultra) {
+// the depth buffer, a short way toward the light: what the heightfield and the block map can't hold (mobs, plants,
+// fences, lanterns, doors; block edges beyond the map's box, where only the heightfield has them)
+// known: how far the answer can be trusted. The march sees only what is on the screen: 0 where it ran off the screen
+// before it was through (what stands between here and the light from there on can't be seen), less than 1 for a hit
+// met within 4% of the screen's edge, 1 otherwise. What isn't known is the caller's to settle (the edge's hold).
+// plant: whether the surface is a plant's own (lens_plant.glsl), which no plant shades.
+// Plants (SPEC §22 "Plants"; parameter texel 27: r plantShade, g plantReach / 4). The depth buffer has no thickness, so
+// whatever stands in front of the ray within half a block counts as solid there, and a tuft's blades became a solid
+// bush: every tuft threw a dark blob a block and more across the meadow, and a blade's march met the tuft's other
+// blade, dark stripes inside the blades (Euan, playing, 6 Dec: "a lot of dark patches ... the shadow inside of the
+// blades of grass itself look a bit weird"). A point met on a plant's own quad now shades the ground only in part,
+// plantShade where the ray leaves the ground and less the higher it climbs, none past plantReach along the ray (a
+// tuft's shadow about as long as the tuft is tall, and partial because blades let light through), and shades a plant
+// not at all. The march walks on past a plant to what else stands there: a mob, a fence, a block's edge still casts
+// whole, from inside a meadow as on bare ground.
+float contactShadow(vec3 p, vec3 n, vec3 l, float dist, float noise, mat4 vp, mat4 inv, bool z01, float zFar, bool ultra, bool plant, out float known) {
+    known = 1.0;
     int steps = ultra ? 12 : 6;
     float len = clamp(0.35 + dist * 0.025, 0.35, 3.0);
-    // the Air (frame texel 22 w): near the eye the small things cast whole shadows, a block and a half long (a flower,
-    // a plate on the path, a mob), walked in more and even steps so every screen pixel of a texel agrees
+    // the Air (frame texel 22 w): near the eye the small things cast whole shadows, a block and a half long (a mob, a
+    // fence, a plate on the path), walked in even steps so every screen pixel of a texel agrees. 12 / 18 steps (16 / 24
+    // before plants had their own reach): the steps lie closest by the surface (t * t), where a plant's short shadow is,
+    // and the far ones look only for what casts whole, which is thick enough not to fall between them
     if (F(22).w > 0.0) {
-        steps = ultra ? 24 : 16;
+        steps = ultra ? 18 : 12;
         len = max(len, 1.6 * (1.0 - smoothstep(26.0, 60.0, dist)));
         noise = 0.5;
     }
+    vec4 k27 = P(27);
+    // (no heightfield, no plants: a plant is known by standing over its column's solid top)
+    float edge = F(15).x >= 1.0 ? F(60).y : 0.0, deep = k27.r, reach = max(k27.g * 4.0, 1.0e-3), dapple = 0.0;
+    vec3 ring = F(12).xyz;
     vec3 o = p + n * (0.02 + dist * 0.0008);
     for (int i = 0; i < steps; i++) {
         float t = (float(i) + noise) / float(steps);
-        vec3 s = project(vp, o + l * (len * t * t + 0.01), z01);
-        if (s.x <= 0.0 || s.y <= 0.0 || s.x >= 1.0 || s.y >= 1.0) break;
-        float sd = texelFetch(DepthSampler, ivec2(s.xy * InSize), 0).r;
+        float along = len * t * t + 0.01;
+        vec3 s = project(vp, o + l * along, z01);
+        if (s.x <= 0.0 || s.y <= 0.0 || s.x >= 1.0 || s.y >= 1.0) {
+            known = 0.0;
+            break;
+        }
+        ivec2 at = ivec2(s.xy * InSize);
+        float sd = texelFetch(DepthSampler, at, 0).r;
         float zs = linearDepth(sd, zFar, z01), zq = linearDepth(s.z, zFar, z01);
         float delta = zq - zs;
         // something stands between this point and the light: in front of the ray, but not a wall far in front of it.
-        // Toward the screen's edge a hit counts less, so contact shadows fade out there rather than end in a line where
-        // the march runs off the screen (what's off it is the heightfield's, which never depends on the screen)
-        if (zs > 1.25 && delta > 0.015 + zq * 0.003 && delta < 0.5 + zq * 0.02)
-            return 1.0 - smoothstep(0.0, 0.04, min(min(s.x, s.y), min(1.0 - s.x, 1.0 - s.y)));
+        // Toward the screen's edge a hit is known less, so contact shadows fade out there rather than end in a line
+        // where the march runs off the screen (what's off it is the heightfield's, which never depends on the screen)
+        if (zs > 1.25 && delta > 0.015 + zq * 0.003 && delta < 0.5 + zq * 0.02) {
+            // (what stands there: the centre of the depth texel the ray met)
+            vec3 q = unproject(inv, (vec2(at) + 0.5) / InSize, sd, z01);
+            if (edge > 0.0 && plantHit(q + ring, edge)) {
+                if (!plant) dapple = max(dapple, deep * (1.0 - along / reach));
+                continue;
+            }
+            // a block the Sun Pass holds (SPEC §22 "Eaves"): whether it shades this point is the walk's, which ran
+            // before this and found the sun. What the depth shows behind its face may be open air (under an eave seen
+            // from below), and the march walks on to what else stands there
+            if (shownHolds(q, ring) == 1) continue;
+            known = smoothstep(0.0, 0.04, min(min(s.x, s.y), min(1.0 - s.x, 1.0 - s.y)));
+            return 0.0;
+        }
     }
-    return 1.0;
+    return 1.0 - dapple;
 }
 
 // how open the hemisphere above the surface is, about a block around it
-float ambient(vec3 p, vec3 n, float noise, float noise2, mat4 vp, bool z01, float zFar, bool ultra) {
+float ambient(vec3 p, vec3 n, float noise, float noise2, mat4 vp, mat4 inv, bool z01, float zFar, bool ultra) {
     int samples = ultra ? 10 : 6;
     const float radius = 0.9;
     vec3 t1 = normalize(abs(n.y) < 0.9 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0)));
     vec3 t2 = cross(n, t1);
-    vec3 o = p + n * 0.03;
+    vec3 o = p + n * 0.03, ring = F(12).xyz;
     float occ = 0.0;
     for (int i = 0; i < samples; i++) {
         float fi = (float(i) + noise) / float(samples);
@@ -348,12 +416,20 @@ float ambient(vec3 p, vec3 n, float noise, float noise2, mat4 vp, bool z01, floa
         float r = sqrt(fi);
         vec3 h = vec3(cos(a) * r, sin(a) * r, sqrt(max(0.0, 1.0 - fi)));
         float len = radius * mix(0.2, 1.0, fract(fi * 7.31 + noise2) );
-        vec3 s = project(vp, o + (t1 * h.x + t2 * h.y + n * h.z) * len, z01);
+        vec3 sp = o + (t1 * h.x + t2 * h.y + n * h.z) * len;
+        vec3 s = project(vp, sp, z01);
         if (s.x <= 0.0 || s.y <= 0.0 || s.x >= 1.0 || s.y >= 1.0) continue;
-        float sd = texelFetch(DepthSampler, ivec2(s.xy * InSize), 0).r;
+        ivec2 at = ivec2(s.xy * InSize);
+        float sd = texelFetch(DepthSampler, at, 0).r;
         float zs = linearDepth(sd, zFar, z01), zq = linearDepth(s.z, zFar, z01);
         float delta = zq - zs;
-        if (zs > 1.25 && delta > 0.02) occ += 1.0 - smoothstep(radius, radius * 2.5, delta);
+        if (zs > 1.25 && delta > 0.02) {
+            // (SPEC §22 "Eaves": a sample the map knows is in the open, behind the face of a block the map holds, is
+            // air the eye can't see, under an eave or behind a lintel, and shades nothing. One in a held block, or
+            // behind a creature, a fence or a plant, shades as before)
+            if (mapHolds(sp + ring) == 0 && shownHolds(unproject(inv, (vec2(at) + 0.5) / InSize, sd, z01), ring) == 1) continue;
+            occ += 1.0 - smoothstep(radius, radius * 2.5, delta);
+        }
     }
     return 1.0 - occ / float(samples);
 }
@@ -445,6 +521,27 @@ vec4 history(vec3 p, bool sky, bool z01) {
     return wsum > 0.0 ? vec4(acc / wsum, wsum) : vec4(0.0);
 }
 
+// The small shade's reach (SPEC §22; frame texels 30 to 33, w). The contact shadows and the ambient shade are made
+// from this buffer's own depth, one sample a texel, and what casts them in a meadow is a blade, a stem or a petal: one
+// or two of the art's pixels wide. Near the eye a texel is far smaller than that and the shade is the plant's own.
+// Far off a texel spans several blades and the gaps between them, and its one sample lands on a blade in one frame and
+// on the ground behind it in the next, as the plants sway and the camera breathes: the shade flips, and a far meadow
+// is a flicker of dark flecks (Euan, playing at 4K, 12 Nov: "there's so much going on in such a small area of view ...
+// right now I'm on native 4K and it still just looks very shimmery"). So the small shade is kept while the buffer can
+// see what casts it, and let go as it can't.
+// texelArt: how wide one of this buffer's texels is on a surface at this pixel's depth, in the art's pixels
+// (sixteenths of a block). It follows the view: a wider view or a smaller buffer lets go sooner, a spyglass keeps
+// the shade of the far grass it brings near.
+float texelArt(mat4 inv, vec2 uv, float depth, vec3 p, bool z01) {
+    return length(unproject(inv, uv + vec2(0.0, 1.0 / OutSize.y), depth, z01) - p) * 16.0;
+}
+
+// how much of a small shade is kept where a texel is `art` pixels wide: all of it up to `from`, none past `to` (`to`
+// not past `from`: all of it everywhere)
+float smallKeep(float art, float from, float to) {
+    return to > from ? 1.0 - smoothstep(from, to, art) : 1.0;
+}
+
 void main() {
     bool z01 = F(16).x > 0.5, ultra = Quality > 1.5;
     ivec2 last = ivec2(InSize) - 1;
@@ -480,6 +577,10 @@ void main() {
     if (!sky && !hand && !onPlate(p)) {
         vec3 n = normalAt(px, p, depth, inv, z01, InSize);
         mat4 vp = frameMat(4);
+        float art = texelArt(inv, uv, depth, p, z01);
+        // a plant's own pixel (SPEC §22 "Plants"; lens_plant.glsl): no plant's contact shadow falls on it, its own
+        // tuft's included, and it takes only plantAo of the ambient shade (parameter texel 27 b)
+        bool plant = dist < 96.0 && plantPixel(p, n);
         // (a face turned from the light is left to the composite, except inside the Sun Pass's block map, where the
         // block it belongs to shades it exactly)
         bool mapped = F(17).z > 0.0 && max(abs(p.x), abs(p.z)) < F(17).z - 1.0;
@@ -518,13 +619,36 @@ void main() {
             }
             l = normalize(l + (a1 * cos(ang) + cross(l, a1) * sin(ang)) * rad);
             vis = sunVisibility(ps, n, l, still, ultra);
-            if (vis > 0.0 && dist < 96.0) vis *= contactShadow(ps, n, f14.xyz, dist, noise2, vp, z01, zFar, ultra);
+            float keepContact = smallKeep(art, F(30).w, F(31).w), contact = 1.0, known = 1.0;
+            if (vis > 0.0 && dist < 96.0 && keepContact > 0.0)
+                contact = contactShadow(ps, n, f14.xyz, dist, noise2, vp, inv, z01, zFar, ultra, plant, known);
             // the clouds' moving shadows
             if (vis > 0.0) vis *= cloudShadow(p, f14.xyz, cloudParams(), f12.y);
             // and a storm cell's, long across the land when the sun is low
             if (vis > 0.0) vis *= stormShadow(p, f14.xyz, f12.y);
+            // The contact shadows last, over the light as it is without them: their share of it as marched, and where
+            // the march could not see (it ran off the screen, or met its hit at the very edge), the edge's hold.
+            // A flower's, a fence's or a mob's shadow is made from the screen alone, so when what casts it slid off
+            // the screen's edge the shadow, still in view, went out with it, and came back when it slid in again: a
+            // strip along the sun's side of the screen as wide as the shadows are long, a block and a half near the
+            // eye (Euan, playing, 12 Nov: "on the very left edge of my screen, I can see the shadows disappearing
+            // basically as I turn my camera. And the closer the thing is to me, the more obvious that is"). What the
+            // march can't see is not "lit": it is what it was. Last frame's light for this surface, over the light
+            // without the contact shadows, is the share they had then; that is kept, let go a little each frame
+            // (frame texel 34 w: about a second in all, so a mob that has walked off leaves no shadow standing), and
+            // the march has its say again as far as it knows. Without a history the unknown is lit, as before.
+            if (vis > 0.0 && keepContact > 0.0) {
+                float share = mix(1.0, contact, keepContact);
+                if (known < 1.0) {
+                    float hold = F(34).w;
+                    float was = hold > 0.0 && hist.w > 0.4 ? mix(clamp(hist.r / vis, 0.0, 1.0), 1.0, hold) : 1.0;
+                    share = mix(was, share, known);
+                }
+                vis *= share;
+            }
         }
-        if (dist < 96.0) ao = ambient(p, n, noise, noise2, vp, z01, zFar, ultra);
+        float keepAmbient = smallKeep(art, F(32).w, F(33).w);
+        if (dist < 96.0 && keepAmbient > 0.0) ao = mix(1.0, ambient(p, n, noise, noise2, vp, inv, z01, zFar, ultra), keepAmbient * (plant ? P(27).b : 1.0));
     }
     float strength = f14.w * P(6).a * P(19).r;
     if (strength > 0.0 && F(15).x > 0.0) vol = volume(normalize(p), sky ? (ultra ? 320.0 : 192.0) : min(dist, ultra ? 320.0 : 192.0), f14.xyz, strength, noise2, ultra);

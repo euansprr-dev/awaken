@@ -15,6 +15,13 @@ const float CLOUD_CELL = 12.0, CLOUD_TIER = 7.0;
 const float CLOUD_NEAR = 640.0;
 
 bool cloudBlocks() { return F(22).w > 0.0; }
+
+// the fog made for Far Sight this frame (lens_far_fog.glsl, airBetween); z 0: none, the clouds' own haze as ever
+vec4 cloudCurve() { return vec4(F(36).w, F(37).w, F(62).zw); }
+
+// Far land's depth is how far it is straight along the view; a cloud is met along its ray. The two are one thing in the
+// middle of the screen and up to 1.7 times apart at its corners, where the land cut clouds that stand in front of it.
+float cloudAlong(float ahead, vec3 ray) { return ahead / max(dot(vec3(F(4).w, F(5).w, F(6).w), ray), 0.2); }
 // under the layer's base by this much, and this thick
 float cloudUnder() { return cloudBlocks() ? 2.0 : 6.0; }
 float cloudThick() { return cloudBlocks() ? 3.0 * CLOUD_TIER : CLOUD_THICK; }
