@@ -71,7 +71,19 @@ void main() {
 #endif
     vec4 p0 = P(0);
     // far terrain isn't open sky (no sky bloom or light shafts through it), by its own depth once Lens trusts that
-    if (sky > 0.5 && p0.b > 0.5 && farHit(texture(FarDepthSampler, texCoord).r, farFlags(p0), texelFetch(FarTrustSampler, ivec2(0, 0), 0))) sky = 0.0;
+    // skyLit: how much of what is bright here is the sky's own light, which blooms by the look's sky bloom
+    float skyLit = sky;
+    if (sky > 0.5 && p0.b > 0.5 && farHit(texture(FarDepthSampler, texCoord).r, farFlags(p0), texelFetch(FarTrustSampler, ivec2(0, 0), 0))) {
+        sky = 0.0;
+        skyLit = 0.0;
+#ifdef LENS_LIGHT
+        // far land that came with the Air's fog on it (SPEC §22 "One air to the horizon"; the real chunks get theirs after
+        // this pass) is pale with the sky's light, not bright of itself: as a surface it would glow four times the sky
+        // beside it and veil the trees in front. By the fog's own brightness, so a far city's lamps glow by night.
+        vec3 fogC = P(10).rgb;
+        if (F(62).z > 0.0) skyLit = smoothstep(0.45, 0.80, max(fogC.r, max(fogC.g, fogC.b)));
+#endif
+    }
     vec4 b = P(6);                    // r bloom strength/2, g threshold, b sky bloom, a shaft strength
     // keyed on the brightest channel, not luminance: Awaken's glows are saturated (pink vortices, blue runes, red
     // eyes) and luminance alone would never let them bloom; plain white surfaces (clouds, snow) bloom less
@@ -82,7 +94,7 @@ void main() {
     float soft = clamp(hi - b.g + knee, 0.0, 2.0 * knee);
     soft = soft * soft / (4.0 * knee + 1.0e-4);
     float w = max(soft, hi - b.g) / max(hi, 1.0e-4);
-    w = clamp(w, 0.0, 1.0) * mix(0.45, 1.0, sat) * mix(1.0, b.b, sky);
+    w = clamp(w, 0.0, 1.0) * mix(0.45, 1.0, sat) * mix(1.0, b.b, skyLit);
     // AWAKEN's glows (bright, saturated, not a warm hue: runes, vortices, the Signal's blue, eyes) bloom more than lit
     // surfaces of the same brightness, by the look's glow (texel 20 a; Lens 2)
     float cool = c.b >= c.g * 0.9 || (c.g > c.r && c.b > c.r) ? 1.0 : 0.0;

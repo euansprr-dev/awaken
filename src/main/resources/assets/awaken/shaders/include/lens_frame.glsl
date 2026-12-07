@@ -34,7 +34,10 @@
 //        Pass holds to it (0: every face on the screen half a block thick, as before); the torches in the shade
 //        (lens_composite.glsl torchShare, LensBlockLight): y how much of a placed light's share the shade leaves it (the
 //        day's share; 0: none, the light as it was), z the block light window's lowest y, w its trusted reach (0: none)
-//   62   the torches in the shade: x the lightmap's block factor, y the Brightness setting
+//   62   the torches in the shade: x the lightmap's block factor, y the Brightness setting; one air to the horizon
+//        (lens_air.glsl airBetween, FarTerrain.airTaken): z where Far Sight's land ends, in blocks over the ground, while
+//        it draws with the Air's fog on it (0: it doesn't, and the Air's fog is as without it), w its air's thickness at
+//        the eye, per block
 //   63   the torches in the shade: the block light window's chunk columns that hold any block light, sixteen bits a
 //        component as whole numbers, chunk slot (z & 7) * 8 + (x & 7) from x's bit 0
 

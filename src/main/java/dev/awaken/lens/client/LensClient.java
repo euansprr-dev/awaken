@@ -334,6 +334,7 @@ public final class LensClient {
                         .then(lensSwitch("plants", LensClient::plants))
                         .then(lensSwitch("eaves", LensClient::eaves))
                         .then(lensSwitch("blocklight", LensClient::torches))
+                        .then(lensSwitch("farfog", LensClient::farFog))
                         .then(lensSwitch("accent", LensClient::accentSwitch))
                         .then(lensSwitch("haze", LensClient::hazeSwitch))
                         .then(net.minecraft.commands.Commands.literal("small")
@@ -421,6 +422,10 @@ public final class LensClient {
     // Eaves (SPEC §22 "Eaves"; lens_light.fsh mapHolds): the contact shadows and the ambient shade leave a block the Sun
     // Pass holds to it, so open air hidden behind an eave's lip from below is not taken for solid
     private static @org.jspecify.annotations.Nullable Boolean forcedEaves;
+
+    // One air to the horizon (SPEC §22; lens_air.glsl airBetween): while Far Sight draws, the Air's fog is on its land too,
+    // and the real chunks and the far ones share one curve
+    private static @org.jspecify.annotations.Nullable Boolean forcedFarFog;
 
     // Torches in the shade (SPEC §22 "Torches in the shade"; lens_composite.glsl torchShare): by day the sun's shadow and
     // the ambient shade leave a placed light's share of a surface's light to it
@@ -540,6 +545,20 @@ public final class LensClient {
         };
         return "torches in the shade " + (forcedTorches != null ? (forcedTorches ? "on" : "off: the shade darkens a torch's pool, as before") : "on (built in)")
                 + (blockLight != null ? ", " + blockLight.report() : "");
+    }
+
+    /**
+     * {@code /awaken lens farfog off|on|setting}: for A/B in play. Off, Far Sight's land keeps its own thin air and the
+     * Air's fog stops where the real chunks end, as before; on, the one fog goes on over both to the horizon.
+     */
+    public static String farFog(String arg) {
+        forcedFarFog = switch (arg.trim()) {
+            case "on" -> Boolean.TRUE;
+            case "off" -> Boolean.FALSE;
+            default -> null;
+        };
+        return "far fog " + (forcedFarFog != null ? (forcedFarFog ? "on" : "off: the Air's fog stops where the real chunks end, as before") : "on (built in)")
+                + (FarTerrain.airEnd() > 0f ? ", on Far Sight's land now" : ", no far land wears it now");
     }
 
     /** One end of a reach in words: the texel width in art pixels and the blocks that is at this view, or "never". */
@@ -1054,9 +1073,9 @@ public final class LensClient {
         lensFrame.air(sunDir.x, sunDir.y, sunDir.z, air && sunHere ? 1f : 0f, skyR, skyG, skyB, starBrightness);
         // a land with a sky of its own (every world but the overworld): the Air draws the land's colours, its horizon
         // the game's fog colour with the look's haze tint over it (SPEC §22 "The Air in other worlds")
-        float tintMix = graded[Look.HAZE_TINT_MIX];
-        lensFrame.land(fogR + (graded[Look.HAZE_TINT] - fogR) * tintMix, fogG + (graded[Look.HAZE_TINT + 1] - fogG) * tintMix,
-                fogB + (graded[Look.HAZE_TINT + 2] - fogB) * tintMix, ownSky() ? 1f : 0f);
+        lensFrame.land(landColour(0, fogR), landColour(1, fogG), landColour(2, fogB), ownSky() ? 1f : 0f);
+        // what Far Sight drew with, so the near fog follows the very curve its land has this frame
+        lensFrame.farFog(FarTerrain.airEnd(), FarTerrain.airAtEye());
         lensFrame.blocks(sunPass && sunHere && blocks != null ? LensBlocks.TRUSTED : 0f, blocks != null ? blocks.minY() : 0f);
         lensFrame.lit(litAir != null ? litAir.originX() : 0, litAir != null ? litAir.originY() : 0, litAir != null ? litAir.originZ() : 0,
                 rays && litAir.valid());
@@ -1084,6 +1103,36 @@ public final class LensClient {
             encoder.copyTextureToTexture(WorldProjection.output(), lensFrame.texture.getTexture(), 0, 0, 0, 0, 0, 12, 1);
             encoder.copyTextureToTexture(WorldProjection.output(), lensFrame.texture.getTexture(), 0, LensFrame.SUN, 0, WorldProjection.SUN, 0, 1, 1);
         }
+    }
+
+    /** One channel of the land's horizon where it has a sky of its own: the game's fog colour, the look's haze tint over it. */
+    private static float landColour(int channel, float fog) {
+        return fog + (graded[Look.HAZE_TINT + channel] - fog) * graded[Look.HAZE_TINT_MIX];
+    }
+
+    /**
+     * One air to the horizon (SPEC §22): this frame's Air, for a far renderer that lays the Air's fog on its own land. The
+     * same values the composite will fog the real chunks with, and the same giving way: to the game's own fog (blindness,
+     * a boss's fog, a gate's weather), and on Lite under cover, where a camera keeps the game's air for all it sees. (Far
+     * land is always open land, so on Cinematic and Ultra cover takes nothing from it.)
+     */
+    private static void giveAir(float rdEnd, float envEnd) {
+        if (!framed || !chainRuns || lensFrame == null || !air || !sunHere || forcedFarFog == Boolean.FALSE) return;
+        float[] a = FarTerrain.air();
+        a[FarTerrain.AIR_SUN] = sunDir.x;
+        a[FarTerrain.AIR_SUN + 1] = sunDir.y;
+        a[FarTerrain.AIR_SUN + 2] = sunDir.z;
+        a[FarTerrain.AIR_SKY] = skyR;
+        a[FarTerrain.AIR_SKY + 1] = skyG;
+        a[FarTerrain.AIR_SKY + 2] = skyB;
+        a[FarTerrain.AIR_RAIN] = rain;
+        a[FarTerrain.AIR_LAND] = landColour(0, fogR);
+        a[FarTerrain.AIR_LAND + 1] = landColour(1, fogG);
+        a[FarTerrain.AIR_LAND + 2] = landColour(2, fogB);
+        a[FarTerrain.AIR_OWN] = ownSky() ? 1f : 0f;
+        a[FarTerrain.AIR_GRADE] = LensGrades.shader()[8];
+        a[FarTerrain.AIR_DESATURATE] = graded[Look.HAZE_DESATURATE];
+        a[FarTerrain.AIR_SHARE] = Math.clamp((envEnd - 8f) / Math.max(rdEnd, 16f), 0f, 1f) * (lit ? 1f : 1f - under);
     }
 
     private static final float[] AIR_FOG = new float[3];
@@ -1149,6 +1198,7 @@ public final class LensClient {
 
     /** Once a frame, after the fog is set up and before the world and its post effects are drawn. */
     private static void frame(ViewportEvent.RenderFog e) {
+        FarTerrain.noAir();
         if (!active || params == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -1219,9 +1269,11 @@ public final class LensClient {
         fogR = fog.color.x();
         fogG = fog.color.y();
         fogB = fog.color.z();
+        // a far renderer moves vanilla's chunk fog out; Lens's haze keeps vanilla's render distance
+        float rdEnd = FarTerrain.renderDistanceFogEnd(fog.renderDistanceEnd);
+        giveAir(rdEnd, fog.environmentalEnd);
         params.write(debug, graded, far, zeroToOne, u, v, visible, sunset, sr, sg, sb, fog.color.x(), fog.color.y(), fog.color.z(),
-                // a far renderer moves vanilla's chunk fog out; Lens's haze keeps vanilla's render distance
-                FarTerrain.renderDistanceFogEnd(fog.renderDistanceEnd), fog.environmentalEnd, tear > 0 ? Math.min(1f, tear + tearStep * partial) : 0f, crush, bloomBoost,
+                rdEnd, fog.environmentalEnd, tear > 0 ? Math.min(1f, tear + tearStep * partial) : 0f, crush, bloomBoost,
                 UiHooks.focus(), motion, motionX, motionY,
                 FarTerrain.active(), FarTerrain.readable(), FarTerrain.reverseZ(), FarTerrain.zeroToOne(), FarTerrain.near(), FarTerrain.far(), under,
                 LensGrades.shader(), framed && !lit);

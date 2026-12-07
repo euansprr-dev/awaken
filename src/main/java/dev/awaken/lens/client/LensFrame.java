@@ -164,6 +164,15 @@ final class LensFrame {
         torchColumns = columns;
     }
 
+    // one air to the horizon (texel 62 zw; SPEC §22): where the far land that wears the Air's fog this frame ends (0: none
+    // does, and the near fog is as without it), and how thick the far air is at the eye, per block
+    private float farEnd, farAtEye;
+
+    void farFog(float end, float atEye) {
+        farEnd = end;
+        farAtEye = atEye;
+    }
+
     // dust and fog as air (SPEC §22): this frame's volumes, their centres in the world and the rest as the shader reads it
     private final double[] hazeAt = new double[LensClient.HAZES * 3];
     private final float[] hazeIs = new float[LensClient.HAZES * LensClient.HAZE_FLOATS];
@@ -308,7 +317,7 @@ final class LensFrame {
         // lightmap's block factor, y the Brightness setting. 63: the window's chunk columns that hold any block light,
         // sixteen bits a component as whole numbers (exact in a float), chunk slot (z & 7) * 8 + (x & 7) from x's bit 0
         put(EAVES, eaves ? 1f : 0f, torch, torchMinY, torchReach);
-        put(EAVES + 1, torchFactor, torchBrightness, 0f, 0f);
+        put(EAVES + 1, torchFactor, torchBrightness, farEnd, farAtEye);
         put(EAVES + 2, torchColumns & 0xFFFF, (torchColumns >>> 16) & 0xFFFF, (torchColumns >>> 32) & 0xFFFF, (torchColumns >>> 48) & 0xFFFF);
         RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, WIDTH, 1);
 
