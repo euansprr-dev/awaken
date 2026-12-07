@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,grade=1": {
+      "model": "awaken:block/loot_chest_1"
+    },
+    "facing=east,grade=1": {
+      "model": "awaken:block/loot_chest_1",
+      "y": 90
+    },
+    "facing=south,grade=1": {
+      "model": "awaken:block/loot_chest_1",
+      "y": 180
+    },
+    "facing=west,grade=1": {
+      "model": "awaken:block/loot_chest_1",
+      "y": 270
+    },
+    "facing=north,grade=2": {
+      "model": "awaken:block/loot_chest_2"
+    },
+    "facing=east,grade=2": {
+      "model": "awaken:block/loot_chest_2",
+      "y": 90
+    },
+    "facing=south,grade=2": {
+      "model": "awaken:block/loot_chest_2",
+      "y": 180
+    },
+    "facing=west,grade=2": {
+      "model": "awaken:block/loot_chest_2",
+      "y": 270
+    },
+    "facing=north,grade=3": {
+      "model": "awaken:block/loot_chest_3"
+    },
+    "facing=east,grade=3": {
+      "model": "awaken:block/loot_chest_3",
+      "y": 90
+    },
+    "facing=south,grade=3": {
+      "model": "awaken:block/loot_chest_3",
+      "y": 180
+    },
+    "facing=west,grade=3": {
+      "model": "awaken:block/loot_chest_3",
+      "y": 270
+    },
+    "facing=north,grade=4": {
+      "model": "awaken:block/loot_chest_4"
+    },
+    "facing=east,grade=4": {
+      "model": "awaken:block/loot_chest_4",
+      "y": 90
+    },
+    "facing=south,grade=4": {
+      "model": "awaken:block/loot_chest_4",
+      "y": 180
+    },
+    "facing=west,grade=4": {
+      "model": "awaken:block/loot_chest_4",
+      "y": 270
+    },
+    "facing=north,grade=5": {
+      "model": "awaken:block/loot_chest_5"
+    },
+    "facing=east,grade=5": {
+      "model": "awaken:block/loot_chest_5",
+      "y": 90
+    },
+    "facing=south,grade=5": {
+      "model": "awaken:block/loot_chest_5",
+      "y": 180
+    },
+    "facing=west,grade=5": {
+      "model": "awaken:block/loot_chest_5",
+      "y": 270
+    }
+  }
+}
