@@ -2,6 +2,7 @@ package dev.awaken.gates.realms.kit.crawl;
 
 import dev.awaken.gates.realms.Land;
 import dev.awaken.gates.realms.Land.Family;
+import dev.awaken.gates.realms.RealmPlan;
 import dev.awaken.gates.realms.check.MoveProof;
 import dev.awaken.gates.realms.kit.crawl.Sculpt.Role;
 import dev.awaken.progression.Rank;
@@ -87,6 +88,20 @@ public final class Beats {
 
     private static final int HEAD = BeatLine.HEAD;
 
+    /**
+     * The run-up to anything you slide into: flat, straight and clear (SPEC §72.2). A sprint is at its speed within a block
+     * and a half, and a slide carries four (BodyRules: 0.38 a tick, half of it gone after 14 ticks), so it can begin up to
+     * two and a half short of the low part. What's left of the six is half a second of running to see it and decide.
+     */
+    public static final int RUN_UP = 6;
+    /**
+     * A landing before that run-up, where it starts at the foot of a drop: run off an edge three up and you touch down
+     * nearly three out, jump off it and it is five. The landing is over before the run begins.
+     */
+    public static final int LANDING = 5;
+    /** The way out of a slide gate: a slide begun right at it ends three past it. */
+    public static final int WAY_OUT = 4;
+
     // ---- the plain words (SPEC §72.7: said once, the first time a family is met) ------------------------------------
 
     public static final String SAY_SLIDE = "Too low to walk under? Sprint, then crouch to slide through.";
@@ -170,15 +185,17 @@ public final class Beats {
      * Cuts a beat at the cursor, sized {@code t} (0 the smallest, an E gate's, 1 the largest, an S gate's), on a side
      * ({@code side} ±1: the wall a run is along, the lip a shimmy is on), for a body of {@code rank}. False when this beat
      * can't be had at this size (nothing the proof would pass): the line is then thrown away by the one cutting it.
+     * {@code plan} is the gate's version: one before {@link RealmPlan#RUN_UPS} keeps the short run-ups it was built with.
      */
-    public static boolean build(Beat b, BeatLine L, double t, int side, Rank rank, Random r) {
+    public static boolean build(Beat b, BeatLine L, double t, int side, Rank rank, int plan, Random r) {
         L.beats.add(b.name().toLowerCase());
+        boolean roomy = plan >= RealmPlan.RUN_UPS;
         return switch (b) {
-            case SLIDE -> slide(L, t, r, false, HEAD);
-            case SLIDEJUMP -> slideJump(L, t);
-            case CHUTE -> chute(L, t);
-            case DROPSLIDE -> dropSlide(L, t, r);
-            case TEETH -> slide(L, t, r, true, HEAD);
+            case SLIDE -> slide(L, t, r, false, HEAD, roomy ? RUN_UP : 2, roomy ? WAY_OUT : 2);
+            case SLIDEJUMP -> slideJump(L, t, roomy ? RUN_UP : 3);
+            case CHUTE -> chute(L, t, roomy ? RUN_UP : 2);
+            case DROPSLIDE -> dropSlide(L, t, r, roomy);
+            case TEETH -> slide(L, t, r, true, HEAD, roomy ? RUN_UP : 2, roomy ? WAY_OUT : 2);
             case RAIL -> rail(L, t, r);
             case GULF -> gulf(L, t, side, rank, true);
             case CHIMNEY -> chimney(L, t, side, rank);
@@ -203,50 +220,53 @@ public final class Beats {
     // ---- low --------------------------------------------------------------------------------------------------------
 
     /**
-     * A slide gate: two cells to run up (dust on the second, the draught's mark), then one or two cells one block high
-     * under a fallen beam or lintel with the rock fallen in over it, then out. At C and up one gate in three is narrow (the
-     * middle cell only). {@code teeth}: the low cells are a press that comes down on a cycle (TEETH, C and up).
+     * A slide gate: {@code run} cells to run up (dust on the last, the draught's mark), then one or two cells one block high
+     * under a fallen beam or lintel with the rock fallen in over it, then {@code out} cells clear. At C and up one gate in
+     * three is narrow (the middle cell only). {@code teeth}: the low cells are a press that comes down on a cycle (TEETH, C
+     * and up).
      */
-    static boolean slide(BeatLine L, double t, Random r, boolean teeth, int runHead) {
-        int a0 = L.a, F = L.feet, n = teeth || t >= 0.4 ? 2 : 1, head = F + HEAD;
+    static boolean slide(BeatLine L, double t, Random r, boolean teeth, int runHead, int run, int out) {
+        int a0 = L.a, F = L.feet, n = teeth || t >= 0.4 ? 2 : 1, head = F + HEAD, lo = a0 + run, hi = lo + n - 1, e = hi + 1, e1 = hi + out;
         boolean narrow = !teeth && t >= 0.4 && r.nextInt(3) == 0;
-        L.floor(a0, a0 + 1, -1, 1, F, F + runHead);
-        L.underfoot(a0, a0 + 1, -1, 1, F);
-        L.solid(a0 + 1, F - 1, -1, a0 + 1, F - 1, 1, Role.DUST, 0);
-        for (int a = a0 + 2; a <= a0 + 1 + n; a++) for (int c = -1; c <= 1; c++) {
+        L.floor(a0, lo - 1, -1, 1, F, F + runHead);
+        L.underfoot(a0, lo - 1, -1, 1, F);
+        L.solid(lo - 1, F - 1, -1, lo - 1, F - 1, 1, Role.DUST, 0);
+        for (int a = lo; a <= hi; a++) for (int c = -1; c <= 1; c++) {
             if (narrow && c != 0) continue;
             L.floor(a, a, c, c, F, F + 1);
         }
-        L.underfoot(a0 + 2, a0 + 1 + n, -1, 1, F);
-        L.solid(a0 + 2, F + 1, -1, a0 + 1 + n, F + 1, 1, teeth ? Role.TOOTH : Role.BEAM, L.across());
+        L.underfoot(lo, hi, -1, 1, F);
+        L.solid(lo, F + 1, -1, hi, F + 1, 1, teeth ? Role.TOOTH : Role.BEAM, L.across());
         // the rock come down over it: kept, so nothing another part does opens a way over the top
-        L.wall(a0 + 2, F + 2, -1, a0 + 1 + n, head, 1);
+        L.wall(lo, F + 2, -1, hi, head, 1);
         if (narrow) {
-            L.wall(a0 + 2, F, -1, a0 + 1 + n, F, -1);
-            L.wall(a0 + 2, F, 1, a0 + 1 + n, F, 1);
+            L.wall(lo, F, -1, hi, F, -1);
+            L.wall(lo, F, 1, hi, F, 1);
         }
-        int e = a0 + 2 + n;
-        ground(L, e, e + 1, F, HEAD);
-        sides(L, a0, e + 1, F - 2, Math.max(head, F + runHead));
+        ground(L, e, e1, F, HEAD);
+        sides(L, a0, e1, F - 2, Math.max(head, F + runHead));
         // the slide's lane is clear at the feet, and standing room before and after
-        L.keep(a0, F, narrow ? 0 : -1, e + 1, F, narrow ? 0 : 1);
-        L.keep(a0, F + 1, -1, a0 + 1, F + 1, 1);
-        L.keep(e, F + 1, -1, e + 1, F + 1, 1);
-        L.move(teeth ? "teeth" : "slide", "slide", Family.LOW, true, a0, 0, F, e, 0, F, 1, 0, 0, 2);
+        L.keep(a0, F, narrow ? 0 : -1, e1, F, narrow ? 0 : 1);
+        if (narrow && run > 2) L.keep(a0, F, -1, lo - 1, F, 1);
+        L.keep(a0, F + 1, -1, lo - 1, F + 1, 1);
+        L.keep(e, F + 1, -1, e1, F + 1, 1);
+        L.move(teeth ? "teeth" : "slide", "slide", Family.LOW, true, lo - 2, 0, F, e, 0, F, 1, 0, 0, 2);
         L.catchAt(a0, 0, F);
         L.catchAt(e + 1, 0, F);
-        L.lesson(Family.LOW, a0 + 1, 0, F, new double[][]{{a0, 0, F}, {a0 + 1.5, 0, F}, {e + 0.5, 0, F}}, SAY_SLIDE);
-        if (teeth) L.trap(0, a0 + 2, F, -1, a0 + 1 + n, F, 1, 100, r.nextInt(100));
-        L.a = e + 2;
+        // shown as the run begins (it is shown from six off), the figure running at it before it slides
+        int from = run > 2 ? lo - RUN_UP : a0;
+        L.lesson(Family.LOW, run > 2 ? lo - 4 : lo - 1, 0, F, new double[][]{{from, 0, F}, {lo - 0.5, 0, F}, {e + 0.5, 0, F}}, SAY_SLIDE);
+        if (teeth) L.trap(0, lo, F, -1, hi, F, 1, 100, r.nextInt(100));
+        L.a = e1 + 1;
         return true;
     }
 
     /** Slide under a low beam and jump out of it over a pit of two or three (the slide's speed is what carries it). */
-    static boolean slideJump(BeatLine L, double t) {
-        int a0 = L.a, F = L.feet, n = t >= 0.5 ? 2 : 1, g = t >= 0.5 ? 3 : 2;
-        ground(L, a0, a0 + 2, F, HEAD);
-        L.solid(a0 + 2, F - 1, -1, a0 + 2, F - 1, 1, Role.DUST, 0);
-        int s0 = a0 + 3, s1 = a0 + 2 + n, o = s1 + 1, p0 = o + 1, p1 = o + g, l0 = p1 + 1, l1 = p1 + 4;
+    static boolean slideJump(BeatLine L, double t, int run) {
+        int a0 = L.a, F = L.feet, n = t >= 0.5 ? 2 : 1, g = t >= 0.5 ? 3 : 2, s0 = a0 + run;
+        ground(L, a0, s0 - 1, F, HEAD);
+        L.solid(s0 - 1, F - 1, -1, s0 - 1, F - 1, 1, Role.DUST, 0);
+        int s1 = s0 + n - 1, o = s1 + 1, p0 = o + 1, p1 = o + g, l0 = p1 + 1, l1 = p1 + 4;
         L.floor(s0, s1, -1, 1, F, F + 1);
         L.underfoot(s0, s1, -1, 1, F);
         L.solid(s0, F + 1, -1, s1, F + 1, 1, Role.BEAM, L.across());
@@ -256,13 +276,13 @@ public final class Beats {
         ground(L, l0, l1, F, HEAD);
         sides(L, a0, l1, F - 7, F + HEAD);
         L.keep(a0, F, -1, l1, F, 1);
-        L.keep(a0, F + 1, -1, a0 + 2, F + 1, 1);
+        L.keep(a0, F + 1, -1, s0 - 1, F + 1, 1);
         L.keep(o, F + 1, -1, p1, F + 3, 1);
         L.keep(l0, F + 1, -1, l1, F + 1, 1);
-        L.move("slidejump", "slidejump", Family.LOW, true, a0, 0, F, l0, 0, F, 1, 0, 0, 3);
+        L.move("slidejump", "slidejump", Family.LOW, true, s0 - 3, 0, F, l0, 0, F, 1, 0, 0, 3);
         L.catchAt(a0, 0, F);
         L.catchAt(l0 + 1, 0, F);
-        L.lesson(Family.LOW, a0 + 2, 0, F, new double[][]{{a0, 0, F}, {s0, 0, F}, {o + 0.5, 0, F + 0.2}, {p0 + 1, 0, F + 1.2}, {l0 + 0.5, 0, F}}, SAY_SLIDEJUMP);
+        L.lesson(Family.LOW, run > 3 ? s0 - 4 : s0 - 1, 0, F, new double[][]{{a0, 0, F}, {s0, 0, F}, {o + 0.5, 0, F + 0.2}, {p0 + 1, 0, F + 1.2}, {l0 + 0.5, 0, F}}, SAY_SLIDEJUMP);
         L.a = l1 + 1;
         return true;
     }
@@ -272,13 +292,13 @@ public final class Beats {
      * can walk it, bent under the lintels; sliding takes it in a breath. Its ceilings sit on whole cells (never a slab hung
      * low, which the slide's reading of the steps ahead would take for a rise).
      */
-    static boolean chute(BeatLine L, double t) {
-        int a0 = L.a, F = L.feet, K = 8 + 2 * (int) Math.round(4 * t);
-        ground(L, a0, a0 + 1, F, HEAD);
-        L.solid(a0 + 1, F - 1, -1, a0 + 1, F - 1, 1, Role.DUST, 0);
+    static boolean chute(BeatLine L, double t, int run) {
+        int a0 = L.a, F = L.feet, K = 8 + 2 * (int) Math.round(4 * t), top = a0 + run - 1;
+        ground(L, a0, top, F, HEAD);
+        L.solid(top, F - 1, -1, top, F - 1, 1, Role.DUST, 0);
         int lo = F;
         for (int k = 1; k <= K; k++) {
-            int a = a0 + 1 + k, f2 = 2 * F - k, from = CrawlLand.Part.airFrom(f2);
+            int a = top + k, f2 = 2 * F - k, from = CrawlLand.Part.airFrom(f2);
             // the ceiling two over the feet, on a whole cell: 2 over a whole step, 2.5 over a half one
             int roof = (int) Math.ceil(f2 / 2.0 + 1.8);
             for (int c = -1; c <= 1; c++) L.col(a, c, f2, roof, 0);
@@ -288,12 +308,12 @@ public final class Beats {
             L.keep(a, from, -1, a, roof - 1, 1);
             lo = Math.min(lo, Math.floorDiv(f2, 2));
         }
-        int foot = F - K / 2, e = a0 + 2 + K;
+        int foot = F - K / 2, e = top + 1 + K;
         ground(L, e, e + 3, foot, HEAD);
         sides(L, a0, e + 3, foot - 2, F + HEAD);
-        L.keep(a0, F, -1, a0 + 1, F + 1, 1);
+        L.keep(a0, F, -1, top, F + 1, 1);
         L.keep(e, foot, -1, e + 3, foot + 1, 1);
-        L.move("chute", "chute", Family.LOW, false, a0, 0, F, e, 0, foot, 1, 0, 0, 3);
+        L.move("chute", "chute", Family.LOW, false, top - 1, 0, F, e, 0, foot, 1, 0, 0, 3);
         L.catchAt(a0, 0, F);
         L.catchAt(e + 1, 0, foot);
         L.a = e + 4;
@@ -301,19 +321,22 @@ public final class Beats {
         return true;
     }
 
-    /** Drop three off an edge, land running and slide straight under a low beam. */
-    static boolean dropSlide(BeatLine L, double t, Random r) {
-        int a0 = L.a, F = L.feet;
-        ground(L, a0, a0 + 1, F, HEAD);
-        sides(L, a0, a0 + 1, F - 5, F + HEAD);
-        L.keep(a0, F, -1, a0 + 1, F + 1, 1);
+    /**
+     * Drop three off an edge and, once you're down and running, slide under a low beam. The landing and the run-up are one
+     * long floor open to the edge above, so the low beam at its far end is seen from up there, before the drop.
+     */
+    static boolean dropSlide(BeatLine L, double t, Random r, boolean roomy) {
+        int a0 = L.a, F = L.feet, edge = a0 + (roomy ? 3 : 2), run = roomy ? LANDING + RUN_UP : 2;
+        ground(L, a0, edge - 1, F, HEAD);
+        sides(L, a0, edge - 1, F - 5, F + HEAD);
+        L.keep(a0, F, -1, edge - 1, F + 1, 1);
         L.catchAt(a0, 0, F);
-        L.a = a0 + 2;
+        L.a = edge;
         L.feet = F - 3;
-        // the landing is the slide's run-up, open to the edge above
-        L.move("dropslide", "fall:3", Family.FLOW, false, a0, 0, F, a0 + 2, 0, F - 3, 1, 0, 0, 1);
-        L.keep(a0 + 2, F - 3, -1, a0 + 3, F + 1, 1);
-        return slide(L, t, r, false, HEAD + 3);
+        L.move("dropslide", "fall:3", Family.FLOW, false, edge - 2, 0, F, edge, 0, F - 3, 1, 0, 0, 1);
+        // clear from the edge down: over all of it, so nothing hangs between the edge and the beam
+        L.keep(edge, F - 3, -1, edge + run - 1, F + 1, 1);
+        return slide(L, t, r, false, HEAD + 3, run, roomy ? WAY_OUT : 2);
     }
 
     /** Benches, coffins or rails across the way, one after another, to vault or jump: the way's flow. */

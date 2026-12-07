@@ -65,7 +65,7 @@ public final class BeatHall {
             }
             // the hall turns at a corner: each start says which way it runs there
             int[] start = {L.x(L.a, 0), L.feet, L.z(L.a, 0), Math.round(L.yaw(1, 0)), L.dx(), L.dz()};
-            if (!Beats.build(b, L, t, side, rank, r)) {
+            if (!Beats.build(b, L, t, side, rank, RealmPlan.CURRENT_VERSION, r)) {
                 skipped.add(b.title + " (found no shape that holds)");
                 continue;
             }

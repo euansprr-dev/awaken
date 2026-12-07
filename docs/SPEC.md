@@ -28162,6 +28162,24 @@ signs as it goes.
 - **Side routes**, never on the way and never required: stride wall (E), swing out on a rope anchor (D), leap gap (C).
   Each has a find at its end, and its crossing is a `Land.Leap` (stride, swing, double) that the walk check takes.
 - A beat's moves are **asked for** (needed) except a chute, rail, pipe, crumble or drop, which are the way's flow.
+- **Run-ups** (plan 4, 7 Dec 2026). Euan: the slides "appear at the bottom of a drop, so you only have like 2 blocks to run
+  and slide, which makes no sense". A slide gate had two cells before it (`SLIDE`, `TEETH`), and so did the landing slide,
+  straight off a drop of three. The rule now, for everything you slide into (slide gate, closing teeth, slide jump, chute,
+  landing slide): **six cells of level, straight, clear floor three wide before the low part** (`Beats.RUN_UP`), and where
+  that starts at the foot of a drop, **five more to land on first** (`LANDING`), so the landing and the slide are two
+  moments. The numbers are the body's: a sprint is at its speed (0.28 a tick) within a block and a half; a slide carries
+  four (`SLIDE_V0` 0.38, half of it gone over 14 ticks), so it can begin up to two and a half short of the low part; what
+  is left of the six is half a second of running to see it and decide. Run off an edge three up and you touch down nearly
+  three out; jump off it and it is five. In a line there are also the two cells of pad before every beat, so a slide has
+  eight, and after any beat that comes down (drop and roll, drop to a hang, chain fall) twelve or more.
+  - The landing slide's edge is three long and the whole lane below it is open to the edge's own roof, so the beam at the
+    far end is seen from up there, before the drop (14 off).
+  - The way out of a gate is four (`WAY_OUT`): a slide begun right at it ends three past it.
+  - The dust stays on the last cell before the low part; the first showing (72.6) comes as the run-up begins, and the gold
+    figure runs at it before it slides.
+  - Lines are no longer than they were (72.3), so a line that no longer fits has a beat fewer; nothing is squeezed.
+  - `WalkCheck.runUps` reads the run-up off the land as it is painted; the bench prints each one and says TOO SHORT.
+  - A gate already standing keeps its own (its plan is saved with it): only gates that open from now on are plan 4.
 
 **72.3 The composer** (`Composer.java`). It picks every line's beats for the leg's height change and room, the rank and the
 kind's accents, from the run's own `Random` (so the rooms and ways of plan 2 come out unchanged).
@@ -28273,7 +28291,8 @@ on Gentle a caught fall costs half (§70.4).
 - **Rolled crawls**, all seventeen kinds: every way, crossing and shaft (72.3).
 - **The Broodwarren**: from plan 3 the throat starts with a slide under a root of the dead tree (dark oak for the beam,
   pale paper for the dust), laid by hand (`CrawlLand.handBeat`: proved and put in the land as a rolled line is); a lead
-  from the root to it, then the throat goes on down 6 in 13 to the antechamber. The nursery stays the nest's own climb.
+  from the root to it, then the throat goes on down 6 in 13 to the antechamber. The beat has two cells before its root at every
+  plan: the root cave's floor and the lead are the rest of its run-up (72.2). The nursery stays the nest's own climb.
 - **The Hour Crypt and the Wax Galleries** are hand-built halls (the Hour Crypt is the bar, §50.8) and are not changed: beats
   there want their own architecture and shots of their own (a pass of its own).
 - **Open lands** (Amber Reach, the Vine Seat, Saltcomb, Kingsroot, the Quiet Barrow, the countries) are off (§50.9); their
@@ -28289,8 +28308,8 @@ the corner run). A hall tour waits 600 ticks after laying it, so the client has 
 now show the lines. The run logs `[beats] gate ...` for holds standing, a family shown and a line crossed clean.
 
 **72.9 Checks** (`BeatTests`): `beats_each_holds_alone` (every beat at both sizes, its own rank and S, both sides, four
-facings, on plain stone), `beats_crawls_play` (every kind on plan 3 at a rank that turns with the kind, six more at S:
-walks, routes, floats nothing, no needless move, every family has a move on some line (flow is never asked for, so it is
+facings, as before and since the run-ups, on plain stone), `beats_crawls_play` (every kind on today's plan at a rank that turns with the kind, six more at S:
+walks, routes, floats nothing, no needless move, no run-up too short, every family has a move on some line (flow is never asked for, so it is
 counted from the moves, not the asked families), a tenth or less fall back; it logs how many runs got a well and how many
 the shaft of before), `beats_old_plans_unchanged`,
 `beats_skins_keep_their_shapes`, `beats_brood_slide`, `beats_fall_is_caught_under_the_ledges`, `beats_shown_is_saved`.

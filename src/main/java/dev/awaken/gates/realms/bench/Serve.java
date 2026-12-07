@@ -100,7 +100,7 @@ final class Serve {
             }
             if (Files.isDirectory(classes.resolve(LANDS.replace('.', '/')))) lands = new LandLoader(classes, Serve.class.getClassLoader());
             answer = Bench.answer(new Bench.Ask(o.get("what").getAsString(), o.has("seed") ? o.get("seed").getAsLong() : 1,
-                    o.has("shot") ? o.get("shot").getAsString() : "mouth", eye, root, out, lands));
+                    dev.awaken.gates.realms.RealmPlan.CURRENT_VERSION, o.has("shot") ? o.get("shot").getAsString() : "mouth", eye, root, out, lands));
         } catch (RuntimeException e) {
             e.printStackTrace();
             Files.createDirectories(out);
