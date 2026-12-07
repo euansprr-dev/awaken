@@ -367,8 +367,9 @@ not the final Lord). Gate bars require an engaged encounter on the player's actu
 visible or actively targeting that player; a previewed or remote-floor Lord has no bar. Echoing's one rise and a
 living boss's summons remain parts of their original fights.
 States: BUILDING → READY → ACTIVE ⇄ OPEN → CLEARED | BROKEN → RELEASED (cell region files deleted on server stop).
-Break: spill wave + roaming Gate Lord with boss bar at the gate; blight (desaturation + grey fog) within 96 blocks until
-cleared; better loot. Warning one play-day ahead when within 256 blocks of a Hearth. The Gate Stabiliser pushes a break
+Break: spill wave + roaming Gate Lord with boss bar at the gate; blight within 96 blocks until cleared, kept faint: a fifth
+of the colour drawn out and the fog a fifth toward grey, the view distance untouched (Euan, 7 Dec 2026: a 56-block grey
+wall hid Far Sight and read as a glitch; "very slight effect"); better loot. Warning one play-day ahead when within 256 blocks of a Hearth. The Gate Stabiliser pushes a break
 back by play-days. After the "Break the Signal" ending no gate breaks; after "Wake up" there is no blight.
 **Seen first** (Euan, 29 Oct 2026: "way too many gates breaking that I haven't even seen yet... a gate should only start
 the timer if you've been close to it"): a gate's break clock starts the first time any player comes within 64 blocks
