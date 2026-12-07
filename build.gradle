@@ -71,6 +71,10 @@ neoForge {
             // game folder says how much is really live. -PsoftMax=... to change: play.sh gives it 6 GB with the variety mods
             jvmArgument "-XX:SoftMaxHeapSize=${project.findProperty('softMax') ?: '5G'}"
             jvmArgument '-XX:ZUncommitDelay=60'
+            // smaller object headers (JDK 25, off by default there): on this Java with ZGC a record of two references takes 26
+            // bytes for 36, a boxed long 18 for 25, others the same. What the whole game saves isn't measured.
+            // -PwideHeaders goes back
+            if (!project.hasProperty('wideHeaders')) jvmArgument '-XX:+UseCompactObjectHeaders'
             jvmArgument '-Xlog:gc:file=gc.log:uptime:filecount=2,filesize=20M'
         }
 
