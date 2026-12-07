@@ -28994,6 +28994,24 @@ pays more, clearing away); `loot_pack_tables` checks a dungeon's chest and a tra
 the listed tables, a chest's own that nobody listed, none of ours, and tells when it changed. The bridge itself runs
 only with Lootr in the game: no test.
 
+### 73.11 Loot and the gear curve (§74)
+
+Loot writes no number on a weapon or a piece of armour. What it hands out gets its numbers as everything else does,
+worked out live from its rank (`GearLive`, §74.2). Read against §74 on 7 Dec 2026; nothing had to change.
+
+- **A chest's Marked weapon** (73.5) is a new forged weapon of the chest's rank with its Marks and nothing else
+  (`ArmsApi.marked`), so it hits as that rank's weapon does. Its rank is the gate's or the land's, never the opener's,
+  as a monster's Spoils are: a weapon from better land than your own is now the big step every rank is.
+- **A Fitting** (73.7) puts a Mark's name on the weapon. A Mark that adds a blow adds a share of the fighter's attack
+  as it stands, so it grows with the weapon; one that heals gives a share of health; the others are posture, power
+  energy and seconds, which the curve does not move.
+- **The graded tables, a stowaway and the pay of a mended or tempered table** (73.8) are materials, essence and
+  Fittings, never gear of ours. "Tempered" there names a table we pay in place of, not the Forge's Temper.
+- **Heirlooms** (73.9) and the relics and modules a chest can hold change no weapon's or armour's number.
+- Another mod's gear in a chest whose table we keep is as its mod made it (§74.1).
+
+Test: `loot_fitting_fits` (a chest's weapon of every rank is its rank's; found or fitted, nothing is written on it).
+
 ---------------------------------------------------------------------------------------------------------------------
 
 ## 74. A Rank You Can Feel: the gear curve (plan docs/gear-curve/PLAN.md, page https://claude.ai/artifact/JMEgWHjS2esZcZJrqZJEus; Euan approved all ten decisions on 7 Dec 2026: "all yes, go ahead with the full plan")

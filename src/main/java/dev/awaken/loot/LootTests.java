@@ -1,5 +1,6 @@
 package dev.awaken.loot;
 
+import dev.awaken.core.api.GearLive;
 import dev.awaken.core.api.LootApi;
 import dev.awaken.core.test.AwakenTests;
 import dev.awaken.gates.GateLiveTests;
@@ -18,6 +19,7 @@ import dev.awaken.loot.GradedChestBlockEntity.Stash;
 import dev.awaken.signal.ui.SignalText;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
@@ -111,6 +113,16 @@ final class LootTests {
             return LootApi.Carried.NONE;
         }
     };
+
+    /**
+     * The gear curve's rule for a weapon loot hands out or changes (SPEC §74.2): its numbers are the ones a new one of its
+     * kind has, worked out live from its rank, with nothing of ours written on the stack beside them.
+     */
+    private static boolean unwritten(ItemStack weapon) {
+        ItemStack plain = new ItemStack(weapon.getItem());
+        return java.util.Objects.equals(weapon.get(DataComponents.ATTRIBUTE_MODIFIERS), plain.get(DataComponents.ATTRIBUTE_MODIFIERS))
+                && GearLive.of(weapon).equals(GearLive.of(plain));
+    }
 
     /** A player beside the test's chests who wants no opening moment: a use opens at once. */
     private static ServerPlayer player(GameTestHelper h) {
@@ -463,6 +475,13 @@ final class LootTests {
             h.assertTrue(marks.get(1).equals(dev.awaken.core.api.ArmsApi.fitted(forged)) && p.getMainHandItem().isEmpty(), "the second fits the new one in its place");
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             h.assertTrue(!Fittings.at(p, anvil), "with no Fitting in hand the anvil is the anvil");
+            // the gear curve (SPEC §74.2): a chest's weapon is its rank's and a Fitting is a Mark, neither a number written on the item
+            for (int r = 0; r < Prizes.RANKS.length; r++) {
+                ItemStack w = dev.awaken.core.api.ArmsApi.marked(Prizes.RANKS[r], "", 2, RandomSource.create(40 + r));
+                if (w.isEmpty()) continue;
+                h.assertTrue(GearLive.rank(w) == r && unwritten(w), "a rank " + Prizes.RANKS[r] + " chest's weapon hits as its rank does and no harder: " + GearLive.hit(w));
+            }
+            h.assertTrue(unwritten(found) && unwritten(forged), "a Mark, found or fitted, puts no number on the weapon");
             h.succeed();
         });
 
