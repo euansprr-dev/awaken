@@ -64,6 +64,7 @@ public final class LootContent {
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_TAKE = sound("loot.take");
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_HOARD = sound("loot.hoard");
     public static final DeferredHolder<SoundEvent, SoundEvent> SND_HUM = sound("loot.hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SND_FIT = sound("loot.fit");
 
     @SuppressWarnings("unchecked")
     private static DeferredItem<Item>[] parts(String prefix, int n) {

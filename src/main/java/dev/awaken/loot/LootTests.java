@@ -425,6 +425,36 @@ final class LootTests {
             h.succeed();
         });
 
+        // Stage 3 (SPEC §73.7): a Fitting's Mark goes onto a forged weapon held in the other hand; a found weapon takes none
+        AwakenTests.register("loot_fitting_fits", 40, h -> {
+            ServerPlayer p = player(h);
+            BlockPos anvil = h.absolutePos(new BlockPos(0, 1, 0));
+            List<String> marks = dev.awaken.core.api.ArmsApi.markIds();
+            h.assertTrue(marks.size() >= 2, "Arms knows its Marks");
+            ItemStack found = dev.awaken.core.api.ArmsApi.marked("E", "", 1, RandomSource.create(5));
+            h.assertTrue(!found.isEmpty() && !dev.awaken.core.api.ArmsApi.fits(found), "a found weapon keeps its Marks and takes no Fitting");
+            ItemStack forged = new ItemStack(found.getItem());
+            h.assertTrue(dev.awaken.core.api.ArmsApi.fits(forged), "the same weapon forged plain takes one");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, FittingItem.of(marks.get(0)));
+            h.assertTrue(Fittings.at(p, anvil) && p.getMainHandItem().getItem() instanceof FittingItem, "with nothing in the other hand it says so and keeps the Fitting");
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, found);
+            h.assertTrue(Fittings.at(p, anvil) && p.getMainHandItem().getItem() instanceof FittingItem, "a found weapon in the other hand: refused, the Fitting kept");
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, forged);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // a mock player is creative, and creative keeps its Fitting
+            h.assertTrue(Fittings.at(p, anvil), "a Fitting in hand is the whole use");
+            h.assertTrue(marks.get(0).equals(dev.awaken.core.api.ArmsApi.fitted(forged)) && p.getMainHandItem().isEmpty() && Chests.record(p).fitted() == 1,
+                    "the weapon carries the Mark, the Fitting is used up, the record counts it");
+            // a second Fitting takes the first one's place, after the anvil has asked
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, FittingItem.of(marks.get(1)));
+            Fittings.at(p, anvil);
+            h.assertTrue(marks.get(0).equals(dev.awaken.core.api.ArmsApi.fitted(forged)) && !p.getMainHandItem().isEmpty(), "the first use only says the old Mark would be lost");
+            Fittings.at(p, anvil);
+            h.assertTrue(marks.get(1).equals(dev.awaken.core.api.ArmsApi.fitted(forged)) && p.getMainHandItem().isEmpty(), "the second fits the new one in its place");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            h.assertTrue(!Fittings.at(p, anvil), "with no Fitting in hand the anvil is the anvil");
+            h.succeed();
+        });
+
         // a great chest opens with its moment: a hit breaks it off with the chest still shut, a second use skips to the prize
         AwakenTests.register("loot_moment_breaks_on_hit", 40, h -> {
             GradedChestBlockEntity c = chest(h, 3, 0, "");

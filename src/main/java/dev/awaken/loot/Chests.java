@@ -647,6 +647,11 @@ public final class Chests implements LootApi.Hooks {
     }
 
     @Override
+    public boolean fitAt(ServerPlayer p, BlockPos anvil) {
+        return Fittings.at(p, anvil);
+    }
+
+    @Override
     public boolean worldChests() {
         return WorldChests.on();
     }

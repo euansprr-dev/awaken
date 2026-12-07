@@ -33,6 +33,7 @@ public final class LootModule {
             Chests.resetAll();
             WorldChests.reset();
             Census.reset();
+            Fittings.reset();
         });
         // the world's chests: an unopened chest of ours becomes a graded one when its land loads (SPEC §73.6)
         bus.addListener(WorldChests::onLoad);

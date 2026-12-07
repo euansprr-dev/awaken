@@ -10,7 +10,7 @@
   "awaken.loot.sealed.vault": "Set its runes right first.",
   "awaken.loot.sealed.fight": "Win this room's fight first.",
   "awaken.loot.pockets_full": "Your pockets are full. The rest stays in the chest.",
-  "awaken.loot.fitting.how": "Fit it to a weapon you forged, at the War Anvil.",
+  "awaken.loot.fitting.how": "At a War Anvil: hold this, and a weapon you forged in your other hand.",
   "awaken.loot.grade.worn": "Worn Chest",
   "awaken.loot.word.worn": "Common",
   "item.awaken.loot_lid_1": "Worn Chest Lid",
@@ -40,5 +40,11 @@
   "subtitles.awaken.loot.hum": "A chest hums",
   "awaken.loot.sealed.guarded": "Something near still guards it.",
   "awaken.loot.sealed.climb": "It opens to a climb.",
-  "awaken.loot.sealed.place": "It opens when this place is finished."
+  "awaken.loot.sealed.place": "It opens when this place is finished.",
+  "awaken.loot.fitting.other_hand": "Hold the weapon you forged in your other hand.",
+  "awaken.loot.fitting.not_forged": "The %s was not forged plain. It keeps its own Marks and takes no Fitting.",
+  "awaken.loot.fitting.same": "The %s already carries %s.",
+  "awaken.loot.fitting.replace": "It carries %s. Use the anvil again to fit %s in its place. The old Mark is lost.",
+  "awaken.loot.fitting.fitted": "Fitted. The %s carries %s.",
+  "subtitles.awaken.loot.fit": "A Fitting is fitted"
 }

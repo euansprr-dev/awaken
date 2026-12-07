@@ -116,6 +116,14 @@ public final class LootApi {
         return hooks != null && hooks.worldChests();
     }
 
+    /**
+     * A War Anvil was used (SPEC §73.7). True when the player held a Fitting, so the use was the fitting and nothing
+     * else: the Fitting's Mark went onto the forged weapon in their other hand, or they were told why not.
+     */
+    public static boolean fitAt(ServerPlayer player, BlockPos anvil) {
+        return hooks != null && hooks.fitAt(player, anvil);
+    }
+
     /** The same as the player using the chest at {@code pos}: false when no graded chest stands there. */
     public static boolean open(ServerPlayer player, BlockPos pos) {
         return hooks != null && hooks.open(player, pos);
@@ -149,6 +157,8 @@ public final class LootApi {
         ItemStack prize(ServerPlayer player, int grade, String rankLabel, String themeId, RandomSource random);
 
         boolean worldChests();
+
+        boolean fitAt(ServerPlayer player, BlockPos anvil);
 
         boolean open(ServerPlayer player, BlockPos pos);
     }

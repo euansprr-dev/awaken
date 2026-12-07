@@ -28325,3 +28325,28 @@ into a graded chest when its land loads (`WorldChests`), so every place is cover
 
 Tests: `loot_world_chest_converts` (converts, keeps table and seed, leaves an opened chest, nothing spills, guarded,
 pockets), `loot_place_and_inner_prize`.
+
+### 73.7 Fittings (Stage 3; `lootFittings`)
+
+A Fitting is a weapon part that carries one of the 48 Marks (SPEC §25): `awaken:fitting` with the component
+`awaken:fitting_mark`. Its Mark decides which part it is, a pommel, a guard or a grip wrap (`FittingItem.kind`, the
+Mark's id hashed; the art spec draws by the same rule), so a Mark's Fitting always looks the same. It is named for
+its Mark ("Ember's Bite Guard"), and its tooltip says what the Mark does and how to fit it.
+
+- **Where from.** Chests' prizes (73.5): Banded 8 percent, Gilded 45, Horned two at once 25. `/awaken loot give fitting`.
+- **Fitting it** (`Fittings`, through `LootApi.fitAt` from the War Anvil's use). At a War Anvil, hold the Fitting in one
+  hand and a weapon you forged in the other, and use the anvil. The weapon carries the Fitting's Mark from then on
+  (`ArmsApi.fit`: its one Mark, and the component `awaken:fitted` naming it); the Fitting is used up. A smithing-table
+  strike, a ring of light on the anvil, and "Fitted. The Ash Blade carries Ember's Bite."
+- **What takes one** (`ArmsApi.fits`): a weapon of ours with no Marks, or one already fitted. A found weapon keeps
+  its own Marks and takes none ("It keeps its own Marks and takes no Fitting."); so does a Lord's weapon. Found
+  weapons keep their edge: two Marks, where a forged one can carry one.
+- **One to a weapon.** A second Fitting takes the first one's place and the old Mark is lost. The first use says so
+  ("It carries Ember's Bite. Use the anvil again to fit Long Reach in its place. The old Mark is lost."); a second
+  use within five seconds does it.
+- A fitted weapon is still a made one: it is raised at the Forge as before, and the Fitting stays on it.
+- It works whatever else the anvil is doing, since nothing of the anvil's own work is touched.
+- With the switch off no chest gives a Fitting (73.5) and the anvil ignores one.
+- **Tasks**: holding your first Fitting shows "Fit your Fitting to a weapon you forged" until one is fitted.
+
+Test: `loot_fitting_fits`.

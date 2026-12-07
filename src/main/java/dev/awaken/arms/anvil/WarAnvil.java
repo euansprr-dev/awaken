@@ -81,6 +81,8 @@ public final class WarAnvil {
      */
     static void open(ServerPlayer p, WarAnvilBlockEntity be) {
         if (!(be.getLevel() instanceof ServerLevel level)) return;
+        // a Fitting in hand: its Mark goes onto the forged weapon in the other hand, whatever else the anvil is doing (SPEC §73.7)
+        if (dev.awaken.core.api.LootApi.fitAt(p, be.getBlockPos())) return;
         AnvilWork w = be.work();
         if (w != null) {
             if (w.forger.equals(p.getUUID())) {

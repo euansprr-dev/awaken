@@ -429,7 +429,12 @@ def content():
         "awaken.loot.sealed.climb": "It opens to a climb.",
         "awaken.loot.sealed.place": "It opens when this place is finished.",
         "awaken.loot.pockets_full": "Your pockets are full. The rest stays in the chest.",
-        "awaken.loot.fitting.how": "Fit it to a weapon you forged, at the War Anvil.",
+        "awaken.loot.fitting.how": "At a War Anvil: hold this, and a weapon you forged in your other hand.",
+        "awaken.loot.fitting.other_hand": "Hold the weapon you forged in your other hand.",
+        "awaken.loot.fitting.not_forged": "The %s was not forged plain. It keeps its own Marks and takes no Fitting.",
+        "awaken.loot.fitting.same": "The %s already carries %s.",
+        "awaken.loot.fitting.replace": "It carries %s. Use the anvil again to fit %s in its place. The old Mark is lost.",
+        "awaken.loot.fitting.fitted": "Fitted. The %s carries %s.",
     }
     words = ("Common", "Uncommon", "Rare", "Epic", "Legendary")
     for i, gid in enumerate(GRADES):
@@ -439,7 +444,8 @@ def content():
         if i >= 2:
             lang[f"item.awaken.loot_seam_{i + 1}"] = gid.capitalize() + " Chest Seam"
     subtitles = {"open": "Chest opens", "sealed": "Sealed chest rattles", "gather": "Light gathers in a chest", "horns": "Chest unlocks",
-                 "lid": "Heavy lid lifts", "prize": "A prize rises", "take": "Loot stowed", "hoard": "A hoard rises", "hum": "A chest hums"}
+                 "lid": "Heavy lid lifts", "prize": "A prize rises", "take": "Loot stowed", "hoard": "A hoard rises", "hum": "A chest hums",
+                 "fit": "A Fitting is fitted"}
     for k, v in subtitles.items():
         lang[f"subtitles.awaken.loot.{k}"] = v
     _merge(os.path.join(MERGE, "assets/awaken/lang/en_us.json"), lang)
@@ -457,6 +463,7 @@ def content():
         "prize": [ev("block.vault.eject_item", 0.9, 0.85)],
         "take": [ev("item.bundle.insert", 0.7, 0.95)],
         "hoard": [ev("block.vault.activate", 1.0, 0.8)],
+        "fit": [ev("block.smithing_table.use", 1.0, 0.85)],
         # the hum of a Horned or Crowned chest: the beacon's own loop, pitched down, heard within eight blocks
         "hum": [{"name": "minecraft:block/beacon/ambient", "volume": 0.3, "pitch": 0.5, "attenuation_distance": 8}],
     }

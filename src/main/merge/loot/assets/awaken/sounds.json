@@ -97,5 +97,16 @@
         "attenuation_distance": 8
       }
     ]
+  },
+  "loot.fit": {
+    "subtitle": "subtitles.awaken.loot.fit",
+    "sounds": [
+      {
+        "name": "minecraft:block.smithing_table.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.85
+      }
+    ]
   }
 }
