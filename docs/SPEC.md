@@ -11577,15 +11577,24 @@ the feet.
   game's light curve (`v / (4 - 3v)`) at the flame's level less the distance would brighten it over the light already
   there (block light, or sky light less the sky's darkening): the most in a pitch-black cave, a torch's floor at your
   feet about 0.58 of full, and by day as *By day* below (nothing at all with `day_light` off). Gain ×1.15; turned to the flame (0.4 + 0.6 of the cosine to the quad's
-  own normal, taken across its diagonals, so a plant's blade by the way it really stands and not the nearest axis the
-  game files it under, which read a blade facing the flame as edge-on; for a face the better of its corner's and its
-  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle); eased to
+  own normal, taken across its diagonals; for a face the better of its corner's and its
+  middle's, so a flame held right in front of a face lights all of it rather than its corners' grazing angle; a plant's
+  blade takes 0.8 whichever way it stands, *Plants* below); eased to
   nothing over the last 30% of the reach; light that went round a wall is at least 0.55 a flood step away (less 1.2), so
   it is dim beyond a corner. Only the faces the terrain draws, by the game's own face culling (`Block.shouldRenderFace`):
   with leaves drawn opaque (cutout leaves off) a leaf's face against the next leaf was lit as a ghost of a leaf that
   isn't there. Texels drop where the terrain's layer drops them: a solid quad, and leaves drawn opaque, keep every texel
   (the copy once dropped a leaf's see-through texels and left them dark among lit ones), a cutout quad drops what is
   under half, a translucent one is weighted by its own alpha.
+- *Plants* (Euan 2026-12-07, a torch in a night meadow, after the wind fix below: "some of the faces are dark when they
+  should be bright"): the game scatters grass, ferns and flowers off the middle of their block (`BlockState.getOffset`:
+  up to a quarter block on x and z, and some of them down), and the lit copy was drawn without that offset. So the light
+  stood up to a third of a block beside each tuft as a see-through bright ghost, doubled where ghosts crossed, and the
+  tuft itself stayed dark. The copy now stands at the same offset (bamboo and pointed dripstone are scattered the same
+  way). A blade, an upright quad whose model asks for the shade of a face looking up (`shade_direction_override`), takes
+  the light at 0.8 from either side, as the game lights a tuft's blades alike; turned by its own angle one blade of a
+  tuft was bright and the one crossing it dark. Places are taken in doubles from the camera, so the copy's nudge holds
+  far from the world's middle, where a float's step is wider than it.
 - *In the wind* (Euan 2026-12-06, at night in a meadow: "The shadows from light on grass and leaf blocks is broken too.
   Looks dark and glitchy, and the light makes waves of weird shadows. And it doesn't light up the places facing you
   sometimes"): with waving leaves and plants on (SPEC 15) the lit copies move exactly as the terrain under them.

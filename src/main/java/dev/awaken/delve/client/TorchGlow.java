@@ -68,6 +68,8 @@ public final class TorchGlow {
     static final float EDGE_STEPS = 3F;
     /** The lit surfaces' gain over the game's own light curve, and how far in from the reach the light starts to fade. */
     static final float BRIGHT = 1.15F, FADE = 0.3F;
+    /** A plant's blade takes this of the light whichever way it stands (a face takes 0.4 to 1 by its turn to the flame). */
+    static final float BLADE = 0.8F;
     /** The pool at the feet (its radius a share of the reach, its strength at a level 15 light in the dark) and the halo. */
     static final float POOL_R = 0.55F, POOL_A = 0.15F, HALO = 0.6F, HALO_A = 0.5F, CORE = 0.055F;
     /**
@@ -476,7 +478,7 @@ public final class TorchGlow {
 
     /**
      * The light's colour at a vertex: what the flame adds over the light already there, turned to its quad's own normal
-     * (a plant's blade by the way it really faces, not the axis the game files it under).
+     * (a plant's blade, no normal, takes {@link #BLADE} of it from either side).
      */
     private static final DelveRender.QuadLight SURFACE = (x, y, z, nx, ny, nz) -> {
         double dx = lx - x, dy = ly - y, dz = lz - z;
@@ -489,8 +491,8 @@ public final class TorchGlow {
         if (add <= 0) return 0;
         float fade = Mth.clamp((reach - (float) d) / (reach * FADE), 0F, 1F);
         fade = fade * fade * (3 - 2 * fade);
-        float turn = 0.8F;
-        if (d > 1e-3) {
+        float turn = BLADE;
+        if (d > 1e-3 && (nx != 0F || ny != 0F || nz != 0F)) {
             float k = (float) ((dx * nx + dy * ny + dz * nz) / d);
             turn = 0.4F + 0.6F * Math.max(0F, Math.max(midTurn, k));
         }
