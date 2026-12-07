@@ -1103,6 +1103,9 @@ of `AwakenConfig.Client`.
   game's or a mod's), 1.5 ms a tick at most, marked in the chunk so an unloaded one is judged when it returns. Nothing
   under sea level less 8 is looked at. Other dimensions hang things on purpose and are left alone; off under GameTests
   (test `trees_nothing_hangs`). The gates' own felling (§7) stays: it also takes a crown that only leans on a neighbour.
+  **Land made before this** is looked at once as it loads (`settleCut`), and loses only a loose piece with proof it was
+  cut: a leaf recording a log nearer than anything round it allows. Play can't make that (every change tells its
+  neighbours), so nothing set down by hand goes. A loose piece with no leaf, a dead stripped trunk, stays there.
 
 ---------------------------------------------------------------------------------------------------------------------
 

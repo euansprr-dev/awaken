@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChainBlock;
 import net.minecraft.world.level.block.CocoaBlock;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -87,7 +88,18 @@ public final class Trees {
 
     /** Takes every loose piece with a block in this chunk (and the rest of it, over the edge). Returns the blocks taken. */
     public static int settle(ServerLevel level, ChunkPos pos) {
-        Walk walk = new Walk(level);
+        return settle(level, pos, new Walk(level, false));
+    }
+
+    /**
+     * For land that may have been lived in: takes only the loose pieces that carry proof they were cut
+     * ({@link #cutFromItsTrunk}). Leaves anyone has set down record their distance rightly, so they never do.
+     */
+    public static int settleCut(ServerLevel level, ChunkPos pos) {
+        return settle(level, pos, new Walk(level, true));
+    }
+
+    private static int settle(ServerLevel level, ChunkPos pos, Walk walk) {
         LevelChunk chunk = walk.chunk(pos.x(), pos.z());
         if (chunk == null) return 0;
         int first = Math.max(0, chunk.getSectionIndex(Math.max(chunk.getMinY(), level.getSeaLevel() - BELOW_SEA)));
@@ -114,7 +126,7 @@ public final class Trees {
      * (so nothing anyone hung somewhere on purpose is looked at). Returns the blocks taken.
      */
     public static int cut(ServerLevel level, LongList cleared) {
-        Walk walk = new Walk(level);
+        Walk walk = new Walk(level, false);
         int taken = 0;
         for (int i = 0; i < cleared.size(); i++) {
             long c = cleared.getLong(i);
@@ -138,8 +150,12 @@ public final class Trees {
         private final Long2ObjectOpenHashMap<LevelChunk> chunks = new Long2ObjectOpenHashMap<>();
         private final BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 
-        Walk(ServerLevel level) {
+        /** Only pieces that show they were cut. */
+        private final boolean proven;
+
+        Walk(ServerLevel level, boolean proven) {
             this.level = level;
+            this.proven = proven;
         }
 
         @Nullable LevelChunk chunk(int cx, int cz) {
@@ -199,8 +215,29 @@ public final class Trees {
                 }
                 if (piece.size() > LARGEST) return stands(piece);
             }
-            if (kept(piece)) return stands(piece);
+            if (this.proven && !cutFromItsTrunk(piece) || kept(piece)) return stands(piece);
             return take(piece);
+        }
+
+        /**
+         * Whether some leaf of the piece records a log nearer than anything round it allows: it was beside one, which went
+         * without the leaf being told (world generation and quiet clearing tell nothing). Any change made in play tells
+         * its neighbours, which then count again, so nothing placed or trimmed by hand reads this way.
+         */
+        private boolean cutFromItsTrunk(LongOpenHashSet piece) {
+            for (long p : piece) {
+                BlockState s = state(p);
+                if (s == null || !(s.getBlock() instanceof LeavesBlock)) continue;
+                int says = s.getValue(LeavesBlock.DISTANCE);
+                if (says >= LeavesBlock.DECAY_DISTANCE) continue;
+                int allows = LeavesBlock.DECAY_DISTANCE;
+                for (Direction side : Direction.values()) {
+                    BlockState n = state(BlockPos.offset(p, side));
+                    if (n != null) allows = Math.min(allows, LeavesBlock.getOptionalDistanceAt(n).orElse(LeavesBlock.DECAY_DISTANCE) + 1);
+                }
+                if (says < allows) return true;
+            }
+            return false;
         }
 
         private int stands(LongOpenHashSet piece) {

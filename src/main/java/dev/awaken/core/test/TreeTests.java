@@ -47,11 +47,19 @@ public final class TreeTests {
         Trees.cut(level, cleared);
         h.assertTrue(level.getBlockState(felled.above(7)).isAir() && level.getBlockState(felled.offset(2, 7, 0)).isAir(), "a tree cut in play comes down whole");
         h.assertTrue(!level.getBlockState(cut.above(7)).isAir(), "and a cut elsewhere isn't looked at");
+        // land that may have been lived in: only what shows it was cut. Leaves set down by hand count rightly
+        BlockPos placed = a.offset(11, 9, 18);
+        level.setBlock(placed, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), KNOWN);
+        for (int cx = a.getX() >> 4; cx <= (a.getX() + 14) >> 4; cx++) {
+            for (int cz = a.getZ() >> 4; cz <= (a.getZ() + 21) >> 4; cz++) Trees.settleCut(level, new ChunkPos(cx, cz));
+        }
+        h.assertTrue(level.getBlockState(cut.offset(2, 7, 0)).isAir(), "in old land a crown cut from its trunk goes");
+        h.assertTrue(level.getBlockState(placed).is(Blocks.OAK_LEAVES) && level.getBlockState(snag.above(6)).is(Blocks.STRIPPED_OAK_LOG), "and what shows no cut stays");
         // new land: the chunks are judged once everything has been written
         for (int cx = a.getX() >> 4; cx <= (a.getX() + 14) >> 4; cx++) {
             for (int cz = a.getZ() >> 4; cz <= (a.getZ() + 21) >> 4; cz++) Trees.settle(level, new ChunkPos(cx, cz));
         }
-        h.assertTrue(level.getBlockState(cut.above(7)).isAir() && level.getBlockState(cut.offset(2, 7, 0)).isAir(), "a crown with no trunk under it goes");
+        h.assertTrue(level.getBlockState(cut.above(5)).isAir() && level.getBlockState(placed).isAir(), "in new land every loose piece goes");
         h.assertTrue(level.getBlockState(snag.above(6)).isAir() && level.getBlockState(snag.offset(1, 6, 0)).isAir(), "a dead trunk's top goes, with its fungus");
         h.assertTrue(!level.getBlockState(standing.above(1)).isAir() && !level.getBlockState(standing.offset(2, 7, 0)).isAir(), "a tree on the ground stays");
         h.assertTrue(level.getBlockState(hung.above(5)).is(Blocks.STRIPPED_OAK_LOG), "a bough hung on a chain stays");

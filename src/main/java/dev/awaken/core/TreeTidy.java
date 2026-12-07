@@ -26,6 +26,9 @@ import java.util.function.Supplier;
  * of world generation can see the whole of it. A new overworld chunk is therefore marked, and judged once
  * ({@link Trees#settle}) when it and the eight round it are whole: nothing can write into any of them after that. The
  * mark is saved with the chunk, so one that was unloaded first is judged when it next comes in.
+ *
+ * <p>A chunk with no mark was made before this and may have been lived in. It is looked at once too, and loses only what
+ * shows it was cut from its trunk ({@link Trees#settleCut}).
  */
 public final class TreeTidy {
     private TreeTidy() {}
@@ -61,7 +64,7 @@ public final class TreeTidy {
         // the chunk's own data only: the level isn't to be touched from this event
         if (e.isNewChunk()) chunk.setData(TREES.get(), NEW);
         Integer state = chunk.getExistingDataOrNull(TREES.get());
-        if (state != null && state == NEW) WAITING.add(chunk.getPos().pack());
+        if (state == null || state != DONE) WAITING.add(chunk.getPos().pack());
     }
 
     private static void unloaded(ChunkEvent.Unload e) {
@@ -81,7 +84,8 @@ public final class TreeTidy {
                 WAITING.add(key);                           // at the edge of the land: to the back of the line
                 continue;
             }
-            int taken = Trees.settle(level, chunk.getPos());
+            Integer state = chunk.getExistingDataOrNull(TREES.get());
+            int taken = state != null && state == NEW ? Trees.settle(level, chunk.getPos()) : Trees.settleCut(level, chunk.getPos());
             chunk.setData(TREES.get(), DONE);
             if (taken > 0) Awaken.LOG.info("[trees] chunk {}, {}: {} floating blocks taken", cx, cz, taken);
         }
