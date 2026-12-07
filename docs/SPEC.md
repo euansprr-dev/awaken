@@ -13938,7 +13938,7 @@ open sky, 4 C themes, 5 B and A themes and the rare worlds, 6 polish. Module `ga
   rebuild of unentered older gates dresses the rebuilt plan; picks are saved in the plan (`worlds`: `area`, `floor`, `world`,
   `mood`, `tall`). Never dressed: plans before version 6, the story's ritual, the Ascension trials, plans already dressed.
   Server switches: `gateWorlds` (default on; off, new gates build rooms), `gateWorldsOff` (world ids never picked) and
-  `gateOpenLands` (default off since 12 Nov: no open world is picked, 38.11).
+  `gateOpenLands` (default off since 12 Nov: no open world is picked, 38.11; open Realms have their own, `gateOpenRealms`, §50.7).
 - **Picking** (pure: same plan, Atlas and catalogue give the same picks; its own random stream, so the Director's rolls are
   unchanged): per floor, the open worlds of the floor's theme (the annex's floors use the annex theme): enabled, not switched
   off, not secret, holding the floor's role, and open to the gate's rank (the theme's rank + 1 for deep, + 2 for wonder) or by
@@ -23801,14 +23801,15 @@ nobody has entered (`GateService.unentered`: READY or BUILDING, no party, no ent
 cell; a gate of floors with an open world is dressed again in a fresh cell, as a content rebuild is (no free cell: it stays
 as it is). A gate someone has been in keeps what it is. `/awaken gate realm` still forms any Realm, and switching it on
 brings them back for new gates.
-**Coming back one by one** (the fix, page https://claude.ai/artifact/9ifcnaxemAp1Gc2AF1Jtwt, Euan 12 Nov: "Go ahead with the
-full plan"; §50.9 "Open lands, fixed"). `AwakenConfig.gateOpenLandsBack` (a list of Realm ids, empty by default): with
-`gateOpenLands` off, an open land on the list rolls again for new gates (`Blueprints.back`), on today's plan only
-(`RealmPlan.CURRENT_VERSION`, 2): an unentered gate standing on an older plan of it is still made again at the next start
-(`Realms.openLandOff`). A land goes on the list once it passes the open-land check and has been looked at: Saltcomb Flats,
-the proof land, once Euan has played it (by command, `/awaken gate realm E awaken:saltcomb_flats`); each of the others on
-the check and CI tour shots. Gate Worlds' open floors stay off (§38.11); the Lantern Night Market and the Sky Archipelago
-stay out of the bag while the switch is off, as below.
+**Open Realms back on** (Euan, 7 Dec: "I'm also open to turning the open worlds back on as long as they have direction to
+them. Like, you know what you're supposed to do when you're inside of them. If that was built, then we can turn them back
+on"). `AwakenConfig.gateOpenRealms` (synced, default on; a new key, so an existing `awaken-synced.toml` gains it as true): the
+ten open Realms roll again for new gates, since each has its way laid, its Wardens' lights and its seals (§50.9 "Open lands,
+fixed"). `gateOpenLands` stays off and is now only about the older open floors (§38.11), which have none of that, so the
+Lantern Night Market and the Sky Archipelago stay out of the bag, as below; on, it brings back both. The list
+`gateOpenLandsBack` (one land at a time, 12 Nov to 7 Dec) is gone: `ready` false in its blueprint takes one land out. An
+unentered gate on an open land drawn before the fix (plan version under `RealmPlan.OPEN_LANDS_FIXED`, 2) is still made again
+at the next start (`Realms.openLandOff`). A new gate never opens onto a layout with no way through it (`Realms.leading`, §50.9).
 The theme bag follows the switch (`Director.inBag`): with it off, a theme stays out of the bag at a rank where it has
 nothing under a roof, neither a Realm (`Blueprints.open(theme, rank, false)`, while `gateRealms` is on) nor an ordinary
 floor world (`GateWorlds.roofedWorld`: enabled, not open, everyday, deep or wonder, its rank reached, not in
@@ -24156,8 +24157,8 @@ stone dressed in the land's own stone with a band of its accent; its course catc
   legs), Kingsroot Keep (over the bridge, first fight 24 in), the Quiet Barrow (round the hill's east flank, 3 or 4), the
   Vine Seat (causeway and great stair), and the five rolled lands with their second stretch (the Glass Sea, the High Caps,
   the Cinder Crown, Fallwater Vale, the Hush Tarn; first fight 25 to 53 in). A land comes back by its id, so
-  `realm_open_way` checks every one at seeds 1 to 4 and logs what each lacks; each stays off until Euan's word puts it on
-  `gateOpenLandsBack`.
+  `realm_open_way` checks every one at seeds 1 to 4 and logs what each lacks; they came back
+  together on Euan's word of 7 Dec (`gateOpenRealms`, §50.7).
 
 **Life leans to the way** (`RealmCountry.leans`: designed, plan 2 or later). A cell whose middle is within 70 blocks of the
 way (every walk from one leg to the next, and the land's roads) is quiet on a roll under 35 (50 elsewhere) and holds hunters
@@ -24169,7 +24170,14 @@ for every 600.
 within 60 blocks of the Mouth; no walk between two legs over 90; at least two stretches of movement and one on a way to each
 Warden; each Warden's light in view from the Mouth over the land's ground (a line from head height to somewhere 40 to 140 up
 the pillar). Saltcomb has to pass it (`realm_open_way`, which also checks every line of stones of every open land on today's
-plan, and logs the other lands' answers); a land comes back on `gateOpenLandsBack` (§50.7).
+plan, and logs the other lands' answers); the ten came back on 7 Dec (`gateOpenRealms`, §50.7). Four seeds a land had missed
+the odd layout where the planner finds no room: on 60 gate seeds a land (7 Dec, run 47761493761) 582 of 600 passed on their
+own (Vine Seat 53 of 60, High Caps 56, Amber Reach and the Quiet Barrow 57, Fallwater Vale 59, the other five all 60).
+So a new gate on an open
+land that fails the check at its own seed takes the first of the next eleven that passes (`Realms.leading`, at `attach`; the
+seed is saved in its `RealmRef`; with none, it keeps its own and the log says so). `realm_open_realms_lead` holds it: every
+ready open blueprint, at each of its ranks, has to lead on what a new gate there gets, and on two in three of its own seeds. The check
+takes no time; a land costs its drawing again (Quiet Barrow 0.3 s on the runner, Amber Reach and the High Caps 0.06, the rest under 0.01).
 
 **Plan version 2** (`RealmPlan.CURRENT_VERSION`). All of the above but the lights is drawn only for a gate on plan 2; a gate's
 version is saved with it, so one rolled before keeps its land exactly. The open lands' walk and float checks run on plan 2
