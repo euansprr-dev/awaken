@@ -48,9 +48,10 @@ public final class Bench {
     /**
      * One thing to check. {@code what}: a tour file (its cameras, its Realm) or a blueprint id (one look from the Mouth).
      * {@code eye}: one camera given outright, {x, y, z, yaw, pitch} in the land's coordinates; then only the picture is
-     * made. {@code lands}: where the land's class is loaded from when the gate's code was just rebuilt, or null.
+     * made. {@code plan}: the plan version it is drawn at (today's, or an older one to see that gates standing from before
+     * are drawn as they were). {@code lands}: where the land's class is loaded from when the gate's code was just rebuilt, or null.
      */
-    public record Ask(String what, long seed, String shotName, double[] eye, Path root, Path out, ClassLoader lands) {}
+    public record Ask(String what, long seed, int plan, String shotName, double[] eye, Path root, Path out, ClassLoader lands) {}
 
     public record Answer(boolean clean, String text) {}
 
@@ -72,7 +73,9 @@ public final class Bench {
         if (what == null || what.isBlank()) return;
         String seed = System.getenv("AWAKEN_BENCH_SEED");
         Path out = Path.of(System.getenv("AWAKEN_BENCH_OUT"));
-        Ask ask = new Ask(what, seed == null || seed.isBlank() ? 1 : Long.parseLong(seed.trim()), "mouth", null, Path.of(System.getenv("AWAKEN_BENCH_ROOT")), out, null);
+        // a seed, or a seed and the plan to draw it at: 1, or 1.3
+        String[] at = (seed == null || seed.isBlank() ? "1" : seed.trim()).split("\\.");
+        Ask ask = new Ask(what, Long.parseLong(at[0]), at.length > 1 ? Integer.parseInt(at[1]) : RealmPlan.CURRENT_VERSION, "mouth", null, Path.of(System.getenv("AWAKEN_BENCH_ROOT")), out, null);
         System.out.print("[bench]\n" + answer(ask).text());
     }
 
@@ -113,7 +116,7 @@ public final class Bench {
             id = which[1];
         } else id = a.what().contains(":") ? a.what() : "awaken:" + a.what();
         Blueprint bp = blueprint(id, a.root());
-        Land land = make(new Land.Ctx(bp, id, rank, a.seed(), RealmPlan.CURRENT_VERSION), a.root(), a.lands());
+        Land land = make(new Land.Ctx(bp, id, rank, a.seed(), a.plan()), a.root(), a.lands());
         boolean only = a.eye() != null;
 
         // the three read the land and never change it, so they run side by side; a land too big for that (Amber Reach is
@@ -229,6 +232,8 @@ public final class Bench {
         if (land instanceof dev.awaken.gates.realms.kit.crawl.GeneratedCrawl<?> g) for (String n : g.beatRun().log()) s.append("  fallback ").append(n).append('\n');
         if (land instanceof dev.awaken.gates.realms.kit.crawl.GeneratedCrawl<?> g) for (String n : g.flatLines()) s.append("  flat walls ").append(n).append('\n');
         for (String n : needless) s.append("  needless ").append(n).append('\n');
+        for (WalkCheck.RunUp u : WalkCheck.runUps(land)) s.append("  run-up ").append(u.cells()).append(u.drop() ? " from the foot of a drop" : "").append(u.tooShort() ? " TOO SHORT" : "")
+                .append(": ").append(u.move().leg()).append(' ').append(u.move().beat()).append('\n');
     }
 
     /** More chunks than this and the three checks take turns (the lands of 420 to 460 half-size are about 3,500). */

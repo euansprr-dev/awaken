@@ -168,7 +168,7 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
     /** Every form, plan and crossing this run rolled: for whoever checks that all of them turn up. */
     private final java.util.Set<String> used = new java.util.TreeSet<>();
     /** Plan 3 (SPEC §72): how the run's lines are going, and the families already taught on it. */
-    private final Composer.Run lines = new Composer.Run();
+    private final Composer.Run lines = new Composer.Run(ctx.version());
     private final java.util.Set<dev.awaken.gates.realms.Land.Family> taught = java.util.EnumSet.noneOf(dev.awaken.gates.realms.Land.Family.class);
     private int lineCount;
 

@@ -3,6 +3,7 @@
 #   tools/check-ci.sh compile                                   compileJava only (about four minutes)
 #   tools/check-ci.sh bench <tour.txt | blueprint id>[,more] [seed ...]   the gates' bench for each land at each seed (default 1):
 #                                                               anything floating, the walk to every site, the picture sheet
+#                                                               (seed 1.3: seed 1 as a gate on plan 3 is drawn)
 #   tools/check-ci.sh tests <prefix>[,prefix]                   only the GameTests whose names start with a prefix
 # It checks the branch as pushed: commit and push first. Reports, sheets and shots land in run-bench/ci/<run id>/.
 # Exits non-zero if the run failed (for bench: if anything floats or a site is not reached). Never the whole suite: the

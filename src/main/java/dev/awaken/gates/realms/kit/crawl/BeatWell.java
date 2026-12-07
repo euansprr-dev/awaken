@@ -81,7 +81,7 @@ public final class BeatWell {
                     b = pool.get(r.nextInt(pool.size()));
                 }
                 last = b;
-                flights.add(b == null ? null : new Composer.Step(b, Composer.sizeAt(rank, r), r.nextBoolean() ? 1 : -1, r.nextLong()));
+                flights.add(b == null ? null : new Composer.Step(b, Composer.sizeAt(rank, r), r.nextBoolean() ? 1 : -1, r.nextLong(), run.plan));
                 holds.add(false);
             }
             // the landings with a hold: on a spiral one to three, else one; never the last (the way out)
@@ -104,7 +104,7 @@ public final class BeatWell {
         if (spans != null) spans.add(L.span());
         for (int k = 0; k < FLIGHTS; k++) {
             Composer.Step st = p.flights().get(k);
-            if (st != null && !Beats.build(st.beat(), L, st.t(), st.side(), rank, new Random(st.seed()))) return false;
+            if (st != null && !Beats.build(st.beat(), L, st.t(), st.side(), rank, st.plan(), new Random(st.seed()))) return false;
             int done = L.feet - start, left = FLIGHTS - k, share = (want - done) / left;
             Beats.stairs(L, Math.clamp(share, -6, 6));
             Beats.pad(L, 1);
