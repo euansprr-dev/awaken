@@ -21,7 +21,7 @@ tier adds a twist through its set bonus, and the late two change your silhouette
 | Tier | Set | Vanilla twin | Armour (H/C/L/B), toughness | Blade | Focus | Mattock mines like |
 |---|---|---|---|---|---|---|
 | E | **Wildhide** (Hood, Vest, Leggings, Boots, Fang, Charm, Mattock) | stone sword, copper armour | 2/4/3/1 = 10, 0 | 5 dmg, 1.8/s | +6% power dmg | stone pick, speed 4.5 |
-| D | **Beastbound** (Helm, Hauberk, Greaves, Boots, Cleaver, Totem, Mattock) | iron | 2/6/5/2 = 15, 0.5 | 6 dmg, 1.7/s | +9% | iron pick, 6.0 |
+| D | **Beastbound** (Helm, Hauberk, Greaves, Boots, Cleaver, Totem, Mattock) | iron, a point more in the helm | 3/6/5/2 = 16, 0.5 | 6 dmg, 1.7/s | +9% | iron pick, 6.0 |
 | C | **Gatewrought** (Helm, Cuirass, Greaves, Sabatons, Sabre, Lens, Mattock) | diamond | 3/8/6/3 = 20, 2.0 | 7 dmg, 1.7/s | +12% | diamond pick, 7.5 |
 | B | **Veilwoven** (Cowl, Mantle, Leggings, Treads, Edge, Censer, Mattock) | netherite | 3/8/7/3 = 21, 2.5, kb 0.05 | 8 dmg, 1.7/s | +15% | netherite pick, 8.5 |
 | A | **Lordscale** (Greathelm, Warplate, Tassets, Talons, Warblade, Orb, Mattock) | past netherite | 3/9/7/3 = 22, 3.0, kb 0.1 | 9 dmg, 1.7/s | +18% | netherite pick, 9.5 |

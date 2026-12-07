@@ -272,7 +272,7 @@ final class GearTests {
         return attr(new ItemStack(item), Attributes.ATTACK_DAMAGE, EquipmentSlot.MAINHAND);
     }
 
-    /** Tiers climb in every stat, and each sits on its vanilla equivalent (E stone/copper, D iron, C diamond, B netherite). */
+    /** Tiers climb in every stat, and each sits by its vanilla equivalent (E stone/copper, D iron, C diamond, B netherite). */
     private static void statsOrdered(GameTestHelper h) {
         HunterTier[] t = HunterTier.values();
         for (int i = 1; i < t.length; i++) {
@@ -296,7 +296,7 @@ final class GearTests {
         double iron = vanillaArmour(Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS);
         double diamond = vanillaArmour(Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS);
         h.assertTrue(armourTotal(HunterTier.E) > leather && armourTotal(HunterTier.E) < iron, "E armour between leather and iron");
-        h.assertTrue(armourTotal(HunterTier.D) == iron, "D armour is iron's");
+        h.assertTrue(armourTotal(HunterTier.D) == iron + 1, "D armour is iron's and a point, in the helm (SPEC §44.3)");
         h.assertTrue(armourTotal(HunterTier.C) > iron && armourTotal(HunterTier.C) <= diamond, "C armour near diamond");
         h.assertTrue(armourTotal(HunterTier.B) >= diamond, "B armour at diamond or better");
         h.assertTrue(attr(GearItems.stack(HunterTier.B, Piece.CHESTPLATE), Attributes.ARMOR_TOUGHNESS, EquipmentSlot.CHEST)

@@ -20625,15 +20625,19 @@ greaves, +0.5 toughness, +0.05 knockback; Strider -1 on the cuirass, +5% speed a
 power damage a piece; Duelist the rank's numbers; Lord-forged +1 on the cuirass (`ArmourItems.numbers`; durability,
 enchantability and sound are the rank's). The made sets (test `armour_numbers` holds this table):
 
+D's helmet is 3, not iron's 2 (Euan 7 Dec 2026: a Beastbound helm over a Bellguard one gained no protection), so
+Beastbound is 16 and every D helm 3. A helm made before this takes the number as soon as it is worn or carried: an
+untempered one has no list of its own, and a tempered one is raised by `core.api.Lasting.raiseOld`, its Temper kept.
+
 | Set | Rank | Archetype | Helm | Cuirass | Greaves | Boots | Total | Toughness | Knockback | A piece |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Bellguard | E | Bulwark | 2 | 5 | 4 | 1 | 12 | 0.5 | 0.05 | |
 | Rootwarden | E | Channeler | 2 | 3 | 3 | 1 | 9 | 0 | 0 | +3% power damage |
 | Amberwing | E | Duelist | 2 | 4 | 3 | 1 | 10 | 0 | 0 | |
-| Cleftrunner | D | Strider | 2 | 5 | 5 | 2 | 14 | 0.5 | 0 | +5% speed |
-| Lanternlight | D | Channeler | 2 | 5 | 5 | 2 | 14 | 0.5 | 0 | +3% power damage |
-| Bladeward | D | Duelist | 2 | 6 | 5 | 2 | 15 | 0.5 | 0 | |
-| Hornlord | D | Lord-forged | 2 | 7 | 5 | 2 | 16 | 0.5 | 0 | |
+| Cleftrunner | D | Strider | 3 | 5 | 5 | 2 | 15 | 0.5 | 0 | +5% speed |
+| Lanternlight | D | Channeler | 3 | 5 | 5 | 2 | 15 | 0.5 | 0 | +3% power damage |
+| Bladeward | D | Duelist | 3 | 6 | 5 | 2 | 16 | 0.5 | 0 | |
+| Hornlord | D | Lord-forged | 3 | 7 | 5 | 2 | 17 | 0.5 | 0 | |
 | Vaultbreaker | C | Bulwark | 3 | 9 | 7 | 3 | 22 | 2.5 | 0.05 | |
 | Frostwalker | C | Strider | 3 | 7 | 6 | 3 | 19 | 2 | 0 | +5% speed |
 | Sunward | C | Channeler | 3 | 7 | 6 | 3 | 19 | 2 | 0 | +3% power damage |
@@ -23534,6 +23538,21 @@ long life, the Mattock's soft speed and turn, the Sounder's wider seam, bonus or
 and the action at the bottom, which is the anvil's own row on the niche it makes (§49.4) or the Armoury's forging. Off an anvil it
 says to take a pick to one. Arrow keys, Q and E (three wings now) and Tab (filters) work as on the other wings. Test `hall_wall`
 checks the picks' states.
+
+**The compare** (Euan 7 Dec 2026, on a Beastbound helm that said in red "-1 armour on your Bellguard Helm" because his was
+tempered: "do whatever is most premium"; `hall/Compare`, `hall/client/Ledger`). The weapon, suit and pick panels set this
+one against yours the same way, never as one line of difference. Two rows of segmented bars, "This one" and "Yours" (or
+"On stand", "In hand"), the item's picture at the head of each: armour and toughness, damage and swings a second, speed in
+rock and uses. A bar is the piece's own number in solid segments, then what has been added to it (Temper, a Lord raise, a
+smith's work) in amber on top; this one's row shows green for what it has over yours and hollow amber slots for the Temper
+forging it well would give (as far as yours has, three at least; none on a weaker piece, whose bar shows only how far short
+it falls, in red). Numbers read "3" with the addition in amber, "+1".
+Only the pieces' own numbers are judged (`Compare.verdict`): red, and only red, is a base piece that is really weaker.
+Under the bars it is said in plain words ("A stronger helmet. Yours is only ahead because you tempered it."; "Forge it
+well and it comes out tempered." where it can be forged and isn't weaker ("too" when yours is tempered); "Raising yours keeps its Temper." where it does). Hovering
+the compare gives the whole of it: yours broken down, what Temper does, what each forging quality gives and how far a
+Forge room takes it. A suit's totals stay on one line, "Whole suit: 16 armour, 2 toughness". On a full panel the words,
+the flavour and the further set bonuses give way in turn to their hover cards before anything is squeezed or cut.
 
 ## 50. Powers in Full Voice (plan docs/powers-aaa/PLAN.md, page https://claude.ai/artifact/G6vDNHxaMBnyHF84e51pFg, all 43 yes 9 Nov 2026)
 

@@ -25,7 +25,8 @@ import java.util.Map;
  * B netherite) and adds a twist through its set bonus ({@link SetBonus}); A (Lordscale) and S (Sovereign Weave) go past
  * netherite, the late-game sets. From D up every piece needs its tier's metal ({@link #metalTag}, SPEC §28.3): Gatewrought
  * matches diamond armour (20, toughness 2.0, its durability) so a diamond spent on it is never wasted, and B and A sit
- * a point above to keep the ladder climbing.
+ * a point above to keep the ladder climbing. D's helm is 3, not iron's 2, so a first forged rank is never a flat step
+ * over an E helm (SPEC §44.3).
  * E and D armour and blades hold what their rank's fights take (SPEC §68.1; the multipliers were 13 and 18, the blades 220
  * and 500: a boss is 90 to 300 landed blows and lands 10 to 40 a minute on you).
  * Numbers are the source for the stats test and the doc; change them together.
@@ -35,7 +36,7 @@ public enum HunterTier {
     E("wildhide", "Wildhide", Rank.E, Rarity.COMMON, new Armour(1, 3, 4, 2, 24, 0.0f, 0.0f, 15, SoundEvents.ARMOR_EQUIP_LEATHER),
             //        dmg  speed  dur        melee power dur          speed  melee dur  mines below
             new Blade(4.0f, -2.2f, 900), new Focus(2.0f, 0.06, 180), new Mattock(4.5f, 2.0f, 240, BlockTags.INCORRECT_FOR_STONE_TOOL)),
-    D("beastbound", "Beastbound", Rank.D, Rarity.UNCOMMON, new Armour(2, 5, 6, 2, 28, 0.5f, 0.0f, 12, SoundEvents.ARMOR_EQUIP_TURTLE),
+    D("beastbound", "Beastbound", Rank.D, Rarity.UNCOMMON, new Armour(2, 5, 6, 3, 28, 0.5f, 0.0f, 12, SoundEvents.ARMOR_EQUIP_TURTLE),
             new Blade(5.0f, -2.3f, 1300), new Focus(3.0f, 0.09, 400), new Mattock(6.0f, 3.0f, 520, BlockTags.INCORRECT_FOR_IRON_TOOL)),
     C("gatewrought", "Gatewrought", Rank.C, Rarity.RARE, new Armour(3, 6, 8, 3, 33, 2.0f, 0.0f, 12, SoundEvents.ARMOR_EQUIP_IRON),
             new Blade(6.0f, -2.3f, 1400), new Focus(4.0f, 0.12, 1100), new Mattock(7.5f, 4.0f, 1450, BlockTags.INCORRECT_FOR_DIAMOND_TOOL)),

@@ -29,6 +29,12 @@ public class HunterGearItem extends Item implements dev.awaken.core.api.Lasting 
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.Entity owner,
+                              net.minecraft.world.entity.@org.jspecify.annotations.Nullable EquipmentSlot slot) {
+        if (piece.isArmour()) dev.awaken.core.api.Lasting.raiseOld(stack);
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext ctx, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
         dev.awaken.core.api.Lasting.tooltip(stack, piece == Piece.BLADE || piece == Piece.FOCUS || piece == Piece.MATTOCK, out);
         out.accept(Component.literal(tier.rank.label + "-rank " + (piece == Piece.BLADE ? "Hunter blade" : "Hunter gear") + " · " + tier.setName).withColor(tier.rank.colour));
