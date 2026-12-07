@@ -9,8 +9,8 @@ import dev.awaken.gates.realms.kit.crawl.BeatSkin;
 import dev.awaken.gates.realms.kit.crawl.Beats.Beat;
 import dev.awaken.gates.realms.kit.crawl.Composer;
 import dev.awaken.gates.realms.kit.crawl.GeneratedCrawl;
+import dev.awaken.gates.realms.kit.crawl.Growth;
 import dev.awaken.gates.realms.kit.crawl.Sculpt;
-import dev.awaken.gates.realms.RealmPlan;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
@@ -58,16 +58,14 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
     private Arena lord;
     /** Drawn by the wall rules (SPEC §50.9 "Walls"): a gate that stood before them keeps the walls it had. */
     private final boolean walls;
-    private final SporewellGrowth growth;
 
     public Sporewell(Ctx ctx) {
         super(ctx, 0x53504F52L);
         vein = N.noise(seed + 971);
         patch = N.noise(seed + 972);
-        walls = ctx.version() >= RealmPlan.WALLS;
+        walls = walls();
         generate();
         for (Part p : parts) if (p.name.equals("lord") && p instanceof Arena a) lord = a;
-        growth = walls ? new SporewellGrowth(this, seed) : null;
     }
 
     @Override
@@ -130,9 +128,10 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
         return 1;
     }
 
+    /** The fungus, big: it stands and hangs in the rooms as well as out of the walls. */
     @Override
-    protected boolean relief() {
-        return walls;
+    protected Growth.Kind growth(M m) {
+        return new Growth.Kind(m.stem, m.cap, m.gills, true);
     }
 
     @Override
@@ -260,7 +259,7 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
     /**
      * By the wall rules: nothing here ever changes the rock. What grows is small and stands out of it: shelves in groups over
      * head height, alight underneath; sprouts at the foot of a wall; roots of light from the roof of a hollow. The big ones
-     * are {@link SporewellGrowth}'s.
+     * are {@link Growth}'s.
      */
     private void grown(V v, M m, Part part, int x, int y, int z, boolean onFloor, boolean underRoof, int wx, int wz, int up, boolean narrow) {
         boolean wall = wx != 0 || wz != 0;
@@ -269,7 +268,7 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
             int[] more = lane.more(x, z);
             if (more != null) for (int i = 0; i < more.length; i += 3) if (y >= Part.airFrom(more[i]) && y < more[i + 1]) up = y - Part.airFrom(more[i]);
             if (!lane.hollow(x, y, z)) return;
-            if (wall && up >= 3 && SporewellGrowth.tuft(x, y, z, seed + 990, 0.85)) v.set(x, y, z, SporewellGrowth.shelf(m, wx, wz));
+            if (wall && up >= 3 && tuft(x, y, z, seed + 990, 0.85)) v.set(x, y, z, shelf(m, wx, wz));
             else if (onFloor && up == 0 && rnd(x, z, 991) < 0.4 && V.holds(v.get(x, y - 1, z)) && !dev.awaken.gates.realms.kit.Kinds.low(v.get(x, y - 1, z))) v.set(x, y, z, m.sprouts);
             else if (underRoof && up >= 3 && rnd(x, z, 992) < 0.16) v.set(x, y, z, m.roots);
             return;
@@ -279,8 +278,8 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
             if (onFloor && wall && rnd(x, z, 993) < 0.3) v.set(x, y, z, m.sprouts);
             return;
         }
-        if (wall && !onFloor && !underRoof && up >= 3 && SporewellGrowth.tuft(x, y, z, seed + 994, part instanceof Cave ? 0.4 : 0.7)) {
-            v.set(x, y, z, SporewellGrowth.shelf(m, wx, wz));
+        if (wall && !onFloor && !underRoof && up >= 3 && tuft(x, y, z, seed + 994, part instanceof Cave ? 0.4 : 0.7)) {
+            v.set(x, y, z, shelf(m, wx, wz));
             return;
         }
         if (onFloor && up <= 0) {
@@ -291,6 +290,23 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
         }
     }
 
+    /** One small shelf out of a wall (awaken:glowcap_shelf), its back to the rock that is ({@code wx}, {@code wz}) of it. */
+    private static BlockState shelf(M m, int wx, int wz) {
+        return m.shelf.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.getApproximateNearest(-wx, 0, -wz));
+    }
+
+    /** Whether a small shelf grows at a cell: in groups of a few, one group to about seven cells of wall, climbing to one side. */
+    private static boolean tuft(int x, int y, int z, long seed, double share) {
+        int gx = Math.floorDiv(x, 6), gy = Math.floorDiv(y, 7), gz = Math.floorDiv(z, 6);
+        long g = N.hash(gx * 341873L + gy * 7919L, gz, seed);
+        if ((g >>> 40 & 1023) / 1023.0 > share) return false;
+        int dx = Math.floorMod(x, 6) - 1 - (int) (g & 3), dy = Math.floorMod(y, 7) - 1 - (int) ((g >>> 4 & 7) % 5), dz = Math.floorMod(z, 6) - 1 - (int) (g >>> 8 & 3);
+        if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || Math.abs(dy) > 1) return false;
+        // up one side: along whichever way the wall runs, the next one along is the next one up
+        int lean = (g >>> 12 & 1) == 0 ? 1 : -1;
+        return dy == lean * (dx + dz) || dy == 0 && dx == 0 && dz == 0;
+    }
+
     /** Where a bracket of the fungus has come through the rock: whole patches, a few cells across. */
     private double bracket(int x, int y, int z) {
         return patch.get(x / 5.0 + y / 6.0, z / 5.0 - y / 5.0);
@@ -298,7 +314,6 @@ public final class Sporewell extends GeneratedCrawl<Sporewell.M> {
 
     @Override
     protected void skinSpecial(V v, M m) {
-        if (growth != null) growth.draw(v, m);
         if (lord == null) return;
         for (int x = Math.max(lord.x0, v.x0 - 1); x <= Math.min(lord.x1, v.x0 + 16); x++) for (int z = Math.max(lord.z0, v.z0 - 1); z <= Math.min(lord.z1, v.z0 + 16); z++) {
             if (lord.out(x, z) >= 1) continue;

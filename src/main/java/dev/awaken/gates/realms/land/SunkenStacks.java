@@ -124,6 +124,7 @@ public final class SunkenStacks extends GeneratedCrawl<SunkenStacks.M> {
     /** Dressed stone in courses, with a carved course every sixth that still holds a little light. */
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.stone, m.dark, x, y, z);
         if (Math.floorMod(y, 6) == 0) return rnd(x / 2, z / 2, 971) < 0.7 ? m.carved : m.brick;
         return rnd(x * 73L + y, z, 972) < 0.12 ? m.brick : m.stone;
     }
@@ -133,8 +134,8 @@ public final class SunkenStacks extends GeneratedCrawl<SunkenStacks.M> {
         return m.stone;
     }
 
-    private static boolean dressed(M m, BlockState s) {
-        return s == m.stone || s == m.carved || s == m.brick;
+    private boolean dressed(M m, BlockState s) {
+        return s == m.stone || s == m.carved || s == m.brick || walls() && s == m.dark;
     }
 
     @Override
@@ -157,6 +158,12 @@ public final class SunkenStacks extends GeneratedCrawl<SunkenStacks.M> {
 
     private static boolean narrow(Part part) {
         return part.name.equals("slip") || part.name.startsWith("side_");
+    }
+
+    @Override
+    protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // the stacks: books in their bays, the piers between them carved, a plinth under them
+        return put == m.shelf || put == m.shelfLit ? put : put == m.brick ? m.carved : put == m.rough || put == m.dark ? m.dark : was;
     }
 
     @Override

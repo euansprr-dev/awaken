@@ -1142,6 +1142,60 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
      */
     protected abstract void adorn(V v, M m, Part part, int x, int y, int z, boolean onFloor, boolean underRoof, int wx, int wz);
 
+    /** Whether this land is drawn by the wall rules (SPEC §50.9 "Walls"): then {@link #adorn} changes no rock but by {@link #inWall}. */
+    protected boolean walls() {
+        return false;
+    }
+
+    /**
+     * By the wall rules, what becomes of a block {@link #adorn} set into the rock ({@code put}, null where it cut the cell out;
+     * {@code was} the rock there): what to have there instead. A kind lets in only what was made to be in a wall and stands in
+     * a regular place in it (a mirror in its bay, a lamp in its pier, a niche), never a patch or a chance. {@code roof}: it is over
+     * the cell asked about and not beside it; {@code up}: how far over the floor; {@code along}: how far along the wall.
+     */
+    protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        return was;
+    }
+
+    /** One cell adorned with the rock kept, or given what {@link #inWall} lets in; the unseen light that came with something kept out goes with it. */
+    private void adornKept(V v, M m, Part p, int x, int y, int z, boolean onFloor, boolean underRoof, int wx, int wz) {
+        boolean wall = wx != 0 || wz != 0;
+        BlockState over = v.get(x, y + 1, z), w0 = null, w1 = null, w2 = null;
+        if (wall) {
+            w0 = v.get(x + wx, y, z + wz);
+            w1 = v.get(x + wx, y + 1, z + wz);
+            w2 = v.get(x + wx, y + 2, z + wz);
+        }
+        boolean a0 = v.get(x, y, z) == null, a1 = over == null, a2 = v.get(x, y + 2, z) == null, a3 = v.get(x, y + 3, z) == null;
+        adorn(v, m, p, x, y, z, onFloor, underRoof, wx, wz);
+        int up = y - Part.airFrom(p.feet2(x, z));
+        boolean out = underRoof && kept(v, m, p, x, y + 1, z, over, true, up, x);
+        if (wall) {
+            int along = wx != 0 ? z : x;
+            out |= kept(v, m, p, x + wx, y, z + wz, w0, false, up, along);
+            if (w1 != null) out |= kept(v, m, p, x + wx, y + 1, z + wz, w1, false, up + 1, along);
+            if (w2 != null) out |= kept(v, m, p, x + wx, y + 2, z + wz, w2, false, up + 2, along);
+        }
+        if (!out) return;
+        if (a0) dark(v, x, y, z);
+        if (a1) dark(v, x, y + 1, z);
+        if (a2) dark(v, x, y + 2, z);
+        if (a3) dark(v, x, y + 3, z);
+    }
+
+    private boolean kept(V v, M m, Part p, int x, int y, int z, BlockState was, boolean roof, int up, int along) {
+        BlockState put = v.get(x, y, z);
+        if (put == was) return false;
+        BlockState to = inWall(m, p, put, was, x, y, z, roof, up, along);
+        v.set(x, y, z, to);
+        return to == was;
+    }
+
+    private static void dark(V v, int x, int y, int z) {
+        BlockState s = v.get(x, y, z);
+        if (s != null && s.is(Blocks.LIGHT)) v.set(x, y, z, null);
+    }
+
     /** Anything too big for {@link #adorn}: drawn after the floors are laid and before the walls are dressed. */
     protected void special(V v, M m) {}
 
@@ -1174,7 +1228,8 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
             case CAP -> BeatSkin.or(k.cap, BeatSkin.high(BeatSkin.or(k.step, step(m))));
             case BEAM -> BeatSkin.axis(BeatSkin.or(k.beam, rock(m, x, y, z)), arg);
             case LIP -> BeatSkin.or(k.lip, rock(m, x, y, z));
-            case SCUFF -> top && k.scuffTop != null ? k.scuffTop : BeatSkin.or(k.scuff, rock(m, x, y, z));
+            // by the wall rules a wall to run has one line of it along its foot, and the rest of it is the wall
+            case SCUFF -> top && k.scuffTop != null ? k.scuffTop : top && walls() ? rock(m, x, y, z) : BeatSkin.or(k.scuff, rock(m, x, y, z));
             case RAIL -> BeatSkin.or(k.rail, rock(m, x, y, z));
             case PLINTH -> BeatSkin.or(k.plinth, rock(m, x, y, z));
             case LINE -> arg < 0 ? BeatSkin.or(k.rope, Sculpt.rope()) : BeatSkin.facing(BeatSkin.or(k.line, BeatSkin.LADDER), arg);
@@ -1364,7 +1419,9 @@ public abstract class CrawlLand<M extends Mats> extends SheetLand<M> {
             else if (rock(v, near, x - 1, y, z)) wx = -1;
             else if (rock(v, near, x, y, z + 1)) wz = 1;
             else if (rock(v, near, x, y, z - 1)) wz = -1;
-            if (onFloor || underRoof || wx != 0 || wz != 0) adorn(v, m, p, x, y, z, onFloor, underRoof, wx, wz);
+            if (!onFloor && !underRoof && wx == 0 && wz == 0) continue;
+            if (walls()) adornKept(v, m, p, x, y, z, onFloor, underRoof, wx, wz);
+            else adorn(v, m, p, x, y, z, onFloor, underRoof, wx, wz);
         }
     }
 }

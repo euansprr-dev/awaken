@@ -128,6 +128,7 @@ public final class SleeplessWard extends GeneratedCrawl<SleeplessWard.M> {
 
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.paper, null, x, y, z);
         return patch.get(x / 6.0 + y / 5.0, z / 6.0 - y / 7.0) > 0.35 ? m.torn : m.paper;
     }
 
@@ -174,6 +175,12 @@ public final class SleeplessWard extends GeneratedCrawl<SleeplessWard.M> {
         if (h < 0.52) return along == 2 || along == 3 ? WINDOW : NONE_BAY;
         if (h < 0.72) return along == 1 || along == 2 ? SHEET : NONE_BAY;
         return NONE_BAY;
+    }
+
+    @Override
+    protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // a house's walls: wainscot, rails, doors and windows. Down a shaft the windows came in patches: there the paper is all there is
+        return part instanceof Shaft || part instanceof Chasm ? was : put;
     }
 
     @Override

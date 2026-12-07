@@ -953,11 +953,12 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             }
         }
         if (beats) rises(risers, new Random(seed * 0x2545F491L ^ 0x7153L));
-        if (beats && relief()) reliefs(m);
+        if (beats && walls()) reliefs(m);
         wells(new Random(seed * 31 + 0x77E11L));
         done();
         for (int[] f : finds) site(SiteKind.FIND, f[0], f[1], f[2], 2, "");
         clearSites();
+        if (walls()) growth = new Growth(this, seed, growth(m));
         for (Object[] l : made) {
             List<String> exits = new ArrayList<>();
             for (String[] j : joins) if (j[0].equals(l[0])) exits.add(j[1]);
@@ -967,12 +968,32 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
         }
     }
 
+    /** A gate drawn at {@link dev.awaken.gates.realms.RealmPlan#WALLS} or later has its walls by the rules (SPEC §50.9 "Walls"); one that stands keeps what it had. */
+    @Override
+    protected final boolean walls() {
+        return ctx.version() >= dev.awaken.gates.realms.RealmPlan.WALLS;
+    }
+
+    /** What stands out of this kind's walls and lights it, or null where what was built there does that. */
+    protected Growth.@org.jspecify.annotations.Nullable Kind growth(M m) {
+        return null;
+    }
+
+    /** How far apart the piers of a built kind's lanes are, so what is set into its bays is between them. */
+    protected int bay() {
+        return 5;
+    }
+
+    private final net.minecraft.world.level.levelgen.synth.SimplexNoise lie = dev.awaken.gates.realms.kit.N.noise(seed + 9901);
+    private Growth growth;
+
     /**
-     * Whether the walls and roofs of this kind's lines are cut back into hollows, buttresses and clefts ({@link Relief}, SPEC
-     * §50.9 "Walls"). Only for a gate drawn at {@link dev.awaken.gates.realms.RealmPlan#WALLS} or later: one that stands keeps its walls.
+     * A wall's stone by the rules: one, and through it here and there a bed of a second three to five thick, folding slowly. The
+     * second is null, or about as bright as the first (within 20 of 255): it is read as the ground's own layers, never as a pattern.
      */
-    protected boolean relief() {
-        return false;
+    protected final BlockState strata(BlockState stone, @org.jspecify.annotations.Nullable BlockState bed, int x, int y, int z) {
+        if (bed == null) return stone;
+        return lie.get((y + 5 * lie.get(x / 30.0, z / 30.0)) / 11.0, 300) > 0.5 ? bed : stone;
     }
 
     /** Cuts every line back once the run stands, so nothing it is cut into is anywhere near anything else; a line whose moves no longer hold keeps its flat walls. */
@@ -981,7 +1002,7 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             if (!(parts.get(i) instanceof Sculpt s) || s.name.endsWith("_rises")) continue;
             List<Move> asked = new ArrayList<>();
             for (Move mv : moves()) if (mv.leg().equals(s.name)) asked.add(mv);
-            Sculpt cut = Relief.cut(this, s, seed * 131 + i * 17L);
+            Sculpt cut = Relief.cut(this, s, seed * 131 + i * 17L, wild() < 0.5 ? bay() : 0);
             List<String> fails = dev.awaken.gates.realms.check.MoveProof.failures(cut.view(paint(m, cut)), asked, ctx.rank());
             if (fails.isEmpty()) parts.set(i, cut);
             else flat.add(s.name + ": " + fails.getFirst());
@@ -1142,6 +1163,7 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
             if (!v.in(x, 1, z)) continue;
             for (int y = w.room.roof(x, z); y <= w.top; y++) v.set(x, y, z, null);
         }
+        if (growth != null) growth.draw(v, m.light);
         skinSpecial(v, m);
     }
 
@@ -1183,6 +1205,7 @@ public abstract class GeneratedCrawl<M extends Mats> extends CrawlLand<M> {
                 for (int y = roof - 3; y >= w.floor + 3; y -= 3) v.add(x, y, z, WELL_LIGHT);
             }
         }
+        if (growth != null) growth.fill(v);
         Trim trim = trim(m);
         if (trim != null) for (Part p : parts) if (p.near(v) && (p instanceof Cave || p instanceof Tunnel)) detail(v, trim, p);
     }

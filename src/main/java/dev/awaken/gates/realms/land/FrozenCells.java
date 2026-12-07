@@ -127,6 +127,7 @@ public final class FrozenCells extends GeneratedCrawl<FrozenCells.M> {
     /** Pale cut stone in courses, a band of quartz every sixth, a carved course between that still holds a little light. */
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.pale, null, x, y, z);
         int course = Math.floorMod(y, 6);
         if (course == 0) return m.quartz;
         if (course == 3 && rnd(x / 2, z / 2, 981) < 0.45) return m.carved;
@@ -159,6 +160,12 @@ public final class FrozenCells extends GeneratedCrawl<FrozenCells.M> {
     @Override
     protected BlockState doorBlock(M m) {
         return m.bars;
+    }
+
+    @Override
+    protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // a pane of lit ice in each bay, and ice down from the roof, one stuff to a sheet
+        return put == m.iceLit ? put : put == m.packed || put == m.blue ? m.packed : was;
     }
 
     @Override

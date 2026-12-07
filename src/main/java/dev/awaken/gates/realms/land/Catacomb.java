@@ -105,6 +105,7 @@ public final class Catacomb extends GeneratedCrawl<HourCrypt.M> {
 
     @Override
     protected BlockState rock(HourCrypt.M m, int x, int y, int z) {
+        if (walls()) return strata(m.stoneA, m.worn, x, y, z);
         return y % 6 == 0 && rnd(x / 3, z / 3, 941) < 0.5 ? m.band : HourCrypt.course(m, x, y, z);
     }
 
@@ -131,6 +132,12 @@ public final class Catacomb extends GeneratedCrawl<HourCrypt.M> {
     }
 
     @Override
+    protected BlockState inWall(HourCrypt.M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // the bones and the skulls, each in its bay
+        return put;
+    }
+
+    @Override
     protected void adorn(V v, HourCrypt.M m, Part part, int x, int y, int z, boolean onFloor, boolean underRoof, int wx, int wz) {
         boolean wall = wx != 0 || wz != 0;
         if (wall) {
@@ -138,7 +145,13 @@ public final class Catacomb extends GeneratedCrawl<HourCrypt.M> {
             int ax = x + wx, az = z + wz, up = y - Part.airFrom(part.feet2(x, z));
             BlockState at = v.get(ax, y, az);
             if (at == m.stoneA || at == m.worn || at == m.deep || at == m.pale || at == m.band) {
-                if (up == 1 && rnd(ax * 7L + y, az, 943) < 0.14) v.set(ax, y, az, m.niche.setValue(WorldBlocks.Facing.FACING, wx > 0 ? Direction.WEST : wx < 0 ? Direction.EAST : wz > 0 ? Direction.NORTH : Direction.SOUTH));
+                int along = wx != 0 ? az : ax, bay = Math.floorDiv(along, 5), in = Math.floorMod(along, 5);
+                if (walls()) {
+                    // bones stacked in whole bays, every third; a skull in its niche in the middle of some of the bays between
+                    boolean way = !(part instanceof Shaft) && !(part instanceof Chasm);
+                    if (way && Math.floorMod(bay, 3) == 0 && in != 0 && up >= 0 && up <= 2) v.set(ax, y, az, m.ossuary);
+                    else if (way && Math.floorMod(bay, 3) != 0 && in == 2 && up == 1 && rnd(bay, wx != 0 ? ax : az, 949) < 0.6) v.set(ax, y, az, m.niche.setValue(WorldBlocks.Facing.FACING, wx > 0 ? Direction.WEST : wx < 0 ? Direction.EAST : wz > 0 ? Direction.NORTH : Direction.SOUTH));
+                } else if (up == 1 && rnd(ax * 7L + y, az, 943) < 0.14) v.set(ax, y, az, m.niche.setValue(WorldBlocks.Facing.FACING, wx > 0 ? Direction.WEST : wx < 0 ? Direction.EAST : wz > 0 ? Direction.NORTH : Direction.SOUTH));
                 else if (up <= 3 && patch.get(ax / 7.0 + y / 9.0, az / 7.0 - y / 8.0) > 0.45) v.set(ax, y, az, m.ossuary);
             }
         }

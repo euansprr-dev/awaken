@@ -127,6 +127,7 @@ public final class UnlitStair extends GeneratedCrawl<UnlitStair.M> {
     /** A wall is one stone, with one thin pale band every sixth course. Nothing in it is chosen by chance. */
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.stone, m.flag, x, y, z);
         return Math.floorMod(y, 6) == 0 ? m.pale : m.stone;
     }
 
@@ -161,6 +162,17 @@ public final class UnlitStair extends GeneratedCrawl<UnlitStair.M> {
     @Override
     protected BlockState doorBlock(M m) {
         return m.black;
+    }
+
+    @Override
+    protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // niches cut in their bays, a votive in every second, a rune in each pier
+        return put;
+    }
+
+    @Override
+    protected int bay() {
+        return 4;
     }
 
     @Override

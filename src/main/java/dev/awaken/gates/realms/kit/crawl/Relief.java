@@ -14,7 +14,8 @@ import java.util.List;
  * roof, because that is what its moves were proved in, and a flat wall is a sheet for a pattern however good its stone.
  * This cuts the rock back from the lane once the whole run stands: hollows one or two deep with buttresses between them,
  * the rock coming over toward you at their tops; a roof that goes up in clefts; water running in under the foot of a pit's
- * walls.
+ * walls. In something built the same is done by rule: recesses a block deep between piers a bay apart, under a straight
+ * lintel, and a roof coffered between them.
  *
  * <p>It only ever takes rock away, and never any that a move needs ({@link Sculpt#needed}) or that is a beat's own piece:
  * a face that is run along, the stone behind a lip, what came down over a slide. Every hollow has the floor of the lane
@@ -31,9 +32,12 @@ final class Relief {
     /** The cells cut so far, each with the side of the lane it was cut on (an index into SIDES, plus one; 9 for a roof). */
     private final Long2ByteOpenHashMap cuts = new Long2ByteOpenHashMap();
     private final SimplexNoise swell, roofs, lean;
+    /** How far apart the piers are in something built; 0 for something dug or grown. */
+    private final int bay;
 
-    private Relief(CrawlLand<?> land, Sculpt s, long seed) {
+    private Relief(CrawlLand<?> land, Sculpt s, long seed, int bay) {
         this.land = land;
+        this.bay = bay;
         from = s;
         to = s.copy();
         swell = N.noise(seed + 1);
@@ -43,8 +47,8 @@ final class Relief {
     }
 
     /** The line with its walls and roof cut back, finished; not yet proved, and not yet in the land. */
-    static Sculpt cut(CrawlLand<?> land, Sculpt s, long seed) {
-        Relief r = new Relief(land, s, seed);
+    static Sculpt cut(CrawlLand<?> land, Sculpt s, long seed, int bay) {
+        Relief r = new Relief(land, s, seed, bay);
         for (int x = s.x0; x <= s.x1; x++) for (int z = s.z0; z <= s.z1; z++) for (int[] f : s.floors(x, z)) r.walls(x, z, f);
         for (int x = s.x0; x <= s.x1; x++) for (int z = s.z0; z <= s.z1; z++) for (int[] f : s.floors(x, z)) r.roof(x, z, f);
         return r.to.done();
@@ -67,10 +71,11 @@ final class Relief {
         for (int d = 0; d < 4; d++) {
             int dx = SIDES[d][0], dz = SIDES[d][1];
             // how far back the wall stands here: under nothing it is a buttress, and keeps its face
-            double v = swell.get((x + dx) / 4.6 + base / 23.0, (z + dz) / 4.6 - base / 23.0);
+            double v = bay > 0 ? Math.floorMod(dx != 0 ? z : x, bay) == 0 ? -1 : 0.2 : swell.get((x + dx) / 4.6 + base / 23.0, (z + dz) / 4.6 - base / 23.0);
             if (v < -0.12) continue;
             int top;
             if (wet > 0) top = base + wet + (v > 0.25 ? 2 : 1); // under the foot of a pit's wall: low enough that nobody hangs there
+            else if (bay > 0) top = Math.min(roof - 1, air + 4);
             else top = Math.min(roof, air + 2 + (int) Math.round((roof - air - 1) * Math.min(1, (v + 0.12) / 0.5)));
             int deep = v > 0.22 ? 2 : 1;
             for (int k = 1; k <= deep; k++) {
@@ -112,7 +117,7 @@ final class Relief {
         int air = CrawlLand.Part.airFrom(f[0]), roof = f[1];
         if (f[2] == 0 && roof - air < 4) return;
         boolean middle = open(x + 1, roof - 1, z) && open(x - 1, roof - 1, z) && open(x, roof - 1, z + 1) && open(x, roof - 1, z - 1);
-        int want = Math.min(3, (int) Math.round(2.3 * roofs.get(x / 5.0, z / 5.0) + (middle ? 1.3 : 0.1))), up = 0;
+        int want = bay > 0 ? Math.floorMod(x, bay) == 0 || Math.floorMod(z, bay) == 0 || !middle ? 0 : 1 : Math.min(3, (int) Math.round(2.3 * roofs.get(x / 5.0, z / 5.0) + (middle ? 1.3 : 0.1))), up = 0;
         while (up < want) {
             int y = roof + up;
             if (from.needed(x, y, z) || from.solidAt(x, y, z) != null || land.inDoor(x, y, z)) break;

@@ -1,11 +1,9 @@
-package dev.awaken.gates.realms.land;
+package dev.awaken.gates.realms.kit.crawl;
 
-import dev.awaken.gates.realms.kit.N;
 import dev.awaken.gates.realms.kit.V;
 import dev.awaken.gates.realms.kit.crawl.CrawlLand.Arena;
 import dev.awaken.gates.realms.kit.crawl.CrawlLand.Cave;
 import dev.awaken.gates.realms.kit.crawl.CrawlLand.Part;
-import dev.awaken.gates.realms.kit.crawl.Sculpt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LightBlock;
@@ -20,61 +18,78 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * What grows in the Sporewells, big enough to be planned and not decided cell by cell (SPEC §50.9 "Walls"): great
- * shelves of the fungus standing out of the walls in tiers, glowcaps as tall as the room lets them be, and clusters hanging
- * from the roof. Each is dark on top and alight underneath, and they are the room's light: a few pools with dark between.
- * Everything here stands in a room's own air, joined to its rock or its floor, off the way through it and over the head of
- * anyone who walks under. A lane of beats has its own: a shelf over it every nine or so, one side and then the other, clear of
- * every cell a move goes through, so each piece of the way is seen by one and the dark is between them.
+ * What stands out of a rolled dungeon's walls and lights it, big enough to be planned and not decided cell by cell (SPEC
+ * §50.9 "Walls"): shelves of whatever the kind has, dark over and alight under, in tiers round a room, one side and then the
+ * other over a lane, a knob of it under the roof of a low way. A kind that grows tall ({@link Kind#tall}: The Sporewells) has
+ * standing ones and hung clusters in its rooms too. Everything here stands in a place's own air, joined to its rock or its
+ * floor, off the way through it, over the head of anyone under it and clear of every cell a move goes through.
+ *
+ * <p>The light between the pools ({@link #fill}) is every kind's, with something that grows or without.
  */
-final class SporewellGrowth {
-    /** One thing grown: its cells, and which of the three blocks each is. */
-    private record Growth(int x0, int z0, int x1, int z1, List<int[]> cells) {}
+public final class Growth {
+    /** What a kind's growth is made of: its stalk, its dark upper side, its lit underside; and whether it stands and hangs in rooms as well. */
+    public record Kind(BlockState stem, BlockState cap, BlockState gills, boolean tall) {}
 
-    private static final int STEM = 0, CAP = 1, GILLS = 2, LIGHT = 3, DIM = 4;
+    /** One thing grown: its cells, and which of the blocks each is. */
+    private record Grown(int x0, int z0, int x1, int z1, List<int[]> cells) {}
+
+    private static final int STEM = 0, CAP = 1, GILLS = 2, LIGHT = 3;
     /** The light between the pools: unseen, and low enough that a pool still reads as one, so the rock's shape is seen everywhere. */
     private static final BlockState FILL = Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 8);
     private static final double FILL_APART = 7;
 
-    private final Sporewell land;
-    private final List<Growth> grown = new ArrayList<>();
+    private final GeneratedCrawl<?> land;
+    private final List<Grown> grown = new ArrayList<>();
     private final Set<Long> used = new HashSet<>();
+    private final List<int[]> fills = new ArrayList<>();
+    private final @Nullable Kind kind;
 
-    SporewellGrowth(Sporewell land, long seed) {
+    Growth(GeneratedCrawl<?> land, long seed, @Nullable Kind kind) {
         this.land = land;
-        for (Part p : land.parts) {
-            if (p instanceof Sculpt lane) lane(lane, new Random(seed * 7919 + lane.x0 * 31L + lane.z0));
-            if (!(p instanceof Cave room)) continue;
-            Random r = new Random(seed * 7919 + room.cx * 31L + room.cz);
+        this.kind = kind;
+        if (kind != null) for (Part p : land.parts) {
+            Random r = p instanceof Cave c ? new Random(seed * 7919 + c.cx * 31L + c.cz) : new Random(seed * 7919 + p.x0 * 31L + p.z0);
+            if (p instanceof Sculpt && !p.name.endsWith("_rises")) over(p, r);
+            else if (p instanceof CrawlLand.Tunnel && !kind.tall && !narrow(p)) {
+                over(p, r);
+                knobs(p, r);
+            }
+            if (!(p instanceof Cave room) || narrow(p)) continue;
             boolean arena = room instanceof Arena;
-            double size = Math.min(room.rl, room.rw);
             shelves(room, r, Math.max(2, (int) Math.round((room.rl + room.rw) / 5)));
-            if (size >= 6) standing(room, r, arena ? 5 : Math.max(2, (int) Math.round(room.rl * room.rw / 45)), arena);
+            if (!kind.tall) continue;
+            if (Math.min(room.rl, room.rw) >= 6) standing(room, r, arena ? 5 : Math.max(2, (int) Math.round(room.rl * room.rw / 45)), arena);
             hanging(room, r);
         }
-        // last, so it is only ever in air that nothing else wanted
-        for (Part p : land.parts) if (p instanceof Cave || p instanceof Sculpt) fill(p);
+        for (Part p : land.parts) if (!(p instanceof CrawlLand.Shaft) && !(p instanceof CrawlLand.Chasm)) fill(p);
     }
 
-    void draw(V v, Sporewell.M m) {
-        for (Growth g : grown) {
+    private static boolean narrow(Part p) {
+        return p.name.equals("slip") || p.name.startsWith("side_");
+    }
+
+    /** What grows, before the walls are dressed. */
+    void draw(V v, BlockState light) {
+        if (kind == null) return;
+        for (Grown g : grown) {
             if (g.x1 < v.x0 - 1 || g.x0 > v.x0 + 16 || g.z1 < v.z0 - 1 || g.z0 > v.z0 + 16) continue;
-            for (int[] c : g.cells) {
-                BlockState s = switch (c[3]) {
-                    case STEM -> m.stem;
-                    case CAP -> m.cap;
-                    case GILLS -> m.gills;
-                    case LIGHT -> m.light;
-                    default -> FILL;
-                };
-                v.add(c[0], c[1], c[2], s);
-            }
+            for (int[] c : g.cells) v.add(c[0], c[1], c[2], switch (c[3]) {
+                case STEM -> kind.stem;
+                case CAP -> kind.cap;
+                case GILLS -> kind.gills;
+                default -> light;
+            });
         }
+    }
+
+    /** The dim light, after everything: it is only ever in air that nothing else wanted, so nothing hung is cut short by it. */
+    void fill(V v) {
+        for (int[] c : fills) v.add(c[0], c[1], c[2], FILL);
     }
 
     /** Puts it in, if every one of its cells is the room's own air and nothing's there yet. */
     private boolean grow(List<int[]> cells) {
-        for (int[] c : cells) if (c[3] < LIGHT && used.contains(BlockPos.asLong(c[0], c[1], c[2]))) return false;
+        for (int[] c : cells) if (c[3] != LIGHT && used.contains(BlockPos.asLong(c[0], c[1], c[2]))) return false;
         int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
         for (int[] c : cells) {
             used.add(BlockPos.asLong(c[0], c[1], c[2]));
@@ -83,31 +98,37 @@ final class SporewellGrowth {
             z0 = Math.min(z0, c[2]);
             z1 = Math.max(z1, c[2]);
         }
-        grown.add(new Growth(x0, z0, x1, z1, List.copyOf(cells)));
+        grown.add(new Grown(x0, z0, x1, z1, List.copyOf(cells)));
         return true;
     }
 
     /** Whether something over people's heads may be in a cell: the room's air, three clear under it, and no door or light well there. */
     private boolean over(Cave room, int x, int y, int z) {
         int f = room.feet2(x, z);
-        return f != Sporewell.NONE && room.open(x, y, z) && y >= Part.airFrom(f) + 3 && land.hangs(room, x, y, z);
+        return f != CrawlLand.NONE && room.open(x, y, z) && y >= Part.airFrom(f) + 3 && land.hangs(room, x, y, z);
+    }
+
+    /** The floors of a column of a place: each its feet in halves, its roof. */
+    private static List<int[]> floors(Part p, int x, int z) {
+        if (p instanceof Sculpt lane) return lane.floors(x, z);
+        int f = p.feet2(x, z);
+        return f == CrawlLand.NONE ? List.of() : List.of(new int[]{f, p.roof(x, z)});
     }
 
     /** Dim lights through a place's air, three over its floor and about seven apart. */
     private void fill(Part p) {
         List<int[]> made = new ArrayList<>();
         for (int x = p.x0; x <= p.x1; x++) for (int z = p.z0; z <= p.z1; z++) {
-            List<int[]> floors = p instanceof Sculpt lane ? lane.floors(x, z) : p.feet2(x, z) == Sporewell.NONE ? List.of() : List.of(new int[]{p.feet2(x, z)});
-            for (int[] f : floors) {
+            for (int[] f : floors(p, x, z)) {
                 int y = Part.airFrom(f[0]) + 3;
                 while (y > Part.airFrom(f[0]) && !p.open(x, y, z)) y--;
                 if (!p.open(x, y, z) || used.contains(BlockPos.asLong(x, y, z))) continue;
                 boolean near = false;
                 for (int[] o : made) near |= sq(o[0] - x) + sq(o[1] - y) + sq(o[2] - z) < FILL_APART * FILL_APART;
-                if (!near) made.add(new int[]{x, y, z, DIM});
+                if (!near) made.add(new int[]{x, y, z});
             }
         }
-        if (!made.isEmpty()) grow(made);
+        fills.addAll(made);
     }
 
     // ---- shelves ----------------------------------------------------------------------------------------------------
@@ -138,8 +159,8 @@ final class SporewellGrowth {
         boolean met = false;
         for (double t = 2; t <= far && !met; t += 0.5) {
             int x = (int) Math.round(room.cx + sx * t), z = (int) Math.round(room.cz + sz * t), f = room.feet2(x, z);
-            if (f != Sporewell.NONE) y = Part.airFrom(f) + up;
-            if (f == Sporewell.NONE || !room.open(x, y, z)) {
+            if (f != CrawlLand.NONE) y = Part.airFrom(f) + up;
+            if (f == CrawlLand.NONE || !room.open(x, y, z)) {
                 wx = x;
                 wz = z;
                 met = true;
@@ -189,9 +210,9 @@ final class SporewellGrowth {
     private static final double APART = 8.5, APART_SAME_SIDE = 13;
 
     /** Shelves over a lane, each out of the wall on one side, as low as its moves let it be and never under four from the floor. */
-    private void lane(Sculpt lane, Random r) {
+    private void over(Part lane, Random r) {
         List<int[]> spots = new ArrayList<>(), made = new ArrayList<>();
-        for (int x = lane.x0; x <= lane.x1; x++) for (int z = lane.z0; z <= lane.z1; z++) for (int[] f : lane.floors(x, z)) for (int d = 0; d < 4; d++) {
+        for (int x = lane.x0; x <= lane.x1; x++) for (int z = lane.z0; z <= lane.z1; z++) for (int[] f : floors(lane, x, z)) for (int d = 0; d < 4; d++) {
             int air = Part.airFrom(f[0]);
             for (int y = air + 4; y < f[1]; y++) {
                 if (!overLane(lane, x, y, z) || !overLane(lane, x, y - 1, z)) continue;
@@ -217,13 +238,32 @@ final class SporewellGrowth {
         }
     }
 
+    /** A low way has no room for a shelf over anyone's head: a knob of it under the roof by a wall, three over the floor, with a light under it. */
+    private void knobs(Part way, Random r) {
+        List<int[]> spots = new ArrayList<>(), made = new ArrayList<>();
+        for (int x = way.x0; x <= way.x1; x++) for (int z = way.z0; z <= way.z1; z++) for (int[] f : floors(way, x, z)) {
+            int y = f[1] - 1, air = Part.airFrom(f[0]);
+            if (y != air + 3 || !overLane(way, x, y, z) || land.open(x, y + 1, z)) continue;
+            for (int[] d : SIDES) if (!land.open(x + d[0], y, z + d[1]) && !land.open(x + d[0], y - 1, z + d[1])) {
+                spots.add(new int[]{x, y, z, r.nextInt()});
+                break;
+            }
+        }
+        spots.sort(java.util.Comparator.comparingInt(s -> s[3]));
+        for (int[] s : spots) {
+            boolean near = false;
+            for (int[] m : made) near |= sq(m[0] - s[0]) + sq(m[1] - s[1]) + sq(m[2] - s[2]) < APART * APART;
+            if (!near && grow(List.of(new int[]{s[0], s[1], s[2], GILLS}, new int[]{s[0], s[1] - 1, s[2], LIGHT}))) made.add(s);
+        }
+    }
+
     private static double sq(double d) {
         return d * d;
     }
 
     /** Whether a shelf may be in a cell over a lane: its air, four or more over the floor it's over (three for what is under a cap), no cell of a move, no beat's piece, no door. */
-    private boolean overLane(Sculpt lane, int x, int y, int z) {
-        if (!lane.open(x, y, z) || lane.kept(x, y, z) || land.shuts(x, y, z)) return false;
+    private boolean overLane(Part lane, int x, int y, int z) {
+        if (!lane.open(x, y, z) || lane instanceof Sculpt s && s.kept(x, y, z) || land.shuts(x, y, z)) return false;
         for (int k = 1; k <= 3; k++) if (!lane.open(x, y - k, z)) return false;
         return true;
     }
@@ -237,7 +277,7 @@ final class SporewellGrowth {
             double a = turn + i * 2.399963, out = rimOnly ? 0.86 + 0.06 * r.nextDouble() : 0.45 + 0.4 * r.nextDouble(), reach = room.reach(a);
             int x = (int) Math.round(room.cx + Math.sin(a) * reach * out), z = (int) Math.round(room.cz + Math.cos(a) * reach * out);
             int f = room.feet2(x, z);
-            if (f == Sporewell.NONE || (f & 1) != 0 || !land.spare(room, x, z)) continue;
+            if (f == CrawlLand.NONE || (f & 1) != 0 || !land.spare(room, x, z)) continue;
             int foot = Math.floorDiv(f, 2), head = room.roof(x, z) - foot;
             if (head < 7) continue;
             int tall = Math.min(head - 2, made == 0 ? 6 + r.nextInt(5) : 5 + r.nextInt(2));
@@ -278,7 +318,7 @@ final class SporewellGrowth {
             for (int k = 0, n = 2 + r.nextInt(2); k < n; k++) {
                 int hx = x + (k == 0 ? 0 : r.nextInt(5) - 2), hz = z + (k == 0 ? 0 : r.nextInt(5) - 2), f = room.feet2(hx, hz);
                 int more = r.nextInt(4);
-                if (f == Sporewell.NONE) continue;
+                if (f == CrawlLand.NONE) continue;
                 int roof = room.roof(hx, hz), air = Part.airFrom(f), clear = roof - air - 4;
                 if (land.open(hx, roof, hz)) continue;
                 if (clear < 2) {
@@ -333,22 +373,5 @@ final class SporewellGrowth {
             }
         }
         return left.isEmpty();
-    }
-
-    /** One small shelf out of a wall (awaken:glowcap_shelf), its back to the rock that is ({@code wx}, {@code wz}) of it. */
-    static BlockState shelf(Sporewell.M m, int wx, int wz) {
-        return m.shelf.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, net.minecraft.core.Direction.getApproximateNearest(-wx, 0, -wz));
-    }
-
-    /** Whether a small shelf grows at a cell: in groups of a few, one group to about seven cells of wall, climbing to one side. */
-    static boolean tuft(int x, int y, int z, long seed, double share) {
-        int gx = Math.floorDiv(x, 6), gy = Math.floorDiv(y, 7), gz = Math.floorDiv(z, 6);
-        long g = N.hash(gx * 341873L + gy * 7919L, gz, seed);
-        if ((g >>> 40 & 1023) / 1023.0 > share) return false;
-        int dx = Math.floorMod(x, 6) - 1 - (int) (g & 3), dy = Math.floorMod(y, 7) - 1 - (int) ((g >>> 4 & 7) % 5), dz = Math.floorMod(z, 6) - 1 - (int) (g >>> 8 & 3);
-        if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || Math.abs(dy) > 1) return false;
-        // up one side: along whichever way the wall runs, the next one along is the next one up
-        int lean = (g >>> 12 & 1) == 0 ? 1 : -1;
-        return dy == lean * (dx + dz) || dy == 0 && dx == 0 && dz == 0;
     }
 }

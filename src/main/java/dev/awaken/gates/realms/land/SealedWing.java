@@ -130,6 +130,7 @@ public final class SealedWing extends GeneratedCrawl<SealedWing.M> {
     /** Smooth pale panels in courses four high, a dark seam between. */
     @Override
     protected BlockState rock(M m, int x, int y, int z) {
+        if (walls()) return strata(m.panel, null, x, y, z);
         return Math.floorMod(y, 4) == 0 ? m.seam : m.panel;
     }
 
@@ -165,6 +166,17 @@ public final class SealedWing extends GeneratedCrawl<SealedWing.M> {
     @Override
     protected BlockState doorBlock(M m) {
         return m.frame;
+    }
+
+    @Override
+    protected BlockState inWall(M m, Part part, BlockState put, BlockState was, int x, int y, int z, boolean roof, int up, int along) {
+        // everything in these walls was built into them, each in its own place in the bay
+        return put;
+    }
+
+    @Override
+    protected int bay() {
+        return 8;
     }
 
     @Override
