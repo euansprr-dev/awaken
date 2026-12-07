@@ -253,7 +253,8 @@ public final class Composer {
         List<Step> kept = new ArrayList<>();
         for (Step st : steps) {
             Step ok = prove(run, st, rank, paint, r, kept.isEmpty() ? run.last : kept.getLast().beat());
-            if (ok != null) kept.add(ok);
+            // one turn to a line: two bring it back on itself, and whatever comes after it has to go through it
+            if (ok != null && !(run.plan >= RealmPlan.RUN_UPS && ok.beat() == Beat.CORNER && has(kept, Beat.CORNER))) kept.add(ok);
         }
         boolean asks = false;
         for (Step st : kept) asks |= st.beat().asks();
@@ -323,11 +324,10 @@ public final class Composer {
             // the one beat that is both a drop and a slide was in half the lines of a run that goes down: never twice in a line,
             // and rarer each time the run has had one
             if (b == Beat.DROPSLIDE && run.plan >= RealmPlan.RUN_UPS) {
-                boolean had = false;
-                for (Step st : line) had |= st.beat() == Beat.DROPSLIDE;
-                if (had) continue;
+                if (has(line, b)) continue;
                 x *= Math.pow(0.3, run.dropSlides);
             }
+            if (b == Beat.CORNER && run.plan >= RealmPlan.RUN_UPS && has(line, b)) continue;
             // a line's own families: from C a second one is wanted
             if (rank.ordinal() >= Rank.C.ordinal() && inLine.size() == 1 && inLine.contains(b.family)) x *= 0.5;
             // the newest beats of a rank come up more at it (what this rank is the first to have)
@@ -344,6 +344,11 @@ public final class Composer {
             if (roll <= 0) return pool.get(i);
         }
         return pool.getLast();
+    }
+
+    private static boolean has(List<Step> line, Beat b) {
+        for (Step st : line) if (st.beat() == b) return true;
+        return false;
     }
 
     /** What a beat that won't hold becomes: one of its family a rank lower, else the plainest beat of the family. */

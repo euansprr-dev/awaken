@@ -28182,6 +28182,8 @@ signs as it goes.
     fit loses a beat, and nothing is squeezed.
   - A landing slide was in half the lines of a run that goes down (both a way down and a thing to do, so it was picked twice
     as often). It is never twice in a line now, and each one the run has had makes the next three times rarer.
+  - A line turns at most once (a corner run, from A). With ten more cells a line had room for two, and two turns bring it back on
+    itself, so the next line was cut through it: The Unlit Stair on seed 1 couldn't be walked past its first chasm.
   - `WalkCheck.runUps` reads the run-up off the land as it is painted; the bench prints each one and says TOO SHORT.
   - A gate already standing keeps its own (its plan is saved with it): only gates that open from now on are plan 4.
 
