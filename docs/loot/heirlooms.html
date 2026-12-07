@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heirlooms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#11141b; --panel:#1a1f29; --raise:#232a36; --line:#313a49; --text:#e9e4d6; --dim:#9da6b3;
+  --gold:#e3b657; --bad:#e2685a; --warn:#e0a14a; --good:#7fc48a; --g4:#b98cff; --g5:#ff8a5c;
+  --display:"Pixelify Sans","Courier New",monospace; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --u:3px; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--text);font:17px/1.55 var(--body)}
+main{max-width:1040px;margin:0 auto;padding:28px 20px 80px;display:flex;flex-direction:column;gap:44px}
+h1{font:700 44px/1.05 var(--display);margin:0;color:var(--gold);text-wrap:balance}
+h2{font:700 27px/1.15 var(--display);margin:0 0 6px;text-wrap:balance}
+h3{font:700 19px/1.2 var(--display);margin:0}
+p{margin:0;max-width:68ch} .dim{color:var(--dim)} .lead{font-size:20px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+section{display:flex;flex-direction:column;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--good);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.tile b{font:700 34px/1 var(--display);font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-content:start}
+.card canvas{width:64px;height:64px;image-rendering:pixelated;background:#0c0f15;border:1px solid var(--line);grid-row:span 2}
+.card .says{color:var(--gold);font-weight:600}
+.card .rule,.card .hook{grid-column:1 / -1;font-size:15.5px}
+.card .hook{color:var(--dim);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15.5px;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600;font-size:13.5px;letter-spacing:.03em;text-transform:uppercase}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,.seg label{font:600 15px var(--body);color:var(--text);background:var(--raise);border:1px solid var(--line);padding:7px 13px;cursor:pointer}
+button:hover,.seg label:hover{border-color:var(--gold)} button:focus-visible,.seg input:focus-visible+label,.place:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.seg{display:inline-flex} .seg input{position:absolute;opacity:0} .seg input:checked+label{background:var(--gold);color:#17130a;border-color:var(--gold)}
+/* the Finds page, drawn in game units (--u): the game window is 427 by 240 of them at his GUI scale */
+.stage{background:radial-gradient(ellipse at 50% 30%,#273246,#0c0f15 70%);border:1px solid var(--line);padding:18px 8px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.glass{width:calc(var(--u)*212);background:rgba(18,24,34,.86);border:1px solid #5d7190;box-shadow:0 0 0 1px #0b0e14,0 12px 40px #000a;padding:calc(var(--u)*5);display:flex;flex-direction:column;gap:calc(var(--u)*3);font:500 calc(var(--u)*6) var(--display)}
+.glass .ttl{display:flex;justify-content:space-between;align-items:baseline}
+.shelf{display:grid;grid-template-columns:repeat(6,calc(var(--u)*30));gap:calc(var(--u)*4);justify-content:center}
+.place{width:calc(var(--u)*30);height:calc(var(--u)*30);border:1px solid #3a475b;background:#0f141d;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .08s}
+.place canvas{width:calc(var(--u)*24);height:calc(var(--u)*24);image-rendering:pixelated}
+.place:hover{transform:translateY(calc(var(--u)*-1));border-color:var(--gold);background:#18202d}
+.place.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.place.none{cursor:default}
+.place.none:hover{transform:none;border-color:#56637a}
+.told{min-height:calc(var(--u)*30);display:flex;flex-direction:column;gap:calc(var(--u)*1.5)}
+.told .nm{color:var(--gold)} .told .ln{font:500 calc(var(--u)*5.2) var(--display);color:var(--text)} .told .st{font:500 calc(var(--u)*5) var(--display);color:var(--dim)}
+.told .st.wound{color:var(--good)} .told .st.spent{color:var(--warn)}
+.banner{width:100%;max-width:720px;border:1px solid var(--line);background:linear-gradient(#0e1118,#131824);padding:22px 14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.banner .u{font:700 15px var(--display);letter-spacing:.3em;color:var(--gold)}
+.banner .n{font:700 34px/1.1 var(--display)} .banner .l{color:var(--dim)}
+.dec{display:flex;flex-direction:column;gap:10px}
+.d{background:var(--panel);border:1px solid var(--line);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center}
+.d p{font-size:16px} .d .rec{color:var(--good);font-size:14px;font-weight:600}
+textarea{width:100%;min-height:150px;background:#0c0f15;color:var(--text);border:1px solid var(--line);font:14px/1.4 ui-monospace,Menlo,monospace;padding:10px}
+@media (max-width:820px){:root{--u:1.5px} h1{font-size:34px} .d{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.place{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;flex-direction:column;gap:12px">
+  <p class="dim">AWAKEN · Worth Opening, the last stage · 7 December 2026 · for Euan to approve · nothing on this page is built yet</p>
+  <h1>Heirlooms</h1>
+  <p class="lead">The rarest chests should hold something with a name, that you find once and keep for good. This page shows the first six, how you would see and keep them, and seven short decisions.</p>
+</header>
+
+<section>
+  <h2>Where the loot plan stands</h2>
+  <div class="tiles">
+    <div class="tile"><b>0 to 4</b><h3>stages built</h3><span class="dim">Mended tables, the graded chest in gates, the world's chests, Fittings, the pack's chests. On the branch, not merged.</span></div>
+    <div class="tile"><b>16 of 16</b><h3>loot tests pass</h3><span class="dim">Run on GitHub today. Nothing has been seen or heard in the game yet.</span></div>
+    <div class="tile" style="border-left-color:var(--warn)"><b>Stage 5</b><h3>waits for this page</h3><span class="dim">Until Heirlooms exist, their place in a prize pays a weapon with two Marks.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>What an Heirloom is</h2>
+  <ul>
+    <li>A named thing that belonged to someone of the old world. It does one thing no forge can make, and none of it is weapon power.</li>
+    <li>You find each one once. It is yours the moment it rises out of the chest. It never sits in a slot or in your bag, so it cannot be lost, dropped, traded or copied.</li>
+    <li>A Crowned chest always holds one you lack. A Horned chest's prize is one 1 time in 10. You approved both with the plan.</li>
+    <li>When you own every Heirloom there is, that place pays a weapon with two Marks. Nothing ever rolls into "you already have this".</li>
+    <li>Each player has their own. A partner's Heirloom does nothing for you.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>The first six</h2>
+  <p>Each line in gold is what the game would say. The pictures are stand-ins drawn for this page; the game's own come from the art tools, on the pixel grid.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section>
+  <h2>How often you would find one</h2>
+  <p>From the plan's pacing script (400,000 gates a rank), with the odds and the two bad-luck rules you approved. Gate play only; the world's Horned and Crowned chests add to it.</p>
+  <div class="scroll"><table>
+    <tr><th>Gate rank</th><th>Horned chests a gate</th><th>Crowned chests a gate</th><th>An Heirloom about every</th></tr>
+    <tr><td>C</td><td class="n">0.30</td><td class="n">0.033</td><td class="n">16 gates, 7 hours</td></tr>
+    <tr><td>A</td><td class="n">0.43</td><td class="n">0.060</td><td class="n">10 gates, 5 and a half hours</td></tr>
+    <tr><td>S</td><td class="n">0.53</td><td class="n">0.091</td><td class="n">7 gates, 4 and a half hours</td></tr>
+  </table></div>
+  <p class="dim">All six would take roughly 30 to 40 hours of gate play. Without the bad-luck rules (a Horned hoard after five dry gates, a Crowned one after forty) rank C would wait 25 gates, about 11 hours.</p>
+</section>
+
+<section>
+  <h2>Where you see them</h2>
+  <p>The first time you find each one, it rises out of the chest and the big title you already use for unlocks names it.</p>
+  <div class="stage">
+    <div class="banner"><span class="u">UNLOCKED</span><span class="n" id="bn">The Old King's Key</span><span class="l" id="bl">Opens one sealed chest without its deed.</span></div>
+  </div>
+  <p>After that it lives in two places: the Journal's Finds page in the K menu, and a shelf of twelve niches in the Hall of Arms. Try the Finds page. Click a place.</p>
+  <div class="stage">
+    <div class="row"><span class="seg" role="radiogroup" aria-label="How far along you are">
+      <input type="radio" name="hour" id="h10" value="2"><label for="h10">Two found</label>
+      <input type="radio" name="hour" id="h50" value="6" checked><label for="h50">All six found</label></span></div>
+    <div class="glass" aria-label="The Journal's Finds page">
+      <div class="ttl"><span>Finds · Heirlooms</span><span class="dim" id="count">6 of 12</span></div>
+      <div class="shelf" id="shelf"></div>
+      <div class="told" id="told" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="dim">An Heirloom you lack is an empty place with no name. There are no Task steps for them and no list to tick off. The panel is 212 units wide; the game window at your GUI scale is 427.</p>
+</section>
+
+<section>
+  <h2>The later six: seeds, not designs</h2>
+  <p>Each touches a system this plan did not study closely, so I am not promising how any of them works. They show a direction. Each would come back to you as its own short card before it is built.</p>
+  <div class="scroll"><table>
+    <tr><th>Seed</th><th>The idea</th><th>Touches</th></tr>
+    <tr><td>The Kennel Bell</td><td>Ring it and whichever of Aya and Dubu is waiting somewhere comes to you.</td><td>The Hearth's family</td></tr>
+    <tr><td>The Ferryman's Knot</td><td>Once a day, untie it out in the overworld and you are home at your Hearth.</td><td>Travel, the Hearth</td></tr>
+    <tr><td>The Mourner's Candle</td><td>Where you fall out in the world, your things wait until you come for them.</td><td>Death in the overworld</td></tr>
+    <tr><td>The Gleaner's Sack</td><td>One more row in the Satchel.</td><td>The gates' Satchel</td></tr>
+    <tr><td>The Chandler's Stub</td><td>In your off hand it gives a torch's light without being placed.</td><td>Light, Lens</td></tr>
+    <tr><td>The Listener's Shell</td><td>At a gate's door you hear its Lord: its name and its temper.</td><td>Gates, the boss mind</td></tr>
+  </table></div>
+  <p class="dim">The plan's example of a collar that lets Aya or Dubu fetch drops is not here. The family's own rule is that they never do a job, so the Kennel Bell only calls them. That is decision 5.</p>
+</section>
+
+<section>
+  <h2>Seven decisions</h2>
+  <p>Each has my recommendation chosen already. Change what you disagree with, then copy the answers into the chat. Or just say "all yes".</p>
+  <div class="dec" id="dec"></div>
+  <div class="row"><button id="copy">Copy my answers</button><span class="dim" id="copied"></span></div>
+  <textarea id="out" readonly aria-label="Your answers as text"></textarea>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// ---------- the six, with stand-in pictures on a 16 by 16 grid ----------
+const H=[
+ {n:"The Old King's Key",s:"Opens one sealed chest without its deed. A Gate Lord's fall winds it again.",
+  r:"One turn. Looking at a sealed chest with the Key wound, the label adds \"Crouch and use: turn the Old King's Key\". The chest opens for you alone and stays sealed for everyone else. A climb cache's inner prize still wants the rope or the wings. A monument's heart pays its hoard, and the monument still wants its work for its relic and its level.",
+  k:"Hooks: the chest's own seal check, and the Lord's fall the loot module already hears.",st:["Wound","wound"],
+  p:{g:"#e3b657",d:"#9a7528",r:"#e2685a",h:"#fff0b8"},m:[
+"................",".....hgggg......","....hg...gd.....","....g..r..d.....","....gg...gd.....",".....ggddd......",".......gd.......",".......gd.......",".......gd.......",".......gd.......",".......ggg......",".......gd.......",".......ggg......",".......gd.......","................","................"]},
+ {n:"The Second Strap",s:"If you fall in a gate, the best prize in your Satchel comes out with you. Once a gate.",
+  r:"A prize is what rose out of a Gilded chest or better. The highest grade's is kept, the latest if two tie. With no prize in the Satchel the Strap does nothing and is not spent. On Story difficulty it is on top of the half you keep.",
+  k:"Hooks: one call where the gates empty the Satchel on a death.",st:["Ready for this gate","wound"],
+  p:{b:"#3a2718",l:"#8a5a34",t:"#a9744a",y:"#e3b657",h:"#1a120b"},m:[
+"................","................","................","................",".bbbbbbbbbbbbbb.",".bttttyyyytttlb.",".bllhlyl.ylhllb.",".bllhlyl.ylhllb.",".blllyyyylllllb.",".bbbbbbbbbbbbbb.","................","................","................","................","................","................"]},
+ {n:"The Bellfounder's Ear",s:"You hear a great chest's hum from twice as far.",
+  r:"Horned and Crowned chests hum at 8 blocks today; with the Ear, 16. Still at most three hums at once.",
+  k:"Hooks: the hum's reach on your own client.",st:["Always listening","wound"],
+  p:{o:"#c98a4b",d:"#7b4f25",i:"#3b2a1a",h:"#f0c890"},m:[
+"................","..........hooo..",".........hoiio..","........hoiiio..",".......hoiiiid..","......hoiiiiid..",".....hoiiiiiid..","...hooiiiiiiid..","..hodiiiiiiiid..","...ddoiiiiiiid..",".....doiiiiiid..","......doiiiiid..",".......doiiiid..","........doiiid..",".........doiid..","..........dddd.."]},
+ {n:"The Fitter's Awl",s:"A Fitting you take off a weapon comes away whole.",
+  r:"Today a new Fitting destroys the one it replaces, after a second strike. With the Awl the old one goes to your hand and no second strike is asked. Crouch and use the War Anvil with a fitted weapon and an empty other hand, and its Fitting comes off.",
+  k:"Hooks: the fitting step at the War Anvil, which is the loot module's own.",st:["Always at hand","wound"],
+  p:{w:"#8a5a34",v:"#5e3b20",s:"#c9d1dc",e:"#7c8794",y:"#e3b657"},m:[
+"................","............wv..","...........wwwv.","..........wwwv..",".........ywwv...","........sey.....",".......se.......","......se........",".....se.........","....se..........","...se...........","..se............",".se.............",".e..............","................","................"]},
+ {n:"The Surveyor's Chalk",s:"Great chests you have found and left are marked on your map.",
+  r:"Gilded and better, in the overworld, once you have looked at one closely enough to read its label and walked away without opening it. The mark goes when you open it. The last 64 are kept.",
+  k:"Hooks: the Atlas's marks, which other modules already feed.",st:["3 chests marked","wound"],
+  p:{c:"#f1ede2",e:"#b9b3a4",x:"#e3b657"},m:[
+"................","................","..........ce....",".........ccce...","........cccce...",".......cccce....","......cccce.....",".....cccce......","....cccce.......","...cccce........","...ccce.........","....ee..........","................",".x.x.x..x.......","..x......x.x....","................"]},
+ {n:"The Twice-Asked Coin",s:"Before you take anything from a great chest, ask again: its prize is drawn anew. A Gate Lord's fall winds it again.",
+  r:"One asking. A button on the chest's screen, there only while nothing is taken and the Coin is wound. Only the prize changes, never the stacks, and never a Lord's own weapon. The new prize is never the same thing again, and the short moment plays for it.",
+  k:"Hooks: the chest's own roll and screen.",st:["Spent. A Gate Lord's fall winds it.","spent"],
+  p:{g:"#9a7528",y:"#e3b657",d:"#6d5119",h:"#fff0b8"},m:[
+"................",".....gggggg.....","...ggghhyyggg...","..gghyyyyyyygg..","..ghyyddddyyyg..",".gghyd....dyygg.",".gyyyd....dyyyg.",".gyyyddddyyyyyg.",".gyyyd..dyyyyyg.",".gyyyd...dyyyyg.",".ggyyd....dyygg.","..gyyyyyyyyyyg..","..ggyyyyyyyygg..","...gggyyyyggg...",".....gggggg.....","................"]}];
+function draw(cv,h){cv.width=cv.height=16;const c=cv.getContext('2d');c.clearRect(0,0,16,16);
+  h.m.forEach((row,y)=>{for(let x=0;x<16;x++){const col=h.p[row[x]];if(col){c.fillStyle=col;c.fillRect(x,y,1,1)}}})}
+const cards=$('cards');
+H.forEach(h=>{const d=document.createElement('div');d.className='card';
+  d.innerHTML=`<canvas aria-hidden="true"></canvas><h3>${h.n}</h3><span class="says">${h.s}</span><p class="rule">${h.r}</p><p class="hook">${h.k}</p>`;
+  cards.appendChild(d);draw(d.querySelector('canvas'),h)});
+
+// ---------- the Finds page ----------
+const shelf=$('shelf'),told=$('told');let owned=6,picked=0;
+function tell(i){picked=i;const has=i<owned&&i<H.length;
+  [...shelf.children].forEach((b,j)=>b.classList.toggle('on',j===i&&has));
+  if(has){const h=H[i];told.innerHTML=`<span class="nm">${h.n}</span><span class="ln">${h.s}</span><span class="st ${h.st[1]}">${h.st[0]}</span>`;
+    $('bn').textContent=h.n;$('bl').textContent=h.s.split('. ')[0].replace(/\.$/,'')+'.'}
+  else told.innerHTML='<span class="st">Not found yet.</span>'}
+function fill(){shelf.innerHTML='';
+  for(let i=0;i<12;i++){const b=document.createElement('button');const has=i<owned&&i<H.length;
+    b.className='place'+(has?'':' none');b.type='button';b.setAttribute('aria-label',has?H[i].n:'Not found yet');
+    const cv=document.createElement('canvas');b.appendChild(cv);draw(cv,H[i%H.length]);if(!has)cv.style.visibility='hidden';
+    b.onclick=()=>tell(i);b.onmouseenter=()=>tell(i);b.onfocus=()=>tell(i);shelf.appendChild(b)}
+  $('count').textContent=owned+' of 12';tell(Math.min(picked,owned-1))}
+document.querySelectorAll('input[name=hour]').forEach(r=>r.onchange=()=>{owned=+r.value;picked=0;fill()});fill();
+
+// ---------- decisions ----------
+const D=[['Build the first six as described: the Key, the Strap, the Ear, the Awl, the Chalk, the Coin.','yes'],
+ ['Heirlooms are kept, not carried: yours the moment it rises, never in the bag. (No means: an item you carry and can lose.)','yes'],
+ ['One winding rule: a Gate Lord\'s fall winds the Key and the Coin again; the Strap is once a gate.','yes'],
+ ['The Surveyor\'s Chalk marks chests on your map. This bends "no map markers", only for great chests you already found and left. (No means: another Heirloom takes its place.)','yes'],
+ ['The pets stay pets: no collar that makes Aya or Dubu fetch drops.','yes'],
+ ['Heirlooms you lack are empty places with no names.','yes'],
+ ['The later six are designed after the first six have been played, each shown to you first.','yes']];
+const dec=$('dec');
+D.forEach(([t,r],i)=>{const n=i+1,d=document.createElement('div');d.className='d';
+  d.innerHTML=`<div><p><b>${n}.</b> ${t}</p><span class="rec">Recommended: ${r}</span></div><span class="seg" role="radiogroup" aria-label="Decision ${n}">
+  <input type="radio" name="d${n}" id="d${n}y" value="yes" ${r=='yes'?'checked':''}><label for="d${n}y">Yes</label><input type="radio" name="d${n}" id="d${n}n" value="no" ${r=='no'?'checked':''}><label for="d${n}n">No</label><input type="radio" name="d${n}" id="d${n}t" value="talk"><label for="d${n}t">Let's talk</label></span>`;
+  dec.appendChild(d)});
+function answers(){$('out').value='Heirlooms answers\n'+D.map(([t],i)=>`${i+1}. ${document.querySelector(`input[name=d${i+1}]:checked`).value} — ${t}`).join('\n')}
+dec.addEventListener('change',answers);answers();
+$('copy').onclick=()=>{answers();try{navigator.clipboard.writeText($('out').value).then(()=>$('copied').textContent='Copied. Paste it into the chat.',()=>$('copied').textContent='Could not copy. Select the text below.')}catch(e){$('copied').textContent='Could not copy. Select the text below.'}};
+</script>
+</body>
+</html>
