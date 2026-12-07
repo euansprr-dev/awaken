@@ -1,0 +1,174 @@
+# Worth Opening, the graded chest (SPEC §73.2): the five grades in a row by day and by night (their shapes on the
+# grid, the lit seams, the Crowned chest's shard), each one's label beside the crosshair, a Horned chest's opening
+# moment at night (the light gathers, the horns turn out, the lid lifts, the prize rises with its card), its screen
+# and Take all, a Crowned chest's moment by day (the shard breaks, the tines lift), the row afterwards (your own lids
+# stand open), a Worn chest that just swings open, a Lord's hoard with its pillar and ring, and a Fitting in the hand.
+# Run on GitHub: tools/tour-ci.sh tools/autopilot/loot-chests.txt 1200
+world autopilot_loot_chests creative 20261207
+waitworld
+camera first
+cmd gamerule send_command_feedback false
+cmd weather clear 100000
+cmd gamerule awaken:fauna_spawning false
+cmd gamerule spawn_mobs false
+wait 40
+cmd awaken opening skip
+wait 160
+screen close
+cmd awaken admin awaken
+wait 200
+screen close
+cmd awaken powers starter 1
+wait 20
+screen close
+cmd effect give @s minecraft:resistance 100000 4 true
+wait 40
+key dismiss
+wait 10
+screen close
+cmd gamerule advance_time false
+cmd time set 6000
+cmd gamemode creative
+# the court's chunks first: a busy runner's server can fall seconds behind the script (fills there fail unloaded)
+cmd tp @s 0.5 201 0.5 0 20
+cmd forceload add -16 -16 16 16
+wait 300
+# ---- a small court high over spawn: a stone floor, a dark wall behind the chests, open to the sky ----
+cmd fill -9 200 -9 9 200 6 minecraft:stone_bricks
+cmd fill -9 201 5 9 205 5 minecraft:deepslate_tiles
+cmd fill -9 201 -9 -9 201 5 minecraft:stone_brick_wall
+cmd fill 9 201 -9 9 201 5 minecraft:stone_brick_wall
+wait 40
+cmd tp @s 0.5 201 0.5 0 20
+wait 20
+# ---- one of each grade, two blocks apart, facing the camera (the command stands a chest two blocks ahead of you) ----
+cmd tp @s -3.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 1
+wait 6
+cmd tp @s -1.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 2
+wait 6
+cmd tp @s 0.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 3
+wait 6
+cmd tp @s 2.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 4
+wait 6
+cmd tp @s 4.5 201 0.5 0 0
+wait 6
+cmd awaken loot chest 5
+wait 20
+cmd gamemode survival
+wait 20
+screen close
+# ---- the row by day: Worn, Banded, Gilded, Horned, Crowned ----
+cmd tp @s 0.5 201 -3.5 0 12
+wait 60
+shot loot_01_five_by_day
+cmd tp @s -5.5 201 -0.5 -62 14
+wait 40
+shot loot_02_the_row_in_profile
+# ---- each one's label: crosshair on it, within five blocks ----
+cmd tp @s -3.5 201 -0.4 0 24
+wait 30
+shot loot_03_label_worn
+cmd tp @s -1.5 201 -0.4 0 24
+wait 30
+shot loot_04_label_banded
+cmd tp @s 0.5 201 -0.4 0 24
+wait 30
+shot loot_05_label_gilded
+cmd tp @s 2.5 201 -0.4 0 24
+wait 30
+shot loot_06_label_horned
+cmd tp @s 4.5 201 -0.8 0 18
+wait 30
+shot loot_07_label_crowned
+# ---- by night: the seams and the grades' own light, nothing else lit ----
+cmd time set 18000
+cmd tp @s 0.5 201 -3.5 0 12
+wait 80
+shot loot_08_five_by_night
+cmd tp @s -5.5 201 -0.5 -62 14
+wait 40
+shot loot_09_the_row_in_profile_at_night
+# ---- the Horned chest's moment, 48 ticks: light gathers, the horns turn out, the lid lifts, the prize rises ----
+cmd tp @s 2.5 201 -0.4 0 22
+wait 40
+shot loot_10_horned_before
+use
+wait 10
+shotnow loot_11_horned_light_gathers
+wait 12
+shotnow loot_12_horned_horns_turn_out
+wait 10
+shotnow loot_13_horned_lid_lifts
+wait 9
+shotnow loot_14_horned_prize_rises
+wait 5
+shotnow loot_15_horned_prize_card
+wait 30
+shot loot_16_horned_screen
+screenkey space
+wait 2
+shotnow loot_17_take_all_in_flight
+wait 30
+screen close
+wait 20
+shot loot_18_horned_emptied_label
+# ---- the Crowned chest's moment by day, 64 ticks: the shard breaks, the tines lift ends first ----
+cmd time set 6000
+cmd tp @s 4.5 201 -1.0 0 16
+wait 80
+shot loot_19_crowned_before
+use
+wait 8
+shotnow loot_20_crowned_shard_breaks
+wait 20
+shotnow loot_21_crowned_tines_lift
+wait 16
+shotnow loot_22_crowned_lid_lifts
+wait 14
+shotnow loot_23_crowned_prize_rises
+wait 40
+shot loot_24_crowned_screen
+screen close
+wait 20
+# ---- the row afterwards: the two you opened stand open and dark, for you alone ----
+cmd tp @s 0.5 201 -3.5 0 12
+wait 40
+shot loot_25_the_row_after
+# ---- a Worn chest has no moment: the lid swings and the screen is there ----
+cmd tp @s -3.5 201 -0.4 0 24
+wait 30
+use
+wait 6
+shotnow loot_26_worn_lid_swings
+wait 20
+shot loot_27_worn_screen
+screen close
+wait 10
+# ---- a Lord's hoard at night: a Horned chest with its pillar and ring of the grade's light ----
+cmd time set 18000
+cmd gamemode creative
+cmd tp @s 0.5 201 -4.5 180 0
+wait 40
+cmd awaken loot hoard 4
+wait 6
+shotnow loot_28_hoard_stands
+cmd tp @s 4.0 201 -3.0 135 6
+wait 30
+shot loot_29_hoard_pillar_and_ring
+# ---- a Fitting, as it lies in the hand ----
+cmd time set 6000
+cmd gamemode survival
+cmd clear @s
+cmd awaken loot give fitting
+cmd tp @s 0.5 201 -3.5 0 12
+wait 60
+shot loot_30_fitting_in_hand
+quit

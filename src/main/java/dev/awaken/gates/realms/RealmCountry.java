@@ -145,7 +145,7 @@ public final class RealmCountry {
                     && !RealmPacks.alive(level, at, "c" + h.site())) {
                 st.woken.add("hauntd" + h.site());
                 data.setDirty();
-                RealmRun.spoils(level, at);
+                RealmRun.spoils(level, g, at);
             }
             return;
         }

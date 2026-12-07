@@ -74,6 +74,24 @@ public final class AwakenConfig {
                     "walls and roofs that change with height, and wild growth away from the way (SPEC §38.14).",
                     "Off: new gates are made as before it (content version 6). Gates already made keep what they have.")
             .define("gateWorldsDepth", true);
+    public static final ModConfigSpec.BooleanValue LOOT_GATE_CHESTS = B.comment("Worth Opening, Stage 1 (SPEC §73.2): new gates hold graded chests that open a screen,",
+                    "each player with their own contents, and a Lord's hoard rises as a chest.",
+                    "Off: new gates are made with the one-click cache (content version 9). Gates already made keep what they have.")
+            .define("lootGateChests", true);
+    public static final ModConfigSpec.BooleanValue LOOT_WORLD_CHESTS = B.comment("Worth Opening, Stage 2 (SPEC §73.6): our own places' unopened chests become graded chests when their land loads.")
+            .define("lootWorldChests", true);
+    public static final ModConfigSpec.BooleanValue LOOT_FITTINGS = B.comment("Worth Opening, Stage 3 (SPEC §73.7): Fittings can be found, and fitted at the War Anvil.")
+            .define("lootFittings", true);
+    public static final ModConfigSpec.BooleanValue LOOT_PACK_TABLES = B.comment("Worth Opening, Stage 4 (SPEC §73.8): other mods' chests are graded, the broken and the too-rich ones pay a table of ours,",
+                    "and any chest can carry one thing of ours.")
+            .define("lootPackTables", true);
+    public static final ModConfigSpec.BooleanValue LOOT_HEIRLOOMS = B.comment("Worth Opening, Stage 5 (SPEC §73.9): the rarest chests can hold an Heirloom.",
+                    "Off: an Heirloom's place pays a weapon with two Marks, and the ones already found do nothing.")
+            .define("lootHeirlooms", true);
+    public static final ModConfigSpec.BooleanValue LOOT_EVERY_CHEST = B.comment("Worth Opening, Stage 6 (SPEC §73.10): every unopened chest and chest minecart of vanilla's and the other mods'",
+                    "structures becomes a graded chest when its land loads, now and then a grade or two better than its place.",
+                    "Off: only the rich ones do (Stage 4).")
+            .define("lootEveryChest", true);
     public static final ModConfigSpec.ConfigValue<List<? extends String>> GATE_WORLDS_OFF = B.comment(
                     "World ids new gates never pick, e.g. \"awaken:bell_crypt/sunken_belfry\"")
             .defineListAllowEmpty("gateWorldsOff", List.of(), () -> "", o -> o instanceof String);
@@ -216,6 +234,13 @@ public final class AwakenConfig {
                         "0: Sodium draws to your render distance, as before. Experimental: City Sight's meshes leave out caves",
                         "under overhangs, which then show as holes.")
                 .defineInRange("farSightNear", 0, 0, 32);
+        /** How a great chest opens (SPEC §73.2). */
+        public enum ChestMoment { FULL, SHORT, OFF }
+
+        public static final ModConfigSpec.EnumValue<ChestMoment> CHEST_MOMENT = C
+                .comment("How a Gilded, Horned or Crowned chest opens. FULL: the whole moment the first three times of each grade, short after.",
+                        "SHORT: always the short one. OFF: the lid swings and the screen opens at once. The prize is shown either way.")
+                .defineEnum("chestMoment", ChestMoment.FULL);
         public static final ModConfigSpec SPEC = C.build();
 
         private Client() {}

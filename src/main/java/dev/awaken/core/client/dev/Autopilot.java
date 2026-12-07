@@ -916,12 +916,13 @@ public final class Autopilot {
         else Awaken.LOG.warn("[autopilot] the Map page opens nothing");
     }
 
-    /** A key by its script name; "attack" is the game's own attack key (a blow with what the hand holds, at what the crosshair is on). */
+    /** A key by its script name; "attack" is the game's own attack key (a blow with what the hand holds, at what the crosshair is on), "sneak" its crouch key. */
     /** Client ticks left of a pause the script asked for ({@code pause <ticks>}). */
     private static int pauseTicks;
 
     private static KeyMapping keyOf(String name) {
-        return name.equals("attack") ? Minecraft.getInstance().options.keyAttack : KEYS.get(name);
+        // "sneak" is the game's own crouch key, for "hold sneak <ticks>" before a crouched use
+        return name.equals("attack") ? Minecraft.getInstance().options.keyAttack : name.equals("sneak") ? Minecraft.getInstance().options.keyShift : KEYS.get(name);
     }
 
     private static final Map<String, KeyMapping> KEYS = Map.ofEntries(

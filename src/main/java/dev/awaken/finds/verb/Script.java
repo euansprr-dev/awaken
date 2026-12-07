@@ -56,6 +56,11 @@ public interface Script {
         return 5;
     }
 
+    /** Whether a bare hand on this part would finish the whole script now: all that is left is to take the prize. */
+    default boolean bareHand(Ctx c, String part) {
+        return false;
+    }
+
     /** How many links this script is. One, unless it's {@link Steps}. */
     default int length() {
         return 1;

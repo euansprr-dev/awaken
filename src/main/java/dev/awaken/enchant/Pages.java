@@ -283,6 +283,21 @@ public final class Pages {
         return out;
     }
 
+    /** A page out of a chest (SPEC §73.5): a market or old-book page this player hasn't learned if there is one, else any of them. */
+    static ItemStack found(ServerPlayer p, long seed, String where) {
+        Known k = Known.of(p);
+        List<Inscriptions.Entry> lacking = new ArrayList<>(), any = new ArrayList<>();
+        for (Inscriptions.Entry e : Inscriptions.ALL) {
+            if (!e.market() && !e.books()) continue;
+            any.add(e);
+            if (!k.knows(e.id())) lacking.add(e);
+        }
+        List<Inscriptions.Entry> pool = lacking.isEmpty() ? any : lacking;
+        if (pool.isEmpty()) return ItemStack.EMPTY;
+        ItemStack page = page(p.level(), pool.get(new Random(seed ^ 0xC4E57L).nextInt(pool.size())).id(), where);
+        return page == null ? ItemStack.EMPTY : page;
+    }
+
     static void install() {
         EnchantApi.install(new EnchantApi.Hooks() {
             @Override public List<ItemStack> marketPages(ServerLevel level, long seed, long day) { return market(level, seed, day); }
@@ -293,6 +308,7 @@ public final class Pages {
                 ItemStack s = Pages.page(server.overworld(), id, where);
                 return s == null ? ItemStack.EMPTY : s;
             }
+            @Override public ItemStack foundPage(ServerPlayer player, long seed, String where) { return found(player, seed, where); }
         });
         Awaken.LOG.debug("[enchant] pages installed");
     }

@@ -170,6 +170,11 @@ public final class LordForged {
         List<Pending> due = List.copyOf(PENDING);
         PENDING.clear();
         for (Pending r : due) {
+            // the Lord's hoard just rose as a chest (SPEC §73.2): the weapon rises out of it, and its Art is told when it is taken
+            if (!r.player().isRemoved() && dev.awaken.core.api.LootApi.intercept(r.player(), r.stack())) {
+                dev.awaken.progression.Progression.markNewThing(r.player(), "lord-forged weapon");
+                continue;
+            }
             if (!r.player().isRemoved()) reveal(r.player(), r.stack(), r.forged());
             else r.player().level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(r.player().level(),
                     r.player().getX(), r.player().getY(), r.player().getZ(), r.stack())); // gone that tick: it waits where they stood
@@ -185,6 +190,15 @@ public final class LordForged {
         Fx.at(level, FxKind.NOVA, look, p.position().add(0, 1.2, 0)).caster(p).scale(2.0).send();
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6F, 1.3F);
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 0.7F);
+        tell(p, stack, forged);
+        if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        else if (!p.getInventory().add(stack)) p.drop(stack, false, Prediction.SERVER_ONLY);
+        // a new weapon is a new capability: the Director's rhythm hears it (progression plan item 10)
+        dev.awaken.progression.Progression.markNewThing(p, "lord-forged weapon");
+    }
+
+    /** What a Lord-forged weapon is and how its Art works, said once it is in the fighter's hands (the reveal, or out of the hoard). */
+    static void tell(ServerPlayer p, ItemStack stack, Forged forged) {
         var art = forged.art();
         var details = new java.util.ArrayList<String>();
         details.add("Its Art is " + art.name() + ". Build Resonance with this weapon, then hold a heavy attack through its charge to let it out.");
@@ -196,10 +210,6 @@ public final class LordForged {
         if (art.pull() != 0) details.add(art.pull() > 0 ? "It pulls ordinary foes toward you; big Lords hold their ground." : "It throws ordinary foes away from you; big Lords hold their ground.");
         ArmsNotices.reward(p, "weapon/lord/" + java.util.UUID.randomUUID(), "Lord-forged weapon", stack,
                 "It carries " + art.name() + ", the Art of the Lord you beat.", details);
-        if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        else if (!p.getInventory().add(stack)) p.drop(stack, false, Prediction.SERVER_ONLY);
-        // a new weapon is a new capability: the Director's rhythm hears it (progression plan item 10)
-        dev.awaken.progression.Progression.markNewThing(p, "lord-forged weapon");
     }
 
     // ---- its Art ------------------------------------------------------------------------------------------------------

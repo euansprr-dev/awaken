@@ -51,6 +51,7 @@ public final class WardEvents {
         bus.addListener(EventPriority.HIGH, false, BlockEvent.EntityPlaceEvent.class, WardEvents::onClimbPlace);
         bus.addListener(EventPriority.HIGH, false, PlayerInteractEvent.RightClickBlock.class, WardEvents::onClimbBucket);
         bus.addListener(PlayerInteractEvent.RightClickBlock.class, Caches::onUse);
+        Caches.registerDeed();
         bus.addListener(EventPriority.LOWEST, false, BlockEvent.EntityPlaceEvent.class, WardEvents::onPlace);
         bus.addListener(EventPriority.LOWEST, false, BreakBlockEvent.class, WardEvents::onBreak);
         bus.addListener(ExplosionEvent.Detonate.class, WardEvents::onExplode);

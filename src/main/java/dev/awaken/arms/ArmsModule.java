@@ -41,6 +41,7 @@ public final class ArmsModule {
         Archetypes.all(); // fail fast on a broken timing table
         dev.awaken.core.api.WeaveHooks.install(ArmsWeaves.INSTANCE);
         dev.awaken.core.api.ArmsApi.install(ArmsIssue.INSTANCE);
+        dev.awaken.core.api.LootApi.prizeTaken(ArmsSpoils::taken); // a Marked or Lord-forged weapon out of a chest is told then (SPEC §73.5)
         // a shot sent back fills the stance it strikes; a duel body fighting holds it (SPEC §47.3)
         dev.awaken.core.api.Strikes.installPostures(new dev.awaken.core.api.Strikes.Postures() {
             @Override public void add(net.minecraft.world.entity.LivingEntity target, int amount, net.minecraft.world.entity.player.Player by) {

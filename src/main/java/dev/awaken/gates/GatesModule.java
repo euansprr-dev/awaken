@@ -28,6 +28,7 @@ public final class GatesModule {
         PlayDays.onNewPlayDay(Breaks::onNewPlayDay);
         DaysEnd.addWaiting(Breaks::waitingLine);
         Signal.onAction(Interactions.ACTION, Interactions::answer);
+        dev.awaken.core.api.LootApi.side(new dev.awaken.gates.run.GateChests()); // graded chests in gates (SPEC §73.2)
         GateCommands.register();
         GateTests.register();
         GateLiveTests.register();

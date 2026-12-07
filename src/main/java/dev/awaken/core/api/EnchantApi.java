@@ -24,6 +24,12 @@ public final class EnchantApi {
 
         /** A page of one enchantment, with where it came from ("Bought at the market"); empty for an unknown one. */
         ItemStack page(Identifier enchantment, String where);
+
+        /**
+         * A page out of a chest (SPEC §73.5): one of the market's or the old books' that this player has not learned if
+         * there is one, else any of them, chosen by {@code seed}. A Lord's own page stays the Lord's.
+         */
+        default ItemStack foundPage(ServerPlayer player, long seed, String where) { return ItemStack.EMPTY; }
     }
 
     private static Hooks hooks;
@@ -42,6 +48,10 @@ public final class EnchantApi {
 
     public static ItemStack page(Identifier enchantment, String where) {
         return hooks == null ? ItemStack.EMPTY : hooks.page(enchantment, where);
+    }
+
+    public static ItemStack foundPage(ServerPlayer player, long seed, String where) {
+        return hooks == null ? ItemStack.EMPTY : hooks.foundPage(player, seed, where);
     }
 
     /**

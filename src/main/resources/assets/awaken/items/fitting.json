@@ -1,0 +1,85 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "awaken:fitting_mark",
+    "cases": [
+      {
+        "when": [
+          "bite",
+          "leech",
+          "flicker",
+          "crescendo",
+          "hammerfall",
+          "tempo",
+          "bulwark_chord",
+          "phantom_cut",
+          "unbalance",
+          "second_breath",
+          "shatterlight",
+          "hunters_pace",
+          "feast",
+          "trophy_shell",
+          "thorns",
+          "lifesong"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/fitting_pommel"
+        }
+      },
+      {
+        "when": [
+          "second_wind",
+          "overflow",
+          "rebuke",
+          "mercy",
+          "echo_return",
+          "sidestep_grace",
+          "parry_ward",
+          "updraft",
+          "windrunner",
+          "long_fall",
+          "reaping_gift",
+          "momentum",
+          "steady_breath",
+          "riposte_haste",
+          "overcharge",
+          "iron_skin"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/fitting_guard"
+        }
+      },
+      {
+        "when": [
+          "weight",
+          "siphon",
+          "bark",
+          "counterspark",
+          "veil_step",
+          "sunder",
+          "spoils_of_iron",
+          "chain_reaction",
+          "dread",
+          "harvest",
+          "stonewall",
+          "stored_force",
+          "bastion",
+          "thunderclap",
+          "earthsplitter",
+          "follow_through"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "awaken:item/fitting_wrap"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "awaken:item/fitting_pommel"
+    }
+  }
+}

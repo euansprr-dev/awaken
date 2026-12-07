@@ -32,16 +32,22 @@ public record GatePlan(long seed, int contentVersion, Rank rank, Theme theme, La
      * inner gate's keeper gets the full arena when its body is too big for the small one; a version 7 arena is unchanged.
      * 9: placement (SPEC §38.16): nothing placed hangs in the air (a thing whose spot doesn't hold it is left out, cave
      * roofs keep their shell up their chimneys, hung things hang from something); a version 8 floor carves as before.
+     * 10: graded chests (SPEC §73.2): a cache is a chest of one of five grades, each player with their own contents, and
+     * the Lord's hoard rises as a chest; a version 9 gate keeps its one-click caches and its hoard in the Satchel.
      */
-    public static final int CONTENT_VERSION = 9;
+    public static final int CONTENT_VERSION = 10;
+    /** The first version whose caches are graded chests. */
+    public static final int CHESTS_VERSION = 10;
 
     /**
-     * The version a new gate is made at: {@link #CONTENT_VERSION}, or the one before the depth (6, its arenas as they
-     * were) while the server's {@code gateWorldsDepth} switch is off (SPEC §38.14).
+     * The version a new gate is made at: {@link #CONTENT_VERSION}, the one before graded chests (9) while the server's
+     * {@code lootGateChests} switch is off (SPEC §73.2), or the one before the depth (6, its arenas as they were) while
+     * its {@code gateWorldsDepth} switch is off (SPEC §38.14).
      */
     public static int current() {
         try {
-            return dev.awaken.core.AwakenConfig.GATE_WORLDS_DEPTH.get() ? CONTENT_VERSION : 6;
+            if (!dev.awaken.core.AwakenConfig.GATE_WORLDS_DEPTH.get()) return 6;
+            return dev.awaken.core.AwakenConfig.LOOT_GATE_CHESTS.get() ? CONTENT_VERSION : CHESTS_VERSION - 1;
         } catch (IllegalStateException notLoaded) {
             return CONTENT_VERSION;
         }

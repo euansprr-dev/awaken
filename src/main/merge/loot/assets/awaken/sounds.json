@@ -1,0 +1,145 @@
+{
+  "loot.open": {
+    "subtitle": "subtitles.awaken.loot.open",
+    "sounds": [
+      {
+        "name": "minecraft:block.chest.open",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "loot.sealed": {
+    "subtitle": "subtitles.awaken.loot.sealed",
+    "sounds": [
+      {
+        "name": "minecraft:block.chest.locked",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "loot.gather": {
+    "subtitle": "subtitles.awaken.loot.gather",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "loot.horns": {
+    "subtitle": "subtitles.awaken.loot.horns",
+    "sounds": [
+      {
+        "name": "minecraft:block.copper_trapdoor.open",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "loot.lid": {
+    "subtitle": "subtitles.awaken.loot.lid",
+    "sounds": [
+      {
+        "name": "minecraft:block.ender_chest.open",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "loot.prize": {
+    "subtitle": "subtitles.awaken.loot.prize",
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.eject_item",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "loot.take": {
+    "subtitle": "subtitles.awaken.loot.take",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.insert",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.95
+      }
+    ]
+  },
+  "loot.hoard": {
+    "subtitle": "subtitles.awaken.loot.hoard",
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.activate",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "loot.hum": {
+    "subtitle": "subtitles.awaken.loot.hum",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/ambient",
+        "volume": 0.3,
+        "pitch": 0.5,
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "loot.fit": {
+    "subtitle": "subtitles.awaken.loot.fit",
+    "sounds": [
+      {
+        "name": "minecraft:block.smithing_table.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.85
+      }
+    ]
+  },
+  "loot.hum_far": {
+    "subtitle": "subtitles.awaken.loot.hum_far",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/ambient",
+        "volume": 0.3,
+        "pitch": 0.5,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "loot.key": {
+    "subtitle": "subtitles.awaken.loot.key",
+    "sounds": [
+      {
+        "name": "minecraft:block.vault.insert_item",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "loot.coin": {
+    "subtitle": "subtitles.awaken.loot.coin",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.fall",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 1.5
+      }
+    ]
+  }
+}

@@ -3,76 +3,66 @@
     {
       "entries": [
         {
-          "functions": [
-            {
-              "count": {
-                "max": 3,
-                "min": 1,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 3,
+              "min": 1,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:gold_ingot",
           "type": "minecraft:item",
           "weight": 6
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 5,
-                "min": 2,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 5,
+              "min": 2,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:iron_ingot",
           "type": "minecraft:item",
           "weight": 6
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 4,
-                "min": 2,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 4,
+              "min": 2,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:emerald",
           "type": "minecraft:item",
           "weight": 5
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 5,
-                "min": 2,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 5,
+              "min": 2,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:amethyst_shard",
           "type": "minecraft:item",
           "weight": 4
         },
         {
-          "functions": [
-            {
-              "count": {
-                "max": 3,
-                "min": 1,
-                "type": "minecraft:uniform"
-              },
-              "function": "minecraft:set_count"
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "max": 3,
+              "min": 1,
+              "type": "minecraft:uniform"
             }
-          ],
+          },
           "name": "minecraft:experience_bottle",
           "type": "minecraft:item",
           "weight": 3
@@ -81,12 +71,10 @@
       "rolls": 3
     },
     {
-      "conditions": [
-        {
-          "chance": 0.25,
-          "condition": "minecraft:random_chance"
-        }
-      ],
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.25
+      },
       "entries": [
         {
           "name": "minecraft:diamond",

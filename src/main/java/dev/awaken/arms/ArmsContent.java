@@ -29,6 +29,9 @@ final class ArmsContent {
     /** A weapon's own state: its Marks and its attunement (Marks.Instance; moves with the item). */
     static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<Marks.Instance>> INSTANCE =
             COMPONENTS.registerComponentType("arms", b -> b.persistent(Marks.Instance.CODEC).networkSynchronized(Marks.Instance.STREAM_CODEC));
+    /** The Mark a Fitting gave a forged weapon (SPEC §73.7): it is also the weapon's one Mark, and the weapon stays a made one, not a found one. */
+    static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<String>> FITTED =
+            COMPONENTS.registerComponentType("arms_fitted", b -> b.persistent(com.mojang.serialization.Codec.STRING).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
 
     static final net.neoforged.neoforge.registries.DeferredRegister.Blocks BLOCKS = net.neoforged.neoforge.registries.DeferredRegister.createBlocks(Awaken.MODID);
     static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =

@@ -79,6 +79,35 @@ public final class ArmsApi {
 
         /** Hale's rack stands beside him (two racks that hang the Wildhide weapons and open his Armoury): placed if there is none near, true when one stands. */
         boolean placeHaleRack(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos hale);
+
+        /**
+         * A found weapon for a chest's prize (SPEC §73.5): of that rank, in the theme's home style ("" or an unknown theme
+         * for any style of the rank), with one or two Marks drawn from {@code random}. Empty when none can be made.
+         */
+        default net.minecraft.world.item.ItemStack marked(String rankLabel, String themeId, int marks, net.minecraft.util.RandomSource random) {
+            return net.minecraft.world.item.ItemStack.EMPTY;
+        }
+
+        /** Every Mark's id, in the file's order (a Fitting carries one). */
+        default java.util.List<String> markIds() { return java.util.List.of(); }
+
+        /** A Mark's name ("" for an unknown one). */
+        default String markName(String markId) { return ""; }
+
+        /** What a Mark does, in a line ("On a deflect: 10 posture to the attacker"). */
+        default String markLine(String markId) { return ""; }
+
+        /** Whether a Fitting can go on this weapon (SPEC §73.7): one of ours that was forged, not found. */
+        default boolean fits(net.minecraft.world.item.ItemStack weapon) { return false; }
+
+        /** The Mark a Fitting gave this weapon, or "". */
+        default String fitted(net.minecraft.world.item.ItemStack weapon) { return ""; }
+
+        /** Fits the Mark: the weapon carries it, alone, in place of one fitted before. False when it can't ({@link #fits}). */
+        default boolean fit(net.minecraft.world.item.ItemStack weapon, String markId) { return false; }
+
+        /** Takes the fitted Mark off again (SPEC §73.9, the Fitter's Awl): the weapon is as it was forged. False when none is fitted. */
+        default boolean unfit(net.minecraft.world.item.ItemStack weapon) { return false; }
     }
 
     /** One pattern on a village smith's rack: the style, its Blueprint to hand over, and its price in emeralds (before standing). */
@@ -178,6 +207,38 @@ public final class ArmsApi {
 
     public static boolean placeHaleRack(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos hale) {
         return hooks != null && hooks.placeHaleRack(level, hale);
+    }
+
+    public static net.minecraft.world.item.ItemStack marked(String rankLabel, String themeId, int marks, net.minecraft.util.RandomSource random) {
+        return hooks == null ? net.minecraft.world.item.ItemStack.EMPTY : hooks.marked(rankLabel, themeId, marks, random);
+    }
+
+    public static java.util.List<String> markIds() {
+        return hooks == null ? java.util.List.of() : hooks.markIds();
+    }
+
+    public static String markName(String markId) {
+        return hooks == null ? "" : hooks.markName(markId);
+    }
+
+    public static String markLine(String markId) {
+        return hooks == null ? "" : hooks.markLine(markId);
+    }
+
+    public static boolean fits(net.minecraft.world.item.ItemStack weapon) {
+        return hooks != null && !weapon.isEmpty() && hooks.fits(weapon);
+    }
+
+    public static String fitted(net.minecraft.world.item.ItemStack weapon) {
+        return hooks == null || weapon.isEmpty() ? "" : hooks.fitted(weapon);
+    }
+
+    public static boolean fit(net.minecraft.world.item.ItemStack weapon, String markId) {
+        return hooks != null && !weapon.isEmpty() && hooks.fit(weapon, markId);
+    }
+
+    public static boolean unfit(net.minecraft.world.item.ItemStack weapon) {
+        return hooks != null && !weapon.isEmpty() && hooks.unfit(weapon);
     }
 
     /** The living module says what people say ("Hale: ...") on screen; arms asks it to, without knowing how. */

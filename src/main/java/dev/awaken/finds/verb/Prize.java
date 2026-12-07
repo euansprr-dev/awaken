@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 public final class Prize implements Script {
     private final String part;
     private Predicate<ItemStack> with = s -> true;
+    private boolean anyHand = true;
     private boolean takes;
     private java.util.function.BiConsumer<Ctx, Integer> then = (c, i) -> {};
 
@@ -25,6 +26,7 @@ public final class Prize implements Script {
 
     public Prize holding(Predicate<ItemStack> with) {
         this.with = with;
+        this.anyHand = false;
         return this;
     }
 
@@ -46,6 +48,11 @@ public final class Prize implements Script {
     public Prize takes() {
         takes = true;
         return this;
+    }
+
+    @Override
+    public boolean bareHand(Ctx c, String name) {
+        return name.equals(part) && anyHand && !takes;
     }
 
     @Override

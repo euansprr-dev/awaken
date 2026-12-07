@@ -58,6 +58,49 @@ public final class Reward {
         }
     }
 
+    /** Whether this site's prize stands as a graded chest: a monument made since the world's chests were graded. */
+    static boolean heartChest(Ctx c) {
+        return c.kind().family() != null && c.has("prize") && dev.awaken.core.api.LootApi.isChest(c.at("prize", 0));
+    }
+
+    /**
+     * A monument's heart for the loot module (SPEC §73.6): the chest on its plinth holds the monument's hoard and is
+     * sealed until the monument is finished, or until all that is left is to reach out for it.
+     */
+    static void registerHeart() {
+        dev.awaken.core.api.LootApi.place((level, pos) -> {
+            Ctx c = heartAt(level, pos);
+            return c == null ? null : new dev.awaken.core.api.LootApi.Setup(table(c.kind()).identifier().toString(), Math.min(5, c.kind().rank()), "", "find");
+        });
+        dev.awaken.core.api.LootApi.deed("find", new dev.awaken.core.api.LootApi.Deed() {
+            @Override
+            public boolean done(ServerPlayer player, net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+                Ctx c = heartAt(level, pos);
+                if (c == null) return false;
+                if (c.done()) return true;
+                FindHeartBlockEntity be = Hearts.at(level, pos);
+                return be != null && be.script() != null && be.script().bareHand(c, "prize");
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component line() {
+                return net.minecraft.network.chat.Component.translatable("awaken.loot.sealed.place");
+            }
+
+            @Override
+            public boolean personal() {
+                return true; // asked of the place each time: the place remembers, the chest need not
+            }
+        });
+    }
+
+    /** The site whose prize stands at {@code pos}, when its heart is loaded. */
+    private static @Nullable Ctx heartAt(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        FindHeartBlockEntity be = Hearts.at(level, pos);
+        Ctx c = be == null ? null : be.ctx();
+        return c != null && c.kind().family() != null && c.has("prize") && c.pos("prize", 0).equals(pos) ? c : null;
+    }
+
     /** A cache that has a way of standing open (a drawer, a lid, a bundle) opens. */
     private static void open(Ctx c) {
         if (!c.has("cache")) return;
@@ -82,7 +125,8 @@ public final class Reward {
         boolean firstOfKind = d.count(k.id()) == 0;
         p.setData(FindsContent.FINDS, d.withDone(k.id(), c.site.key()).withoutLeadTo(c.site.key()));
         LootTable table = c.level.getServer().reloadableRegistries().getLootTable(table(k));
-        table.getRandomItems(new LootParams.Builder(c.level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(from))
+        // a monument whose heart is a graded chest pays its hoard through the chest, each player their own (SPEC §73.6)
+        if (!heartChest(c)) table.getRandomItems(new LootParams.Builder(c.level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(from))
                 .withParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.CHEST), stack -> c.pop(from, stack));
         dev.awaken.core.api.Promises.kept(p, "find/" + c.site.key());
         Progression.count(p, "awaken:finds_done");

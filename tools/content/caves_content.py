@@ -95,6 +95,8 @@ def value(band, q):
 
 
 def write(rel, data):
+    import sys as _sys; _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../loot'))
+    from loot_grammar import loot26; data = loot26(rel, data)  # loot tables in the 26.3 grammar (SPEC §73.1)
     path = os.path.join(PACK, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
@@ -157,6 +159,8 @@ OTHERS_ROCK = ('frostspar', 'sunshard', 'fused_glass', 'scorched_glass', 'faults
 
 
 def put(root, rel, data):
+    import sys as _sys; _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../loot'))
+    from loot_grammar import loot26; data = loot26(rel, data)  # loot tables in the 26.3 grammar (SPEC §73.1)
     path = os.path.join(root, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:

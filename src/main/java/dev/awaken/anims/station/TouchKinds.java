@@ -116,7 +116,7 @@ public final class TouchKinds {
             if (path.equals("ledger_desk")) return Kind.PAGE;
             if (path.equals("ghost_lever")) return Kind.LEVER;
             if (path.equals("carved_token") || path.equals("piton")) return Kind.TAKE;
-            if (path.endsWith("_cache") || path.equals("left_chest")) return Kind.LID;
+            if (path.endsWith("_cache") || path.equals("left_chest") || path.equals("graded_chest")) return Kind.LID;
             if (path.endsWith("_door")) return Kind.PUSH;
             // the Forge: three blows for a piece that can be tempered in the hand, a palm for anything else it offers
             if (FORGE.equals(id)) return held.isEmpty() ? Kind.PALM : Kind.HAMMER;

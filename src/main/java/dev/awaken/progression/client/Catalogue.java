@@ -71,6 +71,7 @@ public final class Catalogue {
             case HAPPENINGS -> "Big events you witness out in the world are kept here.";
             case ORES -> "Each ore you mine is kept here, with what it's for.";
             case ENCHANTMENTS -> "Each enchantment you learn is kept here, with what it does.";
+            case HEIRLOOMS -> "Named things of the old world, found once in the rarest chests, are kept here.";
             case STORY -> "What happens to you is written here.";
         };
     }

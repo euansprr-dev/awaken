@@ -2313,8 +2313,9 @@ biome table (§15). No mixin, no reflection; without the mods all of it does not
 - **Home.** The Hearth reads Dawn of Time's, Better Archeology's and Macaw's BOP pieces by tag (seats, tables, lights, and new
   tags `fires`, `rugs`, `planters`, `keepsakes`); the top half of a two-block chair isn't a second chair. The Mallet takes another
   mod's families (§52.3, §52.4).
-- **Finds.** Lootr gives each player their own find in the mods' and vanilla's chests; ours share themselves, so it leaves our
-  tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`).
+- **Finds.** Lootr gives each player their own find in the mods' and vanilla's containers; ours share themselves, so it leaves our
+  tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`). Since every chest in the land takes our look (§73.10)
+  it is kept off those chests' tables too, whichever of the two comes first; what is left to it is said there.
 - **Memory.** 6 GB is what the collector aims for with these mods (`play.sh`, `-PsoftMax`; 5 without), not a limit: the game may
   take 8. Euan, 7 Dec: "I have 16 gigs of RAM ... whatever is most optimized, let's set that." The numbers behind it, from his own
   play on the 16 GB Mac without the mods (`gc.log`):
@@ -28539,6 +28540,477 @@ the shaft of before), `beats_old_plans_unchanged`,
 A beat with no shape logs each size it tried and why (`Beats.whyNoShape`, `[beats] no shape:`); a crawl that doesn't walk
 logs where the walk stops on each line (`WalkCheck.stuck`, `[beats] stuck:`: the move whose end nothing stands on, or the
 nearest cell stood in with the columns round it).
+
+## 73. Worth Opening: the loot of AWAKEN and its pack (plan docs/loot/PLAN.md, page https://claude.ai/artifact/LehfnUoBcFjKx5cirnvvWU; Euan approved all twelve decisions on 7 Dec 2026: "all yes, go ahead with the full plan")
+
+Found gives identity, the forge gives power. The forge stays the only way to raise a weapon's tier; chests give what a
+forge cannot make. Module `dev.awaken.loot`, API `dev.awaken.core.api.LootApi`. Built in the plan's stages; each
+stage's rules are written here in the commit that builds it.
+
+### 73.1 Loot tables are written in 26.3's grammar (Stage 0)
+
+Minecraft 26.3 reads `modifier` and `condition` in a loot table, a pool and an entry (`LootTable`, `LootPool`,
+`LootPoolEntryContainer`). 1.21's `functions` and `conditions` are unknown keys to those codecs and are skipped without an
+error: a count is never set and a condition never checked. Until 7 Dec 2026, 833 of our tables were still written the
+old way (44 chest, find and dig tables, where every stack paid one item; 789 block tables, where a double slab dropped
+one slab, a shears-only plant dropped to any tool and a block's count was ignored).
+
+- A function `{"function": T, "conditions": [...], ...}` is `{"type": T, "condition": ..., ...}`. One is written as an
+  object under `modifier`, several as a list.
+- A condition `{"condition": T, ...}` is `{"type": T, ...}`. Several on one thing are one `minecraft:all_of` with `terms`.
+- `minecraft:block_state_property` is gone: it is `minecraft:match_block` with `blocks` and `state`.
+- Every generator that writes a loot table passes it through `tools/loot/loot_grammar.py` (`loot26`), and
+  `python3 tools/loot/loot_grammar.py check src/main/resources/data` lists any table still in the old grammar (none).
+  The GameTest `loot_grammar` checks that every table file of ours loads, that a chest table sets its counts and that a
+  double slab drops two, so a table that slips back fails in the game too.
+
+### 73.2 The graded chest (Stage 1)
+
+One block, `awaken:graded_chest`, with `grade` 1 to 5 and `facing`. The grade is in the block state, so a chest's shape
+and its light are the same for everyone; what is inside it, and whether its lid stands open, is each player's own.
+
+| Grade | Name, word | Shape (boxes on the texel grid) | Light | Colour | Moment |
+|---|---|---|---|---|---|
+| 1 | Worn Chest, Common | Low grey boards, an overhanging lid, an iron latch. 12 tall. | 0 | `8D9197` | the lid swings |
+| 2 | Banded Chest, Uncommon | Two bronze bands round body and lid, a round lock. 14 tall. | 0 | `C98A4B` | the lid swings |
+| 3 | Gilded Chest, Rare | An arched lid in three courses, gold corners and lid ends, a lit seam. 15 tall. | 3 | `F2C94C` | 24 ticks |
+| 4 | Horned Chest, Epic | The Gilded shape in dark wood and steel; two bone horns stand on the lid's ends, to 23 texels. | 6 | `B98CFF` | 48 ticks |
+| 5 | Crowned Chest, Legendary | On a stone plinth; black lacquer and gold; five tines on the ridge, a seal shard turning two blocks up. | 9 | `FF8A5C` | 64 ticks |
+
+- **Parts.** The body is the block's model. The lid (all five grades), the lit seam (Gilded and up), a horn, a tine and
+  the shard are part models (`loot_lid_1..5`, `loot_seam_3..5`, `loot_horn`, `loot_tine`, `loot_shard`; items nobody can
+  hold) that `loot/client/GradedChestRenderer` moves. Shapes, textures, models, names and sounds are written by
+  `tools/art/specs/loot_chests.py`; its hinge, horn and tine numbers and the renderer's are the same texels.
+- **Per viewer.** Until you open a chest its lid is shut and its seam lit, whoever else has opened it. Opened, your lid
+  stands at 62 degrees and the seam is dark. A Horned seam breathes; within eight blocks a Horned or Crowned chest you
+  have not opened hums (`loot.hum`, the nearest one only).
+- **It never breaks**, like the ground of a gate: a chest broken before everyone had opened it would lose their share.
+  (The plan let a world chest break like a chest; decided while building.) One exception since Stage 6: a Worn or
+  Banded chest out in the world can be cleared away once everyone here has opened theirs (73.10).
+- **The label** (`ChestLabel`): crosshair on a chest within 5.5 blocks. Its name, its pips from Banded, its word from
+  Gilded, and one line: "Yours to open", "Sealed. Win this room's fight first.", "3 things left", "Emptied"; under it up
+  to three "Mira has opened theirs". Under a sealed line, with the Old King's Key wound, "Crouch and use: turn the Old
+  King's Key" (73.9); under "Emptied", where it can be, "Break it to clear it away" (73.10). Beside the crosshair,
+  never over the chest.
+- **Using it.** Sealed: the chest rattles and the label's line pulses; nothing is rolled. Not opened yet: your share is
+  rolled (73.4) and, for Worn and Banded, or with the moment off, the lid swings and the screen is there. Gilded and up
+  open with the moment. Opened before: the screen at once. Emptied: nothing opens.
+- **The moment.** The server holds the rolled share and sends `Moment` to the opener (with the prize) and to players
+  within 48 blocks (without). Its beats are fractions of its length: the seam's light gathers (to 50%), a Horned chest's
+  horns turn out 22.5 degrees and a Crowned chest's tines lift two texels one after another, ends first (40 to 60%; the
+  shard above spins up and breaks in the first 20%), the lid lifts (55 to 80%), the prize rises half a block and turns
+  once (80 to 100%) with its name on a card under the crosshair. The view is held still (`FirstPerson.holdView`); your
+  hand is the lid touch (`TouchKinds` LID). From the fourth of a grade on it lasts 18 ticks. Using the chest again
+  skips to the prize. A hit breaks it off with the chest still shut and nothing lost. The client setting `chestMoment`
+  (Full, Short, Off) is told to the server by `Pref` on joining and when it changes; the prize is shown either way.
+- **The screen** (`ChestScreen`, numbers in `ChestLayout`): 176 wide; the world stays in view and the game runs on.
+  Head: name left, pips right. Gilded and up: the prize in its own slot with its name and "Rare prize". The chest: nine
+  by two, a third row only for a share of more than eighteen stacks (27 places at most). Below: in a gate "SATCHEL  23
+  stacks", the last nine stacks, and while something is at stake "Dying loses all of it" or "Dying loses half of it";
+  out in the world "YOUR INVENTORY" and the hotbar. A full-width "Take all   Space" button; the first time ever, under
+  it, "Space takes everything."
+  - Left-click a stack: all of it. Right-click: one item. Space or the button: everything, the prize last. E or Escape
+    closes. Every place and the button have a hover state; a stack's tooltip is its own.
+  - A click shows the stack leaving at once (it flies to the bag in five ticks); the server moves it and sends the
+    share back, which replaces what the screen shows. Nothing moves unless that player's screen for that chest is open
+    and they stand within 7 blocks.
+  - The Satchel never refuses. Out in the world, what does not fit your pockets goes back where it lay ("Your pockets
+    are full. The rest stays in the chest.").
+  - Emptied, the screen closes itself after the last flight. A hit closes it at once.
+- **Leftovers.** What you leave in chests you opened stays yours there. Walking out of a gate alive (shrine, exit, the
+  Lord's fall) fetches it into the Satchel before it is banked, and the payout says "From chests you left: N things."
+  Dying loses it with the Satchel; Story keeps half of the stacks. Leaving the game sweeps it into the Satchel at once,
+  because a gate can close and its ground be erased while you are away.
+- **The Lord's hoard.** In a gate of content version 10 a Lord's fall stands one chest where it fell (Gilded at least,
+  73.3; an inner gate's Lord too), with a pillar and a ring of the grade's own light. Each fighter's hoard is theirs in
+  it, owed: opened or not, it is fetched when they leave, and it is never lost to a death, because it was won when the
+  Lord fell. The Marked weapon of the Spoils and a Lord-forged weapon go into it as its prize (the Lord's own last, so it
+  is the one shown), and Arms tells what the weapon is when the prize is taken (`LootApi.prizeTaken`).
+- **Sealed.** A vault's chest until its runes agree ("Set its runes right first."). A Horned or Crowned chest while the
+  room it stands in still has its fight ("Win this room's fight first."). Out in the world a great chest names a deed
+  (`Deeds`, 73.6).
+- **Sounds** are Minecraft's own recordings named in `sounds.json`: `loot.open` (chest), `loot.sealed` (locked chest),
+  `loot.gather` (amethyst resonance, low), `loot.horns` (copper trapdoor), `loot.lid` (ender chest), `loot.prize` (vault
+  eject), `loot.take` (bundle), `loot.hoard` (vault activate), `loot.hum` (beacon loop, half pitch), `loot.hum_far`
+  (the same, heard to 16 blocks: the Bellfounder's Ear), `loot.key` (a vault taking its key, low), `loot.coin` (a chain
+  falling, high).
+
+### 73.3 Where graded chests stand in a gate, and how often
+
+`GatePlan.CONTENT_VERSION` 10 (`CHESTS_VERSION`): a new gate's caches are graded chests. With `lootGateChests` off new
+gates are made at version 9 and keep the old cache; gates made before keep theirs either way. Twist rewards and elite
+rolls still go straight to the Satchel.
+
+Per cache, by the gate's rank, in percent; the grade is hashed from the room's seed and the cache's place, so a chest
+looks its part from the moment the floor is painted. A vault's chest is Gilded at least.
+
+| Rank | Worn | Banded | Gilded | Horned | Crowned |
+|---|---|---|---|---|---|
+| E | 70 | 24.7 | 5 | 0.3 | 0 |
+| D | 65 | 27.5 | 7 | 0.5 | 0 |
+| C | 60 | 29.65 | 9.5 | 0.8 | 0.05 |
+| B | 55 | 31.8 | 12 | 1.1 | 0.1 |
+| A | 50 | 33.3 | 15 | 1.5 | 0.2 |
+| S and above | 45 | 34.65 | 18 | 2.0 | 0.35 |
+
+A Lord's hoard: Horned 12, 14, 16, 18, 20, 24 percent by rank and Crowned 0, 0.5, 1, 1.5, 2.5, 4; Gilded otherwise.
+Two quiet rules lift it, counted per player in `loot_record` and never shown: after five gates cleared with no Horned
+or Crowned chest opened, the next hoard is Horned; after forty from rank C with no Crowned one, it is Crowned. A hoard
+takes the best grade any fighter is owed. A Realm's herd cache is a graded chest too, its grade by the realm's rank.
+
+What a gate's chest holds beside its prize is the cache's roll by grade (`Loot.graded`): grade plus zero or one rolls
+of the theme's table (zero to two for Crowned; the Loot Bonus perk adds one, Fortune doubles them), essence shards
+(doubled from Banded), from Gilded a Core Shard 25, 40, 55 percent of the time (two in a Crowned chest), and a Power
+Core 5 percent to Gilded, 15 Horned, 30 Crowned.
+
+### 73.4 A share is rolled once, and kept
+
+- **Rolled** on first use from the chest's seed, the gate's seed and the player's id, never ahead and never again:
+  `Chests.roll`. The same chest gives two players different shares and one player the same share however often asked.
+- **Kept** in the chest's block entity (`schemaVersion` 1): where its contents come from (`gate`, `world`, `hoard`), a
+  loot table for a world chest, seed, rank, theme, deed, and per player the stacks (a taken place is empty), which is
+  the prize, and whether they have opened it. Nothing of it is sent to clients; a client is told only its own view.
+  The block entity never ticks.
+- **The player's record**, attachment `awaken:loot_record` (`schemaVersion` 1, kept across death): gates since a Horned
+  and since a Crowned chest, the best grade of the run, openings by grade (the full moment plays the first three times),
+  the chests still holding something of theirs, whether "Space takes everything" was shown, hoards opened, Fittings fitted.
+- **Messages** (`LootNet`): to the client `loot_view` (the screen: stacks, prize, the bag below), `loot_state` (the
+  label and the lid: things left, the sealed line, who else has opened theirs), `loot_moment`, `loot_shut`; to the server
+  `loot_ask` (look, take a place, take one, take all, closed) and `loot_pref`. A client asks about a chest in view at
+  most once in five seconds, within 64 blocks.
+- **A place's side** (`LootApi.Side`): the gates register `GateChests`, which says when a chest there is sealed, what it
+  holds, the rank and theme for its prize, that taken things go into the Satchel, and what the Satchel looks like under
+  the chest. A chest with no side fills from its table and pays into your pockets.
+- **Tasks** (`LootGoals`): "Open a gilded chest", "Open a Gate Lord's hoard", and from Stage 3 "Fit your Fitting to a
+  weapon you forged". No lists of chests to tick off.
+- **Commands**: `/awaken loot chest <grade> [table]`, `hoard <grade>`, `give fitting [mark]`, `give prize <grade>`,
+  `roll <table> [times]`, `census [chunks]` (73.6), `record [reset]`.
+
+### 73.5 Prizes
+
+Found gives identity: a prize is something no forge makes. A prize never raises a weapon's tier.
+
+| Grade | Prize |
+|---|---|
+| Worn | none |
+| Banded | 8 percent: a Fitting |
+| Gilded | always one: a Fitting 45, a page 20, a weapon with one Mark 20, a relic or module 15 |
+| Horned | always: a weapon with two Marks 35, two Fittings 25, a page 15, a Power Core 15, an Heirloom 10 |
+| Crowned | an Heirloom, and a Horned prize beside it (never a second Heirloom) |
+
+- A **page** is one the player lacks (`EnchantApi.foundPage`), else any; with none, two Core Shards.
+- A **Marked weapon** is in the gate's theme's home style at the gate's rank (`ArmsApi.marked`).
+- A **relic or module**: one of the six old relics, and from rank C as often one of the Frame's modules.
+- An **Heirloom** is one the player lacks (73.9). Once every one is owned, with `lootHeirlooms` off, and wherever a
+  prize is handed over or laid in a plain container (a hoard's owed prize, a mended chest's, `/awaken loot give prize`),
+  a weapon with two Marks stands in.
+- With `lootFittings` off a Fitting becomes a page, and two Fittings a weapon with two Marks.
+
+Tests, one per mechanism: `loot_grammar`, `loot_chest_per_player`, `loot_take_one_and_all`, `loot_left_fetched_on_exit`,
+`loot_lost_on_death`, `loot_reopen_same_after_relog`, `loot_sealed_until_deed`, `loot_moment_breaks_on_hit`,
+`loot_pity_horned` (the quiet rules and the odds), `loot_gate_chest`, `loot_screen_fits`.
+
+### 73.6 The world's chests (Stage 2; `lootWorldChests`)
+
+Our places out in the world set plain chests with a loot table of ours. They keep doing so; the loot module turns each
+into a graded chest when its land loads (`WorldChests`), so every place is covered by one rule and old land changes too.
+
+- **The look.** A chunk that loads with block entities in it is queued; six queued chunks a tick are looked at. A chest
+  (any loot container) that still has its loot table, when that table has a rule, becomes a graded chest in the same
+  place, facing as it did, keeping the table and its seed. A chest somebody already opened has no table left and stays
+  what it was. Double chests and chests under water stay too, unless every chest is ours (73.10, the default), where
+  they change like the rest. Nothing is stamped on the chunk: a second look finds nothing left to change, and a stamp
+  would write every chunk of the world out again. (The plan had a stamp.)
+- **Grade by table** (`WorldChests.OURS`; a table of ours under `chests/` that is not listed: Worn, one in four Banded):
+
+| Table | Grade | Sealed by |
+|---|---|---|
+| `chests/landmark_outer` | Worn, three in ten Banded | |
+| `chests/living/secret_0..5` | Worn, Worn, Banded, Banded, Gilded, Gilded (rank from the table) | |
+| `chests/precursor_spawn_antechamber` | Banded | |
+| `chests/delve/grotto_cache`, `chests/precursor_vault`, `precursor_spawn_vault`, `precursor_monolith`, `precursor_ocean` | Gilded | |
+| `chests/precursor_spire`, `chests/precursor_sky` (a Tether Spire's crown, a sky platform, a hero tree's crown) | Gilded | `climb` |
+| `chests/halo_cache` | Horned | `guarded` |
+
+- **What it holds**, each player their own: one roll of its table as a chest's, the grade's own essence and Core Shards
+  (`Prizes.worldStacks`; a Worn chest is never empty), and the grade's prize (73.5) at the land's rank: the region's
+  where the land is mapped (`RegionMap`), C in the Nether, A in the End, B anywhere else (the Halo)
+  (`WorldChests.rankAt`). Taken things go to your pockets; what you leave stays
+  in the chest and is yours there for good. Nothing fetches it, so it is not listed in `loot_record`.
+- **Deeds** (`LootApi.deed`, `LootApi.Deed`): the chest names one; the place that owns it says whether it is done, and
+  the line the chest answers with. A place's deed, once done for anyone, is done (`deedDone` on the chest). A personal
+  deed is asked of each player every time.
+  - `guarded` (ours, personal): nothing hostile and alive within 12 blocks. "Sealed. Something near still guards it."
+    A Horned or Crowned chest with no deed of its own is guarded, so a great chest is always sealed by something.
+  - `climb` (the wilds', `Caches.registerDeed`, personal): the climb cache's inner seal, kept as it was (SPEC §17.29).
+    Shut to whoever built their way up ("Sealed. It opens to a climb."); open to whoever got there by moving. Its
+    **inner prize**, a Horned chest's, is for a climber the line carried (rope or wings): in their share at once when
+    the line carried them the first time, added to what is left when they come back by the line later, once per
+    climber (`Stash.inner`). It shows the wilds' unsealing, and keeps the climb's promise, as before.
+  - `find` (the finds', `Reward.registerHeart`): a monument's heart, below.
+- **A monument's heart.** In land made with the switch on, the seal on a monument's plinth (the part `prize`) is a
+  graded chest: Gilded for a family's tiers 1 to 3, Horned for 4 and 5, and one monument in twelve of those more than
+  3,000 blocks from the world's middle Crowned (`Mon.heartGrade`, from the site's seed). It is built as a bare block;
+  the first time somebody comes to it the finds answer for it (`LootApi.place`): its table is the monument's hoard
+  (`finds/hoard_<rank>`), its rank the monument's, its deed `find`. It is sealed ("Sealed. It opens when this place is
+  finished.") until the monument's work is done, or until all that is left is to reach out for the prize: then the
+  label says "Yours to open", and the hand that finishes the monument opens the chest in the same reach. The hoard is
+  no longer thrown at your feet there; the relic, the Journal and the level are given as before. A monument made
+  before keeps its seal and pays as it did. While no place answers for a bare chest (its heart is not loaded yet) it
+  counts as a chest of the land's rank, guarded if great, and is asked again until somebody uses it.
+- **Small finds keep their own caches** (a drawer, a nest, a bundle, a cap stone). They throw their things out as
+  they did, each player once, from tables that now pay what they were written to pay (73.1). They are scenes with
+  their own way of opening, not chests. (The plan listed them as Worn or Banded; decided while building.) Left chests
+  (by key) are unchanged.
+- **The Veil.** Spirit Sight shows a graded chest hidden under the ground as it showed a hidden unopened chest.
+- **Lootr** must skip every table of mod id `awaken` and the gate dimensions, or it and this look both want the same
+  chest (the variety mods' `LootrBridge` tells it so, and since 73.10 keeps it off every other table we take). Lootr
+  has nothing to say to a graded chest (it is not a container of a kind it knows), and this look leaves a chest Lootr
+  made its own in a world played before: a Lootr chest keeps its table for good and nothing says whether anyone has
+  opened it.
+- **The census.** `/awaken loot census [chunks]` makes a square of land round you, two chunks a tick, and counts its
+  chests by grade and by table, and the plain chests left by table, with a travel estimate (a strip 96 blocks wide at
+  6 blocks a second). `AWAKEN_LOOT_CENSUS=<chunks>` on a dedicated dev server counts round the world's spawn into its
+  log (`[loot] census`) and stops.
+
+Tests: `loot_world_chest_converts` (converts, keeps table and seed, leaves an opened chest, nothing spills, guarded,
+pockets), `loot_place_and_inner_prize`.
+
+### 73.7 Fittings (Stage 3; `lootFittings`)
+
+A Fitting is a weapon part that carries one of the 48 Marks (SPEC §25): `awaken:fitting` with the component
+`awaken:fitting_mark`. Its Mark decides which part it is, a pommel, a guard or a grip wrap (`FittingItem.kind`, the
+Mark's id hashed; the art spec draws by the same rule), so a Mark's Fitting always looks the same. It is named for
+its Mark ("Ember's Bite Guard"), and its tooltip says what the Mark does and how to fit it.
+
+- **Where from.** Chests' prizes (73.5): Banded 8 percent, Gilded 45, Horned two at once 25. `/awaken loot give fitting`.
+- **Fitting it** (`Fittings`, through `LootApi.fitAt` from the War Anvil's use). At a War Anvil, hold the Fitting in one
+  hand and a weapon you forged in the other, and use the anvil. The weapon carries the Fitting's Mark from then on
+  (`ArmsApi.fit`: its one Mark, and the component `awaken:fitted` naming it); the Fitting is used up. A smithing-table
+  strike, a ring of light on the anvil, and "Fitted. The Ash Blade carries Ember's Bite."
+- **What takes one** (`ArmsApi.fits`): a weapon of ours with no Marks, or one already fitted. A found weapon keeps
+  its own Marks and takes none ("It keeps its own Marks and takes no Fitting."); so does a Lord's weapon. Found
+  weapons keep their edge: two Marks, where a forged one can carry one.
+- **One to a weapon.** A second Fitting takes the first one's place and the old Mark is lost. The first use says so
+  ("It carries Ember's Bite. Use the anvil again to fit Long Reach in its place. The old Mark is lost."); a second
+  use within five seconds does it.
+- A fitted weapon is still a made one: it is raised at the Forge as before, and the Fitting stays on it.
+- It works whatever else the anvil is doing, since nothing of the anvil's own work is touched.
+- With the switch off no chest gives a Fitting (73.5) and the anvil ignores one.
+- **Tasks**: holding your first Fitting shows "Fit your Fitting to a weapon you forged" until one is fitted.
+
+Test: `loot_fitting_fits`.
+
+### 73.8 The pack's chests (Stage 4; `lootPackTables`)
+
+Vanilla's chests and the other mods' are graded by a list, and three things follow from a grade: the broken and the
+too-rich ones pay a table of ours, any chest can carry one thing of ours, and the rich ones take our look.
+
+- **The list** is `data/awaken/loot/pack_tables.json` (`schemaVersion` 1), written by
+  `python3 -I tools/loot/pack_tables.py rolled.json` from the offline audit (`tools/loot/roll.py`: every table of
+  vanilla and the pack opened 4,000 times). It holds ids, grades and treatments only; nothing of another mod's files
+  is copied. It is read at every data load (`PackTables.load`), every pack's copy with the lowest first, so a data
+  pack on top can grade a table again or add its own. Run the two tools again when the pack's mods change.
+  An entry: `grade` 1 to 5, `treat` (`keep` when left out, `mend`, `temper`), `theme` (`land`, `nether`, `sea`: which
+  table of ours pays in its place), `loose` (rolled by something that is not a chest, a vault: never a stowaway, a
+  prize or our look), `pack` (a pack mod's table in Minecraft's own namespace, so only there when that mod is).
+- **A grade is what the table really pays**, counted in rough emeralds (the worth of each thing is in the tool; a
+  diamond 8, a diamond piece 36, a netherite ingot 80): Worn under 12, Banded 12 to 40, Gilded 40 to 140, Horned from
+  140. Nothing of another mod's is Crowned. Today's 311 tables: 194 Worn (village houses, most mod houses), 76 Banded
+  (dungeon, mineshaft, pyramid, shipwreck, jungle temple, stronghold), 36 Gilded (ancient city, the bastion's other
+  chests, woodland mansion, end city, buried treasure), 5 Horned (bastion treasure and Moog's Nether's four treasure
+  rooms).
+- **Keep** (237 tables): the table pays what its mod wrote.
+- **Mend** (61): a table still in 1.21's grammar, which 26.3 rolls as single plain items with every chance passing
+  (73.1): Formations Overworld's 34, Moog's Nether Structures' 20 chest tables and its 4 vault tables, BetterNether's
+  3. It pays our table of its grade and theme instead. Moog's Nether's eight trial spawner reward tables are left: a
+  key or one consumable is what they were written to pay. (The plan counted 69 with those.)
+- **Temper** (13): another mod's chest that hands out diamond or netherite gear, 0.45 pieces a chest or more with
+  netherite counted in: `mvs:rare`, `mvs:ocean_tower/treasure`, `mvs:red_tower/treasure`, `mbs:higher_quality_loot`,
+  `mbs:base_nether_tower`, `mos:ships/sunken_captain`, `mos:ships/travel_ship_captain`, `mos:houses/atlantis_rare`,
+  `mos:houses/atlantis_ultra_rare`, `mos:temple/ocean_temple_treasure`, `graveyard:chests/large_loot`,
+  `graveyard:chests/great_crypt_loot`, `betternether:chests/wither_tower`. Each is Gilded and pays our Gilded table,
+  so it holds a prize of ours and not a kit. Never Horned: how often such a place stands is not known offline, and a
+  Horned chest is an event (the plan said Gilded or Horned; decided while building). Vanilla's own chests, Alex's
+  Caves' and Dungeons and Taverns' are never tempered (plan 2.3).
+- **Our graded tables**: `awaken:graded/<grade>_<theme>`, fifteen, written in 26.3's grammar by
+  `tools/loot/graded_tables.py`. Materials of the land, the Nether or the sea, never gear: the forge makes power, and
+  a chest's named things are its prize. Stacks: Worn 2 to 3, Banded 3 to 4 (a rare one in ten), Gilded 4 to 6, Horned
+  6 to 7, Crowned 7 to 10. Diamonds from the rare pool only; netherite scrap from Gilded in the Nether, ancient debris
+  and a heart of the sea from Horned.
+- **How a table is changed**: one NeoForge loot modifier, `awaken:pack_tables` (`PackLoot`,
+  `data/awaken/loot_modifiers/pack_tables.json`). NeoForge hands it every table's loot once the table has rolled;
+  it looks the table's id up in the list and returns at once for our own tables and for anything that is not a
+  chest's. A table in the old grammar still loads under its own id, which is why it can be mended this way; a table
+  that fails to load at all rolls as `minecraft:empty` and cannot.
+- **The stowaway.** A chest's roll of any listed table that is not `loose`, and of any table nobody listed that is of
+  the chest type with "chest" in its path (it counts as Worn), can carry one thing of ours on top of its own:
+  essence shards in 40, 50, 60, 70 of a hundred chests by grade (Worn 1 to 2 shards, Banded 2 to 3, Gilded 3 to 4,
+  Horned 4 to 5), and a Fitting in 2, 5, 10, 15 of a hundred (never beside a prize, and none with `lootFittings` off).
+- **The rich ones take our look.** (Since Stage 6 every one does, 73.10; this is the rule with `lootEveryChest` off.)
+  A plain single chest whose table is Gilded or better becomes a graded chest when
+  its land loads, by the same look as our own places' chests (73.6): same place and facing, its table and seed kept.
+  A trapped chest (somebody's trap), a barrel, a double chest, a chest under water and a chest Lootr already made its
+  own stay as they are. The graded chest pays each player one roll of the table (its own where we keep it, ours where
+  we mend or temper it; nothing stows away in it), then the grade's essence and Core Shards and the grade's prize
+  (73.5) at the land's rank: C in the Nether, A in the End. A Horned one is guarded (73.6).
+- **Where a mended or tempered chest could not take our look** and is Gilded or better, the modifier pays our table
+  and, when a player opens it, the grade's prize as well (in the left half only of a double chest).
+- **Lootr** stays for every other container, and is kept off the tables whose chests take our look
+  (`LootApi.claimedTables`, 73.10 "Lootr"): with `lootEveryChest` off those are the listed Gilded and better. Its own
+  roll passes through loot modifiers (it fills through `LootTable.fill`), so a container it keeps is mended, tempered
+  and carries a stowaway like any other, once for each player.
+- **Existing worlds.** An unopened chest in old land is mended or tempered when it is first opened and takes our look
+  when its chunk next loads. A chest somebody opened has no table left and stays as it was.
+- **With the switch off** nothing is mended, tempered, stowed or changed in look; a chest that already took our look
+  stays and pays its own table.
+- `LootApi.gradeOf(table)` answers for any table, ours (73.6) or the list's; 0 for one nobody graded.
+  `/awaken loot roll <table> [times]` says how a table is listed and what it pays with all of this applied.
+
+Tests: `loot_pack_tables` (the list loads; every listed table is there when its mod is, and every table of ours that
+pays for one; our graded tables pay more with the grade; a table named for mending pays ours with a prize for whoever
+opens it; an end city's chest takes our look and, with every chest ours, a dungeon's; a trapped one stays), `loot_stowaway` (essence in about
+half of a dungeon chest's rolls and a Fitting in about one of twenty; none in a graded chest's own roll).
+
+### 73.9 Heirlooms (Stage 5; `lootHeirlooms`; page docs/loot/heirlooms.html, Euan approved all seven decisions on 7 Dec 2026: "Go ahead with everything")
+
+A named thing that belonged to someone of the old world. Each does one thing no forge can make, and none of it is
+weapon power. Six exist (`Heirloom`); the Journal keeps twelve places, and the later six are designed after these have
+been played, each shown to Euan first.
+
+- **Found once, kept, never carried.** A Crowned chest's first prize is an Heirloom its opener lacks, and a Horned
+  chest's prize is one 1 time in 10 (73.5); an inner seal's Horned prize too. It rises out of the chest as a thing to
+  look at (`awaken:heirloom` with `awaken:heirloom_id`), and the moment the share is the player's it is theirs
+  (`Chests.keeping`): it leaves the share, so nothing of it is ever taken, carried, dropped, traded or copied. The
+  screen shows it once, in its own row over the chest's other prize or alone in the prize place, tagged "Heirloom.
+  Yours for good."; a chest that held nothing else still opens its screen once to show it. One that reaches a bag
+  some other way (a command, a share swept on leaving) is taken out and kept the same way (`Heirlooms.absorb`,
+  `HeirloomItem.inventoryTick`). Each player has their own (`loot_heirlooms` on the player, schema 1, kept through
+  death); a partner's does nothing for you. A chest never holds two: beside a Crowned chest's Heirloom, and where a
+  chest's own prize and its inner seal's would both be one, the second place pays a weapon with two Marks.
+- **The first time** each is found the big UNLOCKED title shows its name and its line (`core.api.Unlocks`,
+  `awaken:heirloom_<id>`).
+- **Winding.** The Key and the Coin are found wound, are spent by their one use, and are wound again when a Gate Lord
+  falls to their owner ("The Old King's Key is wound again."). The Strap is ready again when a gate begins.
+
+| Heirloom | In game it says | The rule as built |
+|---|---|---|
+| The Old King's Key | Opens one sealed chest without its deed. A Gate Lord's fall winds it again. | A crouched use of a chest that is sealed to you, with the Key wound: it opens for you alone and for good (`keyed` on the chest), whatever sealed it, in a gate too. Everyone else still owes the deed, and a place's deed is not marked done. A climb's inner prize still wants the climb; a monument's heart pays its hoard and the monument still wants its work. With something in hand a crouched use would never reach the block, so the click is forced through, only on a chest sealed to you. |
+| The Second Strap | If you fall in a gate, the best prize in your Satchel comes out with you. Once a gate. | A prize taken out of a Gilded chest or better into the Satchel is remembered with its chest's grade (the last 32). On a fall (`LootApi.strapped`, called by the gates before the Satchel is lost) the highest grade's still in the Satchel, the latest of two alike, comes back with what the fall keeps, and the claim note says "The Second Strap held on to your Ash Blade." No prize in the Satchel: nothing happens and it is not spent. On Story it is on top of the half you keep. A fall that keeps something but not half is titled "Some of it came back with you". |
+| The Bellfounder's Ear | You hear a great chest's hum from twice as far. | The hum starts at 16 blocks and stops at 18 (8 and 10 without), on a loop that carries that far. Still only the nearest one. |
+| The Fitter's Awl | A Fitting you take off a weapon comes away whole. | A second Fitting goes on at the first use, nothing is asked, and the old one comes back to the hand that held the new one ("Fitted. The Ash Blade carries Long Reach, and the Awl kept Ember's Bite whole."). A crouched use of the War Anvil with a fitted weapon in one hand and nothing in the other lifts its Fitting off into the empty hand (`ArmsApi.unfit`: the weapon is as it was forged). |
+| The Surveyor's Chalk | Great chests you have found and left are marked on your map. | A Gilded chest or better in the overworld whose label you read (the client says so, at most every 30 seconds a chest) and did not open is remembered, the last 64, whether or not you own the Chalk yet. With the Chalk they are marks on your map in the grade's colour, "Horned Chest, unopened" (`MapMarks`); a mark goes when you open the chest. |
+| The Twice-Asked Coin | Before you take anything from a great chest, ask again: its prize is drawn anew. A Gate Lord's fall winds it again. | A button on the screen, "Ask the Coin again", under Take all, there only while the Coin is wound, the chest is Gilded or better and not a Lord's hoard, its prize is there and nothing is taken. Only the prize's place changes: a new roll of the grade's prize (a Crowned chest's of the Horned table), never an Heirloom, never the same thing. The prize place flashes, the coin rings. |
+
+- **Where they show.** The Journal's HEIRLOOMS category (K menu, `StatusSections.Shelf.HEIRLOOMS`, before STORY): twelve
+  places. One you own shows its picture, name, line, rule and whether it is wound or ready; one you lack, and the six
+  that do not exist, are empty places with no name. No Task steps and no list to tick off. (The page drew a "Finds"
+  panel of grades and Marks beside them; the Journal's own category took its place. The Hall of Arms shelf of twelve
+  niches is not built: the Hall's rooms are bespoke screens of their own.)
+- **With the switch off** no chest gives one (a weapon with two Marks stands in), none works, and the client is told
+  of none; what a player owns is kept.
+- **The pets stay pets.** The plan's "collar that lets Aya or Dubu fetch drops" is dropped: SPEC §69, they never do a job.
+- Pictures are drawn by `tools/art/specs/loot_chests.py` (`heirloom_<id>`, sixteen texels, one item with a model per
+  id). `/awaken loot heirloom give <id|all>`, `wind`, `reset`.
+
+Tests: `loot_heirloom_kept`, `loot_heirloom_key_coin`, `loot_heirloom_strap_awl_chalk`.
+
+### 73.10 Every chest in the land (Stage 6; `lootEveryChest`; Euan, 7 Dec 2026: "all of the overworld loot that you can find is interesting and fun and on par with everything we built here", and the same for the pack's mods, "so they feel tied to your Wake")
+
+With the switch on (the default; it needs `lootPackTables`), every unopened chest of vanilla's and of every pack mod's
+structures becomes a graded chest when its land loads, not only the rich ones: a village's, a dungeon's, a mineshaft's
+cart, a wreck's, a pyramid's, and whatever a mod's tower, crypt or ship holds. Each then has our look, our screen, a
+share for each player, the grade's essence and prize at the land's rank, and its own table's roll.
+
+- **Which grade.** The list's (73.8), Worn to Horned. A table nobody listed that is plainly a chest's own (of the
+  chest type, "chest" in its path) makes a Worn chest, so a mod added later is covered before the list is run again.
+- **A lucky chest.** Now and then a chest stands a grade or two better than its place (`WorldChests.lifted`):
+
+| The table's grade | One grade better | Two grades better |
+|---|---|---|
+| Worn | 10 in 100 | 1 in 100 |
+| Banded | 8 in 100 | 1 in 100 |
+| Gilded | 5 in 100 | never |
+
+  Each grows by a fifth with every rank of the land (twice as often in rank S land). Never past Horned: nothing of
+  another's is Crowned. It is decided by the place and the world's seed alone, so it is the same whoever comes first.
+  A lucky chest holds its place's table and, on top, our graded table of the grade it was lifted to (73.8), then that
+  grade's essence and prize; one lifted to Horned is guarded like any great chest. So one village house in ten has a
+  Banded chest, one in a hundred a Gilded one with a prize, and now and then a mineshaft holds a Horned chest.
+- **What changes and what stays.** A plain chest changes. Both halves of a double chest change, each to a chest of
+  its own with its own table and seed; the right half stands a grade lower and is never lucky, so a pair is not two of
+  the best. A chest under water keeps its water (the graded chest can be waterlogged). A trapped chest stays somebody's
+  trap; a barrel, a dispenser, a pot and every other container stay part of their room, and still pay what the list
+  says (mended, tempered, a stowaway: 73.8). A chest somebody opened, and one Lootr already made its own, stay.
+- **Chest minecarts.** A vanilla chest minecart that comes into the world with its table (a mineshaft's) becomes a
+  graded chest on the block it stands in: on its rail, or on the floor. Its table is taken off the moment it arrives
+  (`EntityJoinLevelEvent`, first in line, so nothing else takes the cart for its own) and written on the cart, so a
+  cart saved before the chest stands still has it; the chest is stood when the tick ends, facing along the track
+  towards an open end. A cart in the air, in lava or with no floor under it stays a cart with its table back; so does
+  one whose land does not come within five seconds. Other mods' container carts and boats are left alone.
+- **Olden finds.** A Worn chest out in the world holds a few blocks of olden stone or bronze 15 times in 100, a Banded
+  one 30 (`Prizes.OLDEN`): something to build with, of the old world.
+- **The look comes at once.** With every chest ours 64 queued chunks a tick are looked at (6 without), so a chest is
+  ours by the time anyone reaches it, however fast they came.
+- **Clearing a chest away.** A Worn or Banded chest out in the world can be broken, at a plain chest's pace (an axe
+  helps), by somebody who has opened it once everyone in the game who is not a spectator has opened theirs: nobody's
+  share is lost with it. Whatever anybody left in it falls out, and a plain chest. Until then it does not break and
+  says why when struck ("Open it first. Then you can clear it away.", "Mira has not opened theirs yet."); its label
+  says "Break it to clear it away" under "Emptied" when it can be. A Gilded chest or better, and every chest in a
+  gate, never breaks ("A Horned Chest never breaks."). On a server with many players this means a chest in practice
+  stays; it is meant for one player or a party.
+- **Advancements.** Opening a converted chest for the first time counts as its table's loot being made
+  (`CriteriaTriggers.GENERATE_LOOT`), so whatever watched for that still hears it.
+- **Lootr** is kept off every table whose chest takes our look, so the two never want the same chest and it does not
+  matter which comes first.
+  - *When each acts* (read from the classes of Lootr 1.25.42.124, the version the pack locks and we compile against).
+    Lootr notes a container as it joins its chunk and changes it at the end of a server tick, once that chunk and the
+    eight round it are loaded (`BlockEntityTicker`, from a `ServerTickEvent.Post` listener of default priority). A
+    chest minecart it changes as the cart joins its level (`HandleCart`, default priority). Nothing else of its own
+    changes one. Both ask `isLootTableBlacklisted` at that moment and leave a listed table's container as it is; the
+    answer comes from one set, built once from its settings and handed out itself (`LootrAPI.getLootTableBlacklist`). Our look comes at
+    the end of the tick a chunk loads in, and our cart look first in line as the cart joins.
+  - *What the bridge does.* `LootApi.claimedTables(server)` names every table of vanilla's and the other mods' whose
+    chest takes our look: with every chest ours the listed chest tables and each one nobody listed that is plainly a
+    chest's own (every table the server holds is read for it), with `lootEveryChest` off the listed Gilded and better,
+    with `lootPackTables` off none. The variety mods' `LootrBridge` puts them in Lootr's set before the server's first
+    tick and looks again as every tick starts; `LootApi.claimStamp()` changes when the claim may have (the data was
+    read again, a switch was turned), so that look is a few field reads. They go into the set and not into Lootr's own
+    setting, so nothing of ours is ever written into the player's Lootr file; they come out when a switch is turned off
+    and when the server stops. Our own tables and the gate worlds it skips by mod id, as before. If another Lootr than
+    the one read cannot be reached this way, the log says so once and Lootr is left alone.
+  - *What Lootr still handles.* With every chest ours: decorated pots, suspicious sand and gravel, elytra item frames,
+    and a container whose table is not a chest's by our reading. Lootr goes by the table and cannot be told "the chest
+    but not the barrel", so a barrel, a trapped chest or a shulker box that holds a chest's table is neither's: it stays
+    the plain container it is without Lootr, shared, paying what the list says. With `lootEveryChest` off Lootr has
+    every chest, barrel and cart whose table is below Gilded (73.8). A chest Lootr made its own in a world played
+    before this stays Lootr's.
+  - Compiled against Lootr and read; not tried with Lootr in the game.
+- **Existing worlds.** An unopened chest or cart in old land changes when its chunk next loads. **With the switch
+  off** only the rich ones change (73.8) and no cart does; a chest that already changed stays.
+
+Test: `loot_every_chest` (the lift's odds, a barrel stays, both halves of a pair, under water, a cart, a lucky chest
+pays more, clearing away); `loot_pack_tables` checks a dungeon's chest and a trapped one, and that the claim names
+the listed tables, a chest's own that nobody listed, none of ours, and tells when it changed. The bridge itself runs
+only with Lootr in the game: no test.
+
+### 73.11 Loot and the gear curve (§74)
+
+Loot writes no number on a weapon or a piece of armour. What it hands out gets its numbers as everything else does,
+worked out live from its rank (`GearLive`, §74.2). Read against §74 on 7 Dec 2026; nothing had to change.
+
+- **A chest's Marked weapon** (73.5) is a new forged weapon of the chest's rank with its Marks and nothing else
+  (`ArmsApi.marked`), so it hits as that rank's weapon does. Its rank is the gate's or the land's, never the opener's,
+  as a monster's Spoils are: a weapon from better land than your own is now the big step every rank is.
+- **A Fitting** (73.7) puts a Mark's name on the weapon. A Mark that adds a blow adds a share of the fighter's attack
+  as it stands, so it grows with the weapon; one that heals gives a share of health; the others are posture, power
+  energy and seconds, which the curve does not move.
+- **The graded tables, a stowaway and the pay of a mended or tempered table** (73.8) are materials, essence and
+  Fittings, never gear of ours. "Tempered" there names a table we pay in place of, not the Forge's Temper.
+- **Heirlooms** (73.9) and the relics and modules a chest can hold change no weapon's or armour's number.
+- Another mod's gear in a chest whose table we keep is as its mod made it (§74.1).
+
+Test: `loot_fitting_fits` (a chest's weapon of every rank is its rank's; found or fitted, nothing is written on it).
 
 ---------------------------------------------------------------------------------------------------------------------
 

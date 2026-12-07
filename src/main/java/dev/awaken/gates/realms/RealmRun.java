@@ -167,13 +167,13 @@ final class RealmRun {
             st.densCleared.add(leg.site());
             data.setDirty();
             cleared = true;
-            spoils(level, Realms.world(ref.cell(), leg.x(), leg.y(), leg.z()));
+            spoils(level, g, Realms.world(ref.cell(), leg.x(), leg.y(), leg.z()));
         }
         if (land.seals(leg.id())) doors(level, g, land, ref, st, data, leg, pack, !cleared);
     }
 
     /** A herd put down leaves something: a cache where it stood, as a room's does in the old gates. */
-    static void spoils(ServerLevel level, BlockPos center) {
+    static void spoils(ServerLevel level, GateRecord g, BlockPos center) {
         for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3}) {
             BlockPos at = center.above(dy);
             var here = level.getBlockState(at);
@@ -183,7 +183,16 @@ final class RealmRun {
             if (under.getBlock() instanceof net.minecraft.world.level.block.SlabBlock && under.getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.BOTTOM) {
                 level.setBlock(at.below(), under.setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.DOUBLE), Block.UPDATE_CLIENTS);
             }
-            level.setBlock(at, GatesRegistry.CACHE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (g.plan.contentVersion() >= dev.awaken.gates.content.GatePlan.CHESTS_VERSION) {
+                // a graded chest, as a room's is (SPEC §73.3): its grade by the gate's rank and where it stands, facing whoever is nearest
+                int grade = dev.awaken.core.api.LootApi.gateGrade(g.plan.rank().ordinal(), dev.awaken.gates.world.Hash.unit(g.plan.seed() ^ at.asLong(), 41, 7), false);
+                var near = level.getNearestPlayer(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 48, false);
+                var facing = near == null ? net.minecraft.core.Direction.SOUTH
+                        : net.minecraft.core.Direction.getApproximateNearest(near.getX() - at.getX() - 0.5, 0, near.getZ() - at.getZ() - 0.5);
+                level.setBlock(at, dev.awaken.core.api.LootApi.chest(grade, facing), Block.UPDATE_ALL);
+            } else {
+                level.setBlock(at, GatesRegistry.CACHE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
             level.playSound(null, at, GatesRegistry.SND_CACHE.get(), SoundSource.BLOCKS, 1F, 1F);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 24, 0.4, 0.5, 0.4, 0.03);
             return;
