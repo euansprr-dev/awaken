@@ -42,13 +42,18 @@ final class Quiet {
     /** How long a new chunk's people are waited for, and how many are looked at in a tick. */
     private static final int WAIT = 20 * 60, EACH_TICK = 8;
 
+    /** On a villager that was looked at and may stay, so moving into another mod's house later never turns them to stone. */
+    private static final String LOOKED = "awaken.lull_looked";
+
     static void join(EntityJoinLevelEvent e) {
-        if (e.loadedFromDisk() || !(e.getLevel() instanceof ServerLevel level)) return;
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
         Entity x = e.getEntity();
         if (x.typeHolder().is(OFF)) {
-            if (!(x instanceof Mob m) || !ASKED.contains(m.getSpawnType())) e.setCanceled(true);
-        } else if (x instanceof AbstractVillager v && level.dimension() == Level.OVERWORLD && Kinds.any() && v.getSpawnType() == EntitySpawnReason.STRUCTURE) {
-            // whose place it is can't be read here: the chunk is only now being given to the world
+            if (!e.loadedFromDisk() && (!(x instanceof Mob m) || !ASKED.contains(m.getSpawnType()))) e.setCanceled(true);
+        } else if (x instanceof AbstractVillager v && level.dimension() == Level.OVERWORLD && Kinds.any() && v.getSpawnType() == EntitySpawnReason.STRUCTURE
+                && !v.entityTags().contains(LOOKED)) {
+            // whose place it is can't be read here: the chunk is only now being given to the world. From disk too: their chunk
+            // may have gone before they were looked at
             PEOPLE.add(new Person(x.getUUID(), x.blockPosition(), level.getGameTime() + WAIT));
         }
     }
@@ -57,8 +62,13 @@ final class Quiet {
         ServerLevel level = server.overworld();
         for (int n = Math.min(EACH_TICK, PEOPLE.size()); n > 0; n--) {
             Person p = PEOPLE.poll();
-            if (Ready.loaded(level, p.at) && level.getEntity(p.id) instanceof AbstractVillager v) settle(level, v);
-            else if (level.getGameTime() < p.until) PEOPLE.add(p);
+            if (!Ready.loaded(level, p.at) || !(level.getEntity(p.id) instanceof AbstractVillager v)) {
+                if (level.getGameTime() < p.until) PEOPLE.add(p);
+            } else if (!settle(level, v)) {
+                // a place of many chunks: the one it starts in may still be on its way
+                if (Kinds.unsure(level, v.blockPosition())) PEOPLE.add(p);
+                else v.addTag(LOOKED);
+            }
         }
     }
 

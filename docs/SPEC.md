@@ -2273,13 +2273,17 @@ biome table (§15). No mixin, no reflection; without the mods all of it does not
 - **Places are rare and keep clear.** `Places` caps each structure set at a number a square kilometre (`PER_KM2`; never denser than
   the mod's own), as a server starts. Every one of them keeps clear (`KeepClear`, as an outpost keeps off a village) of the
   opening and the far landing, and what stands on the land also of settlements, monuments, wonders, roads and vanilla's places.
-  Our own placement never asks about theirs. Moog's floating islands never come.
+  What lies under the ground (by generation step, the raw one too: Alex's Caves hollows its lands with it) asks only about the
+  opening and the landing, so under the opening their cave lands are painted rock, not caves. Our own placement never asks about
+  theirs. Moog's floating islands never come. Fish of Thieves' sea posts (§14.1) count as known places and stay as they were:
+  monuments already step round them, and would move in worlds made since 6 Dec.
 - **Places count.** Some forty kinds (`awaken:variety/kinds.json`: "A lonely tower", "A drowned city"): the first of each a
   player walks up to is a discovery, with a line, a share of a level and a place on the Journal's wall.
-- **Nobody lives in the wild** (§43.1): a villager or trader their places bring becomes a seated stone figure (`Quiet`). Fizz
-  the frog stays.
+- **Nobody lives in the wild** (§43.1): a villager or trader their places bring becomes a seated stone figure (`Quiet`), looked at
+  once the place's first chunk is there, also after a restart. One who was looked at and may stay is marked, so a villager you
+  later move into an old house of theirs is never touched. Fizz the frog stays.
 - **Creatures.** Euan: "My worry with the mobs additions is they won't have animations on par with ours." `#awaken:variety/off` never
-  comes by itself (spawn eggs and commands still work): doubles of ours, and bodies under the Fresh Animations bar. The
+  comes by itself (spawn eggs and commands still work for creatures; Little Joys' fallen star never comes): doubles of ours, and bodies under the Fresh Animations bar. The
   Graveyard's dead keep to its places, and its night hordes are off. Variants and Ventures' four are drawn on vanilla's zombie
   and skeleton bodies, so Fresh Animations moves them (`client/VariantBodies`). Naturalist's grazers run in our herds (the big
   ones a few together), lions trail them, and those and its other large animals carry their land's level (§21.10), can be
@@ -2289,6 +2293,9 @@ biome table (§15). No mixin, no reflection; without the mods all of it does not
   mod's families (§52.3, §52.4).
 - **Finds.** Lootr gives each player their own find in the mods' and vanilla's chests; ours share themselves, so it leaves our
   tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`).
+- **Memory.** Without these mods the game already holds 4.0 to 4.6 GB after a full collection (`gc.log`, 7 Dec), so `play.sh` sets
+  the collector's aim to 6 GB with them (5 without; the most stays 8). How much they add isn't measured.
+- **Quiet chat.** Alex's Caves warns at every login that Tectonic keeps its caves out. They do come, so the pack turns it off.
 - **An older world** still gets the places, Climate Rivers and BetterNether's lands in new chunks, never BOP's or Nyctophobia's.
 - **Licences:** fine to play. Most are All Rights Reserved: a public .mrpack points at Modrinth, and each gets a read first.
 - **Tests:** `variety_*`, `stilled_sits_in_anothers_place`, `shaping_looks_list`. The test server has none of the mods.

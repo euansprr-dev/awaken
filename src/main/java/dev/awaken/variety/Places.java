@@ -15,10 +15,12 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Where other mods' places stand (SPEC §14.2). Each of their sets is made as rare as {@code awaken:variety/places.json}
@@ -61,13 +63,16 @@ public final class Places {
         return base <= cap ? frequency : (float) (frequency * cap / base);
     }
 
+    /**
+     * The steps of what lies under the ground. The raw one is how Alex's Caves hollows its cave lands out, with a start every
+     * two to six chunks: asked about our monuments and roads they took the full look all the time, and were left solid under them.
+     */
+    private static final Set<GenerationStep.Decoration> UNDER = EnumSet.of(GenerationStep.Decoration.RAW_GENERATION,
+            GenerationStep.Decoration.UNDERGROUND_STRUCTURES, GenerationStep.Decoration.UNDERGROUND_DECORATION, GenerationStep.Decoration.STRONGHOLDS);
+
     /** Whether all a set's structures lie under the ground. */
     private static boolean under(StructureSet set) {
-        for (var e : set.structures()) {
-            GenerationStep.Decoration step = e.structure().value().step();
-            if (step != GenerationStep.Decoration.UNDERGROUND_STRUCTURES && step != GenerationStep.Decoration.UNDERGROUND_DECORATION
-                    && step != GenerationStep.Decoration.STRONGHOLDS) return false;
-        }
+        for (var e : set.structures()) if (!UNDER.contains(e.structure().value().step())) return false;
         return !set.structures().isEmpty();
     }
 

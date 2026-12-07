@@ -1165,13 +1165,6 @@ public final class LensClient {
         return mc.level != null && mc.level.dimension() != Level.OVERWORLD;
     }
 
-    /**
-     * The game's fog under the Air (SPEC §22): while Lens draws the sky, the game's own fog takes the Air's horizon colour
-     * toward where the camera looks. The game still fogs land whole by itself (the last tenth of the render distance, a
-     * chunk fading in, the edge hold's mist) in the biome's fog colour, which its own sky shares at the horizon. The
-     * Air's sky does not, so where a biome has a fog colour of its own (the Glass Steppe's is sand) that land stood as
-     * flat sand shapes on a blue sky (Euan, playing, 11 Nov: "it's like brown fog but low quality").
-     */
     /** The biome whose look this one takes: its own, or (another mod's) the vanilla one it stands in for; null: the dimension's. */
     private static @Nullable String lookBiome(Holder<Biome> b) {
         String own = b.unwrapKey().map(k -> k.identifier().toString()).orElse(null);
@@ -1181,6 +1174,13 @@ public final class LensClient {
         return like != null && Looks.hasBiome(like.identifier().toString()) ? like.identifier().toString() : null;
     }
 
+    /**
+     * The game's fog under the Air (SPEC §22): while Lens draws the sky, the game's own fog takes the Air's horizon colour
+     * toward where the camera looks. The game still fogs land whole by itself (the last tenth of the render distance, a
+     * chunk fading in, the edge hold's mist) in the biome's fog colour, which its own sky shares at the horizon. The
+     * Air's sky does not, so where a biome has a fog colour of its own (the Glass Steppe's is sand) that land stood as
+     * flat sand shapes on a blue sky (Euan, playing, 11 Nov: "it's like brown fog but low quality").
+     */
     private static void fogColour(ViewportEvent.ComputeFogColor e) {
         if (!active || !framed || !air || !sunHere) return;
         Camera camera = e.getCamera();

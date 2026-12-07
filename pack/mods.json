@@ -820,6 +820,12 @@
       "source": "pack/variety/graveyard.json5",
       "target": "config/graveyard.json5",
       "why": "The Graveyard's night hordes off: a crowd spawned round the player at random isn't something you come upon. Its places and what lives in them stay."
+    },
+    {
+      "profile": "variety",
+      "source": "pack/variety/alexscaves-general.toml",
+      "target": "config/alexscaves-general.toml",
+      "why": "Alex's Caves' red chat line about Tectonic at every login off: its caves do come with our terrain (AlexsCavesBridge, SPEC 14.2). A partial file is filled in on the first start."
     }
   ]
 }

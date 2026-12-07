@@ -72,6 +72,9 @@ if [ $PACK_MODE = 1 ]; then
   python3 -I "$PLAY/tools/pack.py" install "$PLAY/run-pack" perf${HORIZON},feel,sound,comfort${TOGETHER}${CHILL}${VARIETY},world
   echo "Playing the Awakened Pack: $(git -C "$PLAY" log --oneline -1) (game folder run-pack)"
   GAME_ARGS=(-PgameDir=run-pack)
+  # 7 Dec: without the variety mods the game already holds 4.0 to 4.6 GB after a full collection, so with their blocks and
+  # models the collector would sit at its 5 GB aim and never stop
+  [ -z "$VARIETY" ] || GAME_ARGS+=(-PsoftMax=6G)
 else
   echo "Playing $(git -C "$PLAY" log --oneline -1)"
   GAME_ARGS=()

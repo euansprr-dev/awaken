@@ -107,6 +107,15 @@ public final class Kinds {
         return !of.isEmpty();
     }
 
+    /** Whether a place of another mod's reaches a spot's chunk but the chunk it starts in isn't here yet, so {@link #at} can't say. */
+    static boolean unsure(ServerLevel level, BlockPos pos) {
+        LevelChunk chunk = of.isEmpty() ? null : Ready.chunkAt(level, pos.getX(), pos.getZ());
+        if (chunk == null) return !of.isEmpty();
+        for (Map.Entry<Structure, LongSet> e : chunk.getAllReferences().entrySet())
+            if (of.containsKey(e.getKey())) for (long ref : e.getValue()) if (Ready.chunk(level, ChunkPos.getX(ref), ChunkPos.getZ(ref)) == null) return true;
+        return false;
+    }
+
     /**
      * What kind of other mods' place a spot lies in or within {@code reach} of ({@link #PLAIN} for one with no kind), or
      * null for none. Looks at the structure references of the one chunk it lies in (a map lookup; most chunks hold none) and

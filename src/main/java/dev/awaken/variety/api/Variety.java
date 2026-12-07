@@ -12,6 +12,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.neoforged.fml.ModList;
 
+import java.util.Set;
+
 /** The variety mods (SPEC §14.2) for other modules: whose place is whose, and which of their creatures do what. */
 public final class Variety {
     private Variety() {}
@@ -25,9 +27,15 @@ public final class Variety {
         return TagKey.create(Registries.ENTITY_TYPE, Awaken.id("variety/" + name));
     }
 
+    /**
+     * Minecraft's, ours, and Fish of Thieves', whose sea posts were in the pack a day before the variety mods: monuments
+     * already step round them, so they stay as they are or a monument would move in a world made in between.
+     */
+    private static final Set<String> KNOWN = Set.of(Identifier.DEFAULT_NAMESPACE, Awaken.MODID, "fishofthieves");
+
     /** Whether a place is another mod's: not Minecraft's (nor a mod's take on one of its sets) and not ours. */
     public static boolean foreign(Identifier id) {
-        return !id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) && !id.getNamespace().equals(Awaken.MODID);
+        return !KNOWN.contains(id.getNamespace());
     }
 
     /**
