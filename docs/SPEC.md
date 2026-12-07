@@ -2314,8 +2314,16 @@ biome table (§15). No mixin, no reflection; without the mods all of it does not
   mod's families (§52.3, §52.4).
 - **Finds.** Lootr gives each player their own find in the mods' and vanilla's chests; ours share themselves, so it leaves our
   tables, worlds and structures alone (`LootrBridge`, `#lootr:blacklist`).
-- **Memory.** Without these mods the game already holds 4.0 to 4.6 GB after a full collection (`gc.log`, 7 Dec), so `play.sh` sets
-  the collector's aim to 6 GB with them (5 without; the most stays 8). How much they add isn't measured.
+- **Memory.** 6 GB is what the collector aims for with these mods (`play.sh`, `-PsoftMax`; 5 without), not a limit: the game may
+  take 8. Euan, 7 Dec: "I have 16 gigs of RAM ... whatever is most optimized, let's set that." The numbers behind it, from his own
+  play on the 16 GB Mac without the mods (`gc.log`):
+  - 4.0 to 4.6 GB is live after a full collection. Aiming at 5, the collector was at work 17% of the time, up to 27% at first.
+  - Beside the heap the game holds about 3.5 GB more (textures and buffers, which share the same RAM, and native memory), so
+    each GB of heap comes on top of that.
+  - With no aim the heap filled to 93% of 8 GB, macOS compressed 9.4 GB of the game, and frames took a second (6 Dec).
+  What the mods add isn't measured: read `gc.log` after play, and raise the aim only if the collector is still busy and the Mac
+  isn't swapping. `-XX:+UseCompactObjectHeaders` makes small objects smaller (`-PwideHeaders` goes back), and an idle Gradle daemon,
+  2 GB, now goes after 10 minutes instead of 3 hours (`gradle.properties`).
 - **Quiet chat.** Alex's Caves warns at every login that Tectonic keeps its caves out. They do come, so the pack turns it off.
 - **An older world** still gets the places, Climate Rivers and BetterNether's lands in new chunks, never BOP's or Nyctophobia's.
 - **Licences:** fine to play. Most are All Rights Reserved: a public .mrpack points at Modrinth, and each gets a read first.
